@@ -15,7 +15,7 @@ K-Gift(Kift, "천원의 행복"): 정해진 시각에 열리는 이벤트에서 
 | 기술 선택의 이유 (라이브러리 추가·교체 전) | `docs/ADR.md` |
 | 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
 | 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` (아직 없음. Stitch에서 내보낸 뒤 추가) |
-| 분담 전 공통 기반(뼈대, lint, 토큰, shared/ui, 견본 feature) | `docs/FOUNDATION.md` |
+| 공통 기반 작업(lint, 토큰, shared/api·lib·ui, 견본 feature)의 목록과 진행 상황 | `docs/FOUNDATION.md` |
 | 코드 리뷰 | `docs/workflows/review.md` |
 | 작업 분담, 공용 영역 변경, 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
 
@@ -52,7 +52,7 @@ src/
 - 의존 방향은 `app → pages → features → shared` 한 방향뿐이다. 거꾸로 import하지 않는다.
 - 다른 feature는 그 feature의 `index.ts`로만 import한다. 내부 파일을 직접 import하지 않는다.
 - 테스트는 대상 파일 옆에 `*.test.ts`로 둔다.
-- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓰고, 견본 `features/auth`를 복사해서 시작한다.
+- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓴다. 견본 `features/auth`가 있으면 복사해서 시작한다.
 - 바깥으로 내보내는 값은 도메인 타입만: 금액은 원 단위 `number`, 시각은 epoch ms `number`, ID는 `string`. 백엔드 응답 원형은 `<feature>.schema.ts` 밖으로 내보내지 않는다.
 - 표시 컴포넌트는 props로 받고 emits로 알린다. 공통 이름(`loading`, `disabled`, `errorMessage`, `now`, `modelValue` / `submit`, `select`, `retry`, `close`)을 쓴다.
 - `shared/ui`에 있는 컴포넌트와 비슷한 것을 feature 안에 새로 만들지 않는다. 없으면 `shared/ui` 추가 PR을 먼저 연다.
@@ -81,6 +81,7 @@ src/
 - 자기 feature 폴더(`src/features/<내 feature>/`)와 그 페이지만 기능 PR에서 고친다.
 - 다른 feature는 직접 고치지 않는다. 그 담당자에게 요청하거나 담당자 리뷰를 받는다.
 - 공용 영역(`src/shared/`, `src/app/`, `DESIGN.md`, `AGENTS.md`, `docs/`) 변경은 기능 PR에 섞지 않고 별도 PR로 한다.
+- 필요한 공용 코드(`shared/api`, `shared/lib`, `shared/ui`)가 아직 없으면 feature 안에 임시로 만들지 않는다. `docs/FOUNDATION.md`에 정해진 이름으로 `feature-shared-*` PR을 열거나 사람에게 알린다.
 - 다른 feature가 쓰는 `index.ts` export를 바꾸면 계약 변경이다. PR에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
 
 ## git 규칙 (백엔드 저장소와 같음)

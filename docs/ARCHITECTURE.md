@@ -40,7 +40,7 @@ app → pages → features → shared
 - 공통 기반 작업에서 ESLint로 강제한다 (`docs/FOUNDATION.md`). 문서와 lint가 다르면 lint를 문서에 맞게 고친다.
 
 ## 2. feature 파일 템플릿 (모든 feature가 같은 모양)
-새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 처음 만들 때는 기준 구현인 `features/auth`를 복사해서 시작한다.
+새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에 시작한 feature는 견본이 나오면 모양을 맞춘다.
 
 ```
 features/<feature>/

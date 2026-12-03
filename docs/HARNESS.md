@@ -10,7 +10,7 @@
 | 디자인 원본 | `DESIGN.md` | 모든 AI 도구, 사람, 토큰 생성 CLI | O |
 | 구조·계약 | `docs/ARCHITECTURE.md` (feature 템플릿, 주고받는 값의 모양) | 모든 AI 도구, 사람 | O |
 | 상세 문서 | 그 밖의 `docs/*.md`, `docs/workflows/*.md` | 필요할 때 펼쳐 읽음 (AGENTS.md 문서 지도) | O |
-| 견본 코드 | `features/auth` (공통 기반 작업에서 생성) | AI가 따라 할 실제 예시 | O |
+| 견본 코드 | `features/auth` (auth 담당자의 첫 작업) | AI가 따라 할 실제 예시 | O |
 | Claude Code 어댑터 | `CLAUDE.md`, `.claude/settings.json`, `.claude/hooks/`, `.claude/skills/` | Claude Code | O |
 | 강제 장치 | `.github/workflows/`, (공통 기반 작업 이후) ESLint, lefthook | 도구와 무관 | O |
 | 개인 설정 | `.claude/settings.local.json`, `~/.claude/`, `~/.codex/` 등 | 본인만 | X |
@@ -19,7 +19,7 @@
 1. **규칙은 AGENTS.md 한 곳에만 쓴다.** CLAUDE.md나 다른 도구 설정에 규칙을 복사하지 않는다. 복사본은 반드시 어긋난다.
 2. **기계로 검사할 수 있는 규칙은 장치로 강제한다.** 문서는 이유를 설명하고, lint·git hook·CI가 막는다. 팀원마다 AI 도구가 달라서 Claude hooks는 Claude 사용자에게만 걸린다. 최종 방어선은 git hook과 CI다.
 3. **AGENTS.md는 150줄 이하로 유지한다.** 모든 작업에 적용되는 규칙만 둔다. 특정 작업에만 필요한 내용은 `docs/`로 옮기고 문서 지도에 연결한다.
-4. **문서보다 견본 코드가 강하다.** AI는 저장소에 있는 코드를 따라 쓴다. 그래서 공통 기반 작업에서 `shared/ui`와 견본 feature(`features/auth`)를 먼저 만들고, 새 feature는 견본을 복사해서 시작한다.
+4. **문서보다 견본 코드가 강하다.** AI는 저장소에 있는 코드를 따라 쓴다. 그래서 `shared/ui`와 견본 feature(`features/auth`)를 되도록 일찍 만들고, 견본이 생긴 뒤에는 새 feature를 견본을 복사해서 시작한다.
 5. **개인 취향은 개인 설정에 둔다.** 응답 언어, 모델, 상태 표시줄 같은 것은 커밋하지 않는다.
 
 ## 2. 도구별 연결
@@ -62,9 +62,15 @@
 ## 5. 작업 분담 (각자 화면을 나눠 만들 때)
 
 **순서**
-1. 공통 기반 작업(`docs/FOUNDATION.md`)을 한 사람이 끝내고 `develop`에 머지한다. 그전에는 분담을 시작하지 않는다.
-2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·coupon, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다.
+1. 하네스와 프로젝트 뼈대(PR #1)가 `develop`에 머지되면 바로 분담을 시작한다.
+2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·coupon, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다. 공통 기반 작업(`docs/FOUNDATION.md` 2~7)을 맡을 기반 담당도 한 명 정한다. 견본 `features/auth`(FOUNDATION 8)는 auth 담당자의 첫 작업이다.
 3. 각 담당자는 **계약 먼저**(`ARCHITECTURE.md` 3-5): schema(도메인 타입), `index.ts` export 시그니처, MSW 핸들러를 먼저 PR로 올리고, 이 feature를 쓰는 담당자가 확인한 뒤 구현한다.
+
+**공통 기반이 아직 없을 때** (분담과 기반 작업이 동시에 진행되므로)
+- 필요한 공용 코드(`shared/api/http.ts`, `shared/lib/server-time.ts`, `shared/ui` 컴포넌트 등)가 없으면 **feature 안에 임시로 만들지 않는다.** 사람마다 다른 것이 생겨 나중에 합칠 수 없다.
+- 먼저 열린 `feature-shared-*` PR이 있는지 본다. 없으면 기반 담당에게 요청하거나, `docs/FOUNDATION.md`에 정해진 파일 이름과 시그니처로 직접 `feature-shared-*` PR을 연다.
+- 기다리는 동안에는 공용 코드가 필요 없는 일부터 한다: 계약(schema, 도메인 타입, `index.ts`), `model/`의 순수 함수, 페이지와 컴포넌트의 구조와 props/emits.
+- DESIGN.md가 들어오기 전에는 화면에 색, 글꼴, 간격 값을 넣지 않고 구조와 동작만 만든다.
 
 **자기 영역과 공용 영역**
 | 영역 | 경로 | 바꾸는 방법 |
