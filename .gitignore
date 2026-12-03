@@ -1,0 +1,23 @@
+# dependencies
+node_modules/
+
+# build
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# env: 실제 값은 커밋하지 않는다 (템플릿 .env.example 은 커밋)
+.env
+.env.*
+!.env.example
+
+# Claude Code 개인 설정
+.claude/settings.local.json
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

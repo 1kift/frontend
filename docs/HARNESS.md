@@ -1,0 +1,99 @@
+# 하네스 운영 가이드 (사람용)
+
+이 저장소의 "하네스"는 AI 코딩 도구와 사람이 같은 규칙으로 일하게 만드는 파일과 장치의 묶음이다. 목적은 팀원이 각자 다른 화면을 만들어도 **폴더 구조, 주고받는 데이터·props 모양, 화면 디자인**이 하나로 맞춰지게 하는 것이다. 이 문서는 그 구성, 도구별 연결 방법, 작업 분담, 규칙을 바꾸는 절차를 설명한다.
+
+## 1. 구성
+
+| 계층 | 파일 | 누가 읽나 | 커밋 |
+|---|---|---|---|
+| 팀 규칙 (원본) | `AGENTS.md` | 모든 AI 도구, 사람 | O |
+| 디자인 원본 | `DESIGN.md` | 모든 AI 도구, 사람, 토큰 생성 CLI | O |
+| 구조·계약 | `docs/ARCHITECTURE.md` (feature 템플릿, 주고받는 값의 모양) | 모든 AI 도구, 사람 | O |
+| 상세 문서 | 그 밖의 `docs/*.md`, `docs/workflows/*.md` | 필요할 때 펼쳐 읽음 (AGENTS.md 문서 지도) | O |
+| 견본 코드 | `features/auth` (공통 기반 작업에서 생성) | AI가 따라 할 실제 예시 | O |
+| Claude Code 어댑터 | `CLAUDE.md`, `.claude/settings.json`, `.claude/hooks/`, `.claude/skills/` | Claude Code | O |
+| 강제 장치 | `.github/workflows/`, (공통 기반 작업 이후) ESLint, lefthook | 도구와 무관 | O |
+| 개인 설정 | `.claude/settings.local.json`, `~/.claude/`, `~/.codex/` 등 | 본인만 | X |
+
+원칙:
+1. **규칙은 AGENTS.md 한 곳에만 쓴다.** CLAUDE.md나 다른 도구 설정에 규칙을 복사하지 않는다. 복사본은 반드시 어긋난다.
+2. **기계로 검사할 수 있는 규칙은 장치로 강제한다.** 문서는 이유를 설명하고, lint·git hook·CI가 막는다. 팀원마다 AI 도구가 달라서 Claude hooks는 Claude 사용자에게만 걸린다. 최종 방어선은 git hook과 CI다.
+3. **AGENTS.md는 150줄 이하로 유지한다.** 모든 작업에 적용되는 규칙만 둔다. 특정 작업에만 필요한 내용은 `docs/`로 옮기고 문서 지도에 연결한다.
+4. **문서보다 견본 코드가 강하다.** AI는 저장소에 있는 코드를 따라 쓴다. 그래서 공통 기반 작업에서 `shared/ui`와 견본 feature(`features/auth`)를 먼저 만들고, 새 feature는 견본을 복사해서 시작한다.
+5. **개인 취향은 개인 설정에 둔다.** 응답 언어, 모델, 상태 표시줄 같은 것은 커밋하지 않는다.
+
+## 2. 도구별 연결
+
+| 도구 | AGENTS.md를 읽는 방법 | 추가로 할 일 |
+|---|---|---|
+| Claude Code | `CLAUDE.md`가 `@AGENTS.md`를 import한다 (CLAUDE.md가 있으면 AGENTS.md를 따로 읽지 않으므로 import가 필요하다) | 없음. `.claude/settings.json`의 권한·hook과 `/review` 스킬이 자동 적용된다 |
+| Codex CLI | 저장소 루트의 `AGENTS.md`를 자동으로 읽는다 | 없음. 리뷰는 "docs/workflows/review.md 기준으로 리뷰해 줘"처럼 문서를 지정해서 요청한다 |
+| Cursor | 저장소 루트의 `AGENTS.md`를 읽는다 | 없음. `.cursor/rules`에 규칙을 복사하지 않는다 |
+| Gemini CLI 등 | 기본 컨텍스트 파일 이름이 다를 수 있다 | 각 도구 설정에서 컨텍스트 파일을 `AGENTS.md`로 지정한다 (개인 설정, 커밋하지 않음) |
+
+연결 확인: 새 세션에서 "이 저장소의 CRITICAL 규칙을 요약해 줘"라고 물었을 때 시각 판단, 서버 기준 금액, 중복 요청 방지 규칙이 나오면 연결된 것이다. Claude Code는 `/memory`로 CLAUDE.md와 AGENTS.md가 함께 로드됐는지 볼 수 있다.
+
+## 3. 규칙을 바꾸는 절차
+
+1. **언제 규칙을 추가하나**: AI나 사람이 같은 실수를 두 번 하면 규칙 후보다. 한 번 실수는 리뷰 코멘트로 끝낸다.
+2. **어디에 넣나** (위에서부터 검토):
+   1. lint 규칙이나 CI 검사로 막을 수 있으면 → 장치로 만든다 (AGENTS.md에는 한 줄로 이유만).
+   2. 모든 작업에 적용되면 → `AGENTS.md`의 CRITICAL 또는 해당 절.
+   3. 특정 작업(UI, API, 결제 등)에만 적용되면 → 해당 `docs/` 문서 또는 `DESIGN.md`.
+3. **어떻게 쓰나**: "X 하지 마라. 이유: Y" 형식. "조심해라", "적절히" 같은 표현은 쓰지 않는다.
+4. **PR**: 브랜치 `feature-shared-<내용>`, 커밋 `[docs] ...`. 하네스 파일은 `.github/CODEOWNERS`의 담당자 리뷰를 받는다. PR 본문에 "어떤 실수를 막으려는 규칙인지"를 적는다.
+5. **정리**: 분기마다 한 번 AGENTS.md를 훑어 더 이상 필요 없는 규칙, 장치로 옮겨진 규칙을 지운다.
+
+## 4. DESIGN.md 관리
+
+- 형식: Google Stitch의 공개 스펙 `@google/design.md` (alpha). YAML front matter의 토큰이 기준값이고, 본문 `##` 섹션은 스펙의 순서(Overview → Colors → Typography → Layout → Elevation & Depth → Shapes → Motion → Voice & Content Strategy → Components → Do's and Don'ts)를 따른다.
+- 원본: Stitch 프로젝트에서 처음 내보냈다. **커밋된 뒤에는 저장소의 DESIGN.md가 기준**이다.
+- 검사: `npx @google/design.md lint DESIGN.md` (PR마다 CI가 실행). 공통 기반 작업 이후에는 `npm run design:lint`.
+- 토큰 생성: `npm run design:tokens` → `src/styles/tokens.css`. 이 파일은 손으로 고치지 않는다. CI가 재생성 결과와 커밋본을 비교한다.
+
+**Stitch에서 디자인을 바꿨을 때**
+1. Stitch에서 DESIGN.md를 다시 내보낸다.
+2. `npx @google/design.md diff DESIGN.md <내보낸 파일>`로 바뀐 토큰을 확인한다.
+3. 저장소 DESIGN.md에 반영한다. K-Gift 전용으로 추가한 섹션(Voice & Content Strategy, Components의 K-Gift 컴포넌트, Do's and Don'ts)을 덮어쓰지 않게 주의한다.
+4. `design:tokens`로 토큰을 다시 만들고 화면을 확인한 뒤 PR을 연다.
+
+**코드에서 새 토큰이 필요할 때**: DESIGN.md를 먼저 PR로 바꾸고, 필요하면 Stitch에도 반영(import)한다. 코드에 임의 값을 먼저 쓰지 않는다.
+
+## 5. 작업 분담 (각자 화면을 나눠 만들 때)
+
+**순서**
+1. 공통 기반 작업(`docs/FOUNDATION.md`)을 한 사람이 끝내고 `develop`에 머지한다. 그전에는 분담을 시작하지 않는다.
+2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·coupon, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다.
+3. 각 담당자는 **계약 먼저**(`ARCHITECTURE.md` 3-5): schema(도메인 타입), `index.ts` export 시그니처, MSW 핸들러를 먼저 PR로 올리고, 이 feature를 쓰는 담당자가 확인한 뒤 구현한다.
+
+**자기 영역과 공용 영역**
+| 영역 | 경로 | 바꾸는 방법 |
+|---|---|---|
+| 자기 feature | `src/features/<내 feature>/`, `src/mocks/handlers/<내 feature>.ts`, 내 페이지 | 자유롭게. 기능 PR에 포함 |
+| 다른 feature | `src/features/<남의 feature>/` | 직접 고치지 않는다. 필요한 것을 담당자에게 요청하거나 그 feature 담당자 리뷰를 받는 PR로 |
+| 공용 영역 | `src/shared/`, `src/app/`, `DESIGN.md`, `AGENTS.md`, `docs/` | **기능 PR에 섞지 않고 별도 PR**. 하네스 담당자 리뷰 |
+| 라우트 목록 | `src/app/router/routes.ts` | 내 페이지 줄 추가만 기능 PR에 포함해도 된다 |
+
+- `shared/ui`에 필요한 컴포넌트가 없으면 feature 안에서 비슷한 것을 만들지 말고, DESIGN.md에 정의가 있는지 확인한 뒤 `shared/ui` 추가 PR을 먼저 연다. DESIGN.md에도 없으면 DESIGN.md부터 바꾼다.
+- 다른 feature의 `index.ts`가 바뀌는 PR(계약 변경)은 PR 템플릿에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
+
+**브랜치와 PR**
+- 브랜치: `feature-<feature>-<작업>` (예: `feature-event-countdown`), 공용 영역은 `feature-shared-<작업>`.
+- PR은 작게: 계약 PR → 구현 PR. 화면 PR에는 스크린샷.
+
+## 6. Claude Code 전용 장치
+
+| 파일 | 하는 일 |
+|---|---|
+| `.claude/settings.json` `permissions` | 자주 쓰는 안전한 명령(`npm run`, `git status` 등)은 묻지 않고, 위험한 명령(`rm -rf`, `git push --force`, `git reset --hard`, `git clean -f`)은 거부 |
+| `.claude/hooks/block-dangerous.sh` (PreToolUse) | Bash 명령에 위험 패턴이 있으면 exit 2로 차단. `bash -c "..."`처럼 권한 규칙을 우회하는 형태도 잡는다 |
+| `.claude/hooks/verify.sh` (Stop) | `src/`가 바뀐 상태로 작업을 끝내려 하면 `lint`, `type-check`, `test` 중 `package.json`에 있는 것을 돌리고, 실패하면 Claude에게 고치라고 한 번 돌려보낸다 (무한 반복 방지로 두 번째에는 통과). `package.json`이나 `node_modules`가 없으면 건너뛴다 |
+| `.claude/skills/review` | `/review`: 리뷰 체크리스트 (`docs/workflows/review.md`) |
+
+개인 권한 추가는 `.claude/settings.local.json`에 한다 (`.gitignore` 대상).
+
+## 7. 백엔드와의 계약
+
+- 프론트가 기대하는 API는 `docs/API.md`에 있다. 기준 커밋을 문서 맨 위에 적는다.
+- 백엔드에 없거나 다른 API는 `docs/API.md`의 "백엔드 협의 필요" 표에 추가하고 백엔드 팀에 공유한다. 추측해서 프론트 코드에 박지 않는다.
+- 백엔드 저장소에도 같은 하네스 패턴(AGENTS.md 단일 원본)을 적용하는 것은 후속 과제다.

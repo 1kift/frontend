@@ -1,0 +1,11 @@
+# 하네스 파일은 하네스 담당자 리뷰를 받는다 (docs/HARNESS.md 3절).
+# 담당자를 늘리려면 이 파일을 PR로 바꾼다.
+/AGENTS.md       @genie-99
+/CLAUDE.md       @genie-99
+/DESIGN.md       @genie-99
+/docs/           @genie-99
+/.claude/        @genie-99
+/.github/        @genie-99
+
+# feature 담당자가 정해지면 아래처럼 추가한다 (docs/HARNESS.md 5절).
+# /src/features/event/   @담당자
