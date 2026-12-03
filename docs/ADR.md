@@ -10,19 +10,19 @@
 
 ### ADR-001: Vue 3 + Vite SPA
 **상태**: 제안
-**결정**: Vue 3(Composition API, `<script setup lang="ts">`)와 Vite로 SPA를 만든다. Nuxt는 쓰지 않는다.
+**결정**: Vue 3(Composition API, `<script setup>`)와 Vite로 SPA를 만든다. 언어는 JavaScript다 (ADR-002). Nuxt는 쓰지 않는다.
 **이유**: 백엔드(Spring)가 따로 있어 프론트 서버가 필요 없다. 이벤트 화면은 로그인과 실시간 상태가 중심이라 SSR 이득이 적다. 정적 파일 배포만으로 끝난다.
 **트레이드오프**: SEO와 첫 화면 렌더링 속도에서 SSR보다 불리하다. 토큰을 httpOnly 쿠키로 감싸는 BFF를 둘 수 없어 토큰을 브라우저에 둔다 (ADR-006).
 
-### ADR-002: TypeScript strict + zod로 API 경계를 검증한다
+### ADR-002: JavaScript로 쓰고, 주고받는 값은 zod·props 검사·ESLint로 지킨다
 **상태**: 제안
-**결정**: TypeScript strict 모드. 백엔드 응답은 `features/*/api`에서 zod 스키마로 검증한 뒤에만 사용한다.
-**이유**: 백엔드에 OpenAPI 문서가 없어 타입 생성이 불가능하다. 스키마가 곧 계약 문서 역할을 하고, 백엔드가 응답을 바꾸면 경계에서 바로 드러난다.
-**트레이드오프**: 스키마를 손으로 관리해야 한다. 백엔드가 OpenAPI(springdoc)를 열면 `openapi-typescript` 도입을 재검토한다.
+**결정**: TypeScript를 쓰지 않고 JavaScript로 쓴다. 백엔드 응답은 `features/*/api`에서 zod 스키마로 검증한 뒤에만 사용한다. 컴포넌트 props는 `type`과 `required`(또는 `default`)를 적은 객체 문법으로 선언하고, ESLint(`vue/require-prop-types` 등)로 빠뜨리지 않게 한다.
+**이유**: 팀이 TypeScript에 익숙하지 않다. 백엔드에 OpenAPI 문서가 없어서, 어차피 응답 모양은 zod 스키마가 계약 문서 역할을 한다.
+**트레이드오프**: 잘못된 값을 넘겨도 실행하기 전에는 알 수 없다 (TypeScript라면 코드를 돌리기 전에 잡는다). 대신 개발 중 Vue props 경고, zod 검증 실패, 테스트로 잡는다. 편집기 자동완성이 약하다. 계약 오류가 잦아지면 TypeScript 도입을 다시 검토한다.
 
 ### ADR-003: 기능 단위 폴더 구조 (app → pages → features → shared)
 **상태**: 제안
-**결정**: `docs/ARCHITECTURE.md`의 4계층 구조를 쓰고, 의존 방향과 feature 공개 API(`index.ts`)를 ESLint로 강제한다.
+**결정**: `docs/ARCHITECTURE.md`의 4계층 구조를 쓰고, 의존 방향과 feature 공개 API(`index.js`)를 ESLint로 강제한다.
 **이유**: 팀원 여럿과 AI 도구가 동시에 작업해도 파일 위치가 갈리지 않는다. 기능을 지울 때 폴더 하나만 지우면 된다.
 **트레이드오프**: 작은 기능에도 폴더가 여러 개 생긴다. 비어 있는 하위 폴더는 만들지 않는다.
 
@@ -46,7 +46,7 @@
 
 ### ADR-007: HTTP는 axios 대신 fetch 래퍼를 쓴다
 **상태**: 제안
-**결정**: `shared/api/http.ts`에 얇은 fetch 래퍼를 둔다.
+**결정**: `shared/api/http.js`에 얇은 fetch 래퍼를 둔다.
 **이유**: 필요한 기능(base URL, 토큰, envelope 풀기, 타임아웃)이 적다. MSW와 바로 맞물린다.
 **트레이드오프**: 업로드 진행률 같은 기능이 필요해지면 직접 구현해야 한다.
 

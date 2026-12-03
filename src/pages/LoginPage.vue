@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 // 로그인 후 redirect 쿼리의 화면으로 돌아간다. 조합: auth
 </script>
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop hook: src/가 바뀐 채로 작업을 끝내려 하면 lint, type-check, test 중 package.json에 있는 것을 실행한다.
+# Stop hook: src/가 바뀐 채로 작업을 끝내려 하면 lint, test 중 package.json에 있는 것을 실행한다.
 # 출력: exit 2 = 끝내지 말고 고치라고 Claude에게 돌려보냄 (stderr 전달), exit 0 = 통과.
 # 최종 검증은 git hook과 CI가 맡는다. 이 hook은 Claude 사용자를 위한 빠른 피드백이다.
 set -u
@@ -21,7 +21,7 @@ cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 [ -n "$(git status --porcelain -- src 2>/dev/null)" ] || exit 0
 
 # 공통 기반 작업 중에는 lint, test가 아직 없을 수 있어서 있는 스크립트만 고른다.
-scripts="$(node -e 'const s = require("./package.json").scripts || {}; process.stdout.write(["lint", "type-check", "test"].filter((k) => s[k]).join(" "))' 2>/dev/null)" || exit 0
+scripts="$(node -e 'const s = require("./package.json").scripts || {}; process.stdout.write(["lint", "test"].filter((k) => s[k]).join(" "))' 2>/dev/null)" || exit 0
 [ -n "$scripts" ] || exit 0
 
 run_checks() {

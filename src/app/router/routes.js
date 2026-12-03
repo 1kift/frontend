@@ -1,7 +1,5 @@
-import type { RouteRecordRaw } from 'vue-router'
-
 // 페이지 1개 = 1줄. 경로나 name을 바꾸면 다른 담당자의 링크가 깨지므로 공용 영역 PR로만 바꾼다.
-export const routes: RouteRecordRaw[] = [
+export const routes = [
   { path: '/', name: 'event-list', component: () => import('@/pages/EventListPage.vue') },
   {
     path: '/events/:eventId',

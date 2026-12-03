@@ -128,4 +128,4 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | 8 | refresh, `/me` 없음, 토큰 10분 만료 | 결제 중 만료 시 흐름이 끊김 | refresh 토큰 발급 또는 만료 시간 조정, `GET /api/v1/me` |
 | 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드(`EVENT_NOT_OPEN`, `SOLD_OUT`, `ALREADY_ORDERED` 등) |
 | 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토 |
-| 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 프론트에서 타입 생성 검토 (ADR-002) |
+| 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |

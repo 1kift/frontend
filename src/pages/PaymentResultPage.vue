@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 // PortOne 결제창에서 돌아온 뒤 결제 확정 확인. 조합: payment
 </script>
 

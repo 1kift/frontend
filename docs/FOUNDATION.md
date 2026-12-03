@@ -9,20 +9,21 @@
 우선순위: feature의 API 코드가 기대는 2(lint·CI) → 4(테스트·MSW) → 5(`shared/api`, `shared/lib`)를 먼저 한다. 3(토큰)과 6(`shared/ui`)은 DESIGN.md가 들어온 뒤에 한다. 항목마다 PR을 따로 올려도 되고, 각 항목 끝의 확인 명령이 통과해야 머지한다.
 
 ## 1. 프로젝트 뼈대 (완료)
-- Vue 3 + Vite + TypeScript strict(`noUncheckedIndexedAccess` 포함), 별칭 `@/*` → `src/*`. 대화형 생성기(`npm create vite` 등)는 하네스 파일을 덮어쓸 수 있으니 쓰지 말고 파일을 직접 만든다.
-- 의존성: `vue`, `vue-router`, `pinia`, `@tanstack/vue-query`, `zod`. 개발: `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `@vue/tsconfig`, `@types/node`.
-- `package.json`: `"engines": { "node": ">=26" }`, scripts `dev`, `build`(`vue-tsc --build && vite build`), `preview`, `type-check`(`vue-tsc --build`).
-- `.nvmrc`(`26`), `index.html`(`lang="ko"`, viewport), `vite.config.ts`(`/api` → `http://localhost:8080` 프록시).
-- `src/shared/config/env.ts`: `getEnv(): { apiBaseUrl; chatWsUrl }` (`VITE_API_BASE_URL` 기본 `""`, `VITE_CHAT_WS_URL` 기본 `ws://127.0.0.1:8081/ws/chat`). `.env.example`에 두 값과 한국어 주석.
+- Vue 3 + Vite, JavaScript(TypeScript 쓰지 않음, ADR-002), 별칭 `@/*` → `src/*`(`vite.config.js`, 편집기용 `jsconfig.json`). 대화형 생성기(`npm create vite` 등)는 하네스 파일을 덮어쓸 수 있으니 쓰지 말고 파일을 직접 만든다.
+- 의존성: `vue`, `vue-router`, `pinia`, `@tanstack/vue-query`, `zod`. 개발: `vite`, `@vitejs/plugin-vue`.
+- `package.json`: `"engines": { "node": ">=26" }`, scripts `dev`, `build`(`vite build`), `preview`.
+- `.nvmrc`(`26`), `index.html`(`lang="ko"`, viewport), `vite.config.js`(`/api` → `http://localhost:8080` 프록시).
+- `src/shared/config/env.js`: `getEnv(): { apiBaseUrl; chatWsUrl }` (`VITE_API_BASE_URL` 기본 `""`, `VITE_CHAT_WS_URL` 기본 `ws://127.0.0.1:8081/ws/chat`). `.env.example`에 두 값과 한국어 주석.
 - `.vscode/extensions.json`: EditorConfig, ESLint, Vue Official 권장.
-- 확인: `npm install && npm run type-check && npm run build`
+- 확인: `npm install && npm run build`
 
 ## 2. 규칙 강제 장치 (도구와 무관한 최종 방어선)
-- ESLint 9 flat config: `eslint-plugin-vue`, `typescript-eslint`, `eslint-config-prettier`.
-  - import 경계 (`eslint-plugin-boundaries` 또는 `import/no-restricted-paths`, 고른 것을 ADR-003에 한 줄 추가): `ARCHITECTURE.md` 1절 의존 방향, feature 간에는 `index.ts`만.
-  - `Date.now()`, 인자 없는 `new Date()` 금지 (예외: `src/shared/lib/server-time.ts`, 테스트).
-  - `import.meta.env`는 `src/shared/config/env.ts`에서만.
-  - `components/` 안에서 `@tanstack/vue-query`, `pinia`, `*.api.ts` import 금지 (ARCHITECTURE.md 3-3: 표시 컴포넌트는 props/emits만).
+- ESLint 9 flat config: `@eslint/js`(recommended: 정의 안 된 변수, 안 쓰는 import), `eslint-plugin-vue`, `eslint-config-prettier`.
+  - props·emits 계약 (TypeScript 대신 이것으로 지킨다): `vue/require-prop-types`, `vue/require-default-prop`, `vue/require-explicit-emits`를 error로 (ARCHITECTURE.md 3-3).
+  - import 경계 (`eslint-plugin-boundaries` 또는 `import/no-restricted-paths`, 고른 것을 ADR-003에 한 줄 추가): `ARCHITECTURE.md` 1절 의존 방향, feature 간에는 `index.js`만.
+  - `Date.now()`, 인자 없는 `new Date()` 금지 (예외: `src/shared/lib/server-time.js`, 테스트).
+  - `import.meta.env`는 `src/shared/config/env.js`에서만.
+  - `components/` 안에서 `@tanstack/vue-query`, `pinia`, `*.api.js` import 금지 (ARCHITECTURE.md 3-3: 표시 컴포넌트는 props/emits만).
   - `vue/no-v-html` error.
 - Prettier: `semi: false`, `singleQuote: true`, `printWidth: 100`, `trailingComma: "all"`.
 - lefthook: pre-commit(스테이징 파일 eslint, prettier --check), commit-msg(`scripts/check-commit-msg.mjs`: `^\[(feat|fix|refactor|docs|test|chore)\] .+`, `Merge `/`Revert `는 통과).
@@ -38,17 +39,17 @@
 ## 4. 테스트 환경
 - `vitest`, `@vue/test-utils`, `jsdom`, `msw`. 기본 환경 node, 컴포넌트 테스트는 `// @vitest-environment jsdom`. `globals: false`.
 - scripts `test`는 `vitest run`(감시 모드를 쓰면 Claude Stop hook과 CI가 끝나지 않는다), `test:watch`는 `vitest`.
-- `src/mocks/server.ts`, `src/mocks/handlers/index.ts`(feature별 핸들러를 모음), `vitest.setup.ts`(`onUnhandledRequest: 'error'`).
+- `src/mocks/server.js`, `src/mocks/handlers/index.js`(feature별 핸들러를 모음), `vitest.setup.js`(`onUnhandledRequest: 'error'`).
 - 확인: `npm run test` (백엔드를 끈 상태에서)
 
 ## 5. 공용 API·시간·표기 (테스트 먼저)
-- `shared/api/envelope.ts`: envelope 스키마, `pageSchema(item)` → `Page<T>` 변환.
-- `shared/api/errors.ts`: `ApiError { code, status, message, fieldErrors }`, `isApiError`. 네트워크 실패 `NETWORK_ERROR`, 타임아웃 `TIMEOUT`, 형식 불일치 `INVALID_RESPONSE`.
-- `shared/api/http.ts`: `request(path, dataSchema, options)`, `setAuthTokenProvider`, `setUnauthorizedHandler`. 자동 재시도 없음.
-- `shared/lib/server-time.ts`: `setServerOffset`, `serverNow`, `computeOffset`. 서버 시각 API 전까지 오프셋 0 (TODO에 API 이름).
-- `shared/lib/format.ts`: `formatKrw`(`1,000원`), `formatCount`(`3개`), `formatClock`(Asia/Seoul `12:00`), `formatRemaining`(`1:05`, `1:02:05`). DESIGN.md Voice & Content와 다르면 DESIGN.md를 따른다.
-- `shared/lib/retry.ts`: GET 전용 지수 백오프 + 지터.
-- 확인: `npm run test && npm run lint && npm run type-check`
+- `shared/api/envelope.js`: envelope 스키마, `pageSchema(item)` → `{ items, page, hasNext }` 변환.
+- `shared/api/errors.js`: `ApiError { code, status, message, fieldErrors }`, `isApiError`. 네트워크 실패 `NETWORK_ERROR`, 타임아웃 `TIMEOUT`, 형식 불일치 `INVALID_RESPONSE`.
+- `shared/api/http.js`: `request(path, dataSchema, options)`, `setAuthTokenProvider`, `setUnauthorizedHandler`. 자동 재시도 없음.
+- `shared/lib/server-time.js`: `setServerOffset`, `serverNow`, `computeOffset`. 서버 시각 API 전까지 오프셋 0 (TODO에 API 이름).
+- `shared/lib/format.js`: `formatKrw`(`1,000원`), `formatCount`(`3개`), `formatClock`(Asia/Seoul `12:00`), `formatRemaining`(`1:05`, `1:02:05`). DESIGN.md Voice & Content와 다르면 DESIGN.md를 따른다.
+- `shared/lib/retry.js`: GET 전용 지수 백오프 + 지터.
+- 확인: `npm run test && npm run lint`
 
 ## 6. 디자인 시스템 컴포넌트 (`shared/ui`)
 - DESIGN.md Components에 정의된 공통 컴포넌트를 만든다. 최소: `Button`(variant, size, `loading`, `disabled`), `Card`, `Badge`, `TextField`(`modelValue`, `errorMessage`), `Dialog`, `Spinner`, `EmptyState`, `ErrorNotice`(`errorMessage`, `retry` emit).
@@ -59,11 +60,11 @@
 ## 7. 앱 셸
 - 완료:
   - `app/providers/`: Pinia, vue-query(`retry`는 조회 2회, 변경 0회).
-  - `app/router/routes.ts`: `/`, `/events/:eventId`, `/checkout/:orderNo`, `/payments/result`, `/me/coupons`, `/login`, `/signup`, 404. 로그인이 필요한 라우트에 `meta.requiresAuth`.
-  - `pages/`: 제목만 있는 자리표시자. feature 6개(`auth`, `event`, `order`, `payment`, `coupon`, `chat`)는 `index.ts`(빈 export와 맡을 일 주석)만.
-  - `.github/workflows/ci.yml`: `npm ci` → `type-check`, `build`.
+  - `app/router/routes.js`: `/`, `/events/:eventId`, `/checkout/:orderNo`, `/payments/result`, `/me/coupons`, `/login`, `/signup`, 404. 로그인이 필요한 라우트에 `meta.requiresAuth`.
+  - `pages/`: 제목만 있는 자리표시자. feature 6개(`auth`, `event`, `order`, `payment`, `coupon`, `chat`)는 `index.js`(빈 export와 맡을 일 주석)만.
+  - `.github/workflows/ci.yml`: `npm ci` → `build`.
 - 남은 일:
-  - vue-query 조회 재시도 간격을 `shared/lib/retry.ts`(지수 백오프 + 지터)로 연결.
+  - vue-query 조회 재시도 간격을 `shared/lib/retry.js`(지수 백오프 + 지터)로 연결.
   - `App.vue`: DESIGN.md Layout을 따른 셸.
   - `ci.yml`에 `lint`, `format:check`, `test`, `design:check` 추가.
   - 로그인 가드(미로그인 시 `/login?redirect=`)는 8에서 `useAuthStore`와 함께 만든다.
@@ -71,12 +72,12 @@
 
 ## 8. 기준 구현: `features/auth`
 다른 담당자가 **복사해서 시작할 견본**이다. ARCHITECTURE.md 2절 템플릿의 모든 파일을 실제로 채운다. 백엔드에 이미 있는 API(회원가입, 로그인, 중복 검사)를 쓴다.
-- `api/auth.schema.ts`, `api/auth.api.ts`, `api/auth.queries.ts`(`useLoginMutation`, `useSignupMutation`, `useAvailabilityQuery`)
-- `model/auth.model.ts`: `decodeAccessToken(token)`, 회원가입 검증 규칙(`docs/API.md` 표와 같게)
-- `model/auth.store.ts`: Pinia `useAuthStore` (토큰은 sessionStorage에 복사, ADR-006)
-- `composables/useSignupForm.ts`: 입력, 중복 검사, 필드 에러
+- `api/auth.schema.js`, `api/auth.api.js`, `api/auth.queries.js`(`useLoginMutation`, `useSignupMutation`, `useAvailabilityQuery`)
+- `model/auth.model.js`: `decodeAccessToken(token)`, 회원가입 검증 규칙(`docs/API.md` 표와 같게)
+- `model/auth.store.js`: Pinia `useAuthStore` (토큰은 sessionStorage에 복사, ADR-006)
+- `composables/useSignupForm.js`: 입력, 중복 검사, 필드 에러
 - `components/AuthLoginForm.vue`, `components/AuthSignupForm.vue`: props/emits만
-- `index.ts`, `src/mocks/handlers/auth.ts`, 각 파일 옆 테스트
+- `index.js`, `src/mocks/handlers/auth.js`, 각 파일 옆 테스트
 - `pages/LoginPage.vue`, `pages/SignupPage.vue`: 컨테이너 역할의 견본
 - 확인: CI 명령 전체 + 로컬 백엔드를 켜고 시드 계정(`user1@gmail.com`)으로 로그인 확인
 

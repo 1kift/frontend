@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 // 없는 경로. 공용 화면
 </script>
 

@@ -1,8 +1,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia } from 'pinia'
-import type { App } from 'vue'
 
-export function installProviders(app: App): void {
+export function installProviders(app) {
   app.use(createPinia())
 
   const queryClient = new QueryClient({

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 // 예정·진행 중 이벤트 목록과 오픈 카운트다운. 조합: event
 </script>
 

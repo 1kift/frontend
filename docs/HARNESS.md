@@ -64,24 +64,24 @@
 **순서**
 1. 하네스와 프로젝트 뼈대(PR #1)가 `develop`에 머지되면 바로 분담을 시작한다.
 2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·coupon, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다. 공통 기반 작업(`docs/FOUNDATION.md` 2~7)을 맡을 기반 담당도 한 명 정한다. 견본 `features/auth`(FOUNDATION 8)는 auth 담당자의 첫 작업이다.
-3. 각 담당자는 **계약 먼저**(`ARCHITECTURE.md` 3-5): schema(도메인 타입), `index.ts` export 시그니처, MSW 핸들러를 먼저 PR로 올리고, 이 feature를 쓰는 담당자가 확인한 뒤 구현한다.
+3. 각 담당자는 **계약 먼저**(`ARCHITECTURE.md` 3-5): schema(값의 모양), `index.js` export 시그니처, MSW 핸들러를 먼저 PR로 올리고, 이 feature를 쓰는 담당자가 확인한 뒤 구현한다.
 
 **공통 기반이 아직 없을 때** (분담과 기반 작업이 동시에 진행되므로)
-- 필요한 공용 코드(`shared/api/http.ts`, `shared/lib/server-time.ts`, `shared/ui` 컴포넌트 등)가 없으면 **feature 안에 임시로 만들지 않는다.** 사람마다 다른 것이 생겨 나중에 합칠 수 없다.
+- 필요한 공용 코드(`shared/api/http.js`, `shared/lib/server-time.js`, `shared/ui` 컴포넌트 등)가 없으면 **feature 안에 임시로 만들지 않는다.** 사람마다 다른 것이 생겨 나중에 합칠 수 없다.
 - 먼저 열린 `feature-shared-*` PR이 있는지 본다. 없으면 기반 담당에게 요청하거나, `docs/FOUNDATION.md`에 정해진 파일 이름과 시그니처로 직접 `feature-shared-*` PR을 연다.
-- 기다리는 동안에는 공용 코드가 필요 없는 일부터 한다: 계약(schema, 도메인 타입, `index.ts`), `model/`의 순수 함수, 페이지와 컴포넌트의 구조와 props/emits.
+- 기다리는 동안에는 공용 코드가 필요 없는 일부터 한다: 계약(schema, `index.js`), `model/`의 순수 함수, 페이지와 컴포넌트의 구조와 props/emits.
 - DESIGN.md가 들어오기 전에는 화면에 색, 글꼴, 간격 값을 넣지 않고 구조와 동작만 만든다.
 
 **자기 영역과 공용 영역**
 | 영역 | 경로 | 바꾸는 방법 |
 |---|---|---|
-| 자기 feature | `src/features/<내 feature>/`, `src/mocks/handlers/<내 feature>.ts`, 내 페이지 | 자유롭게. 기능 PR에 포함 |
+| 자기 feature | `src/features/<내 feature>/`, `src/mocks/handlers/<내 feature>.js`, 내 페이지 | 자유롭게. 기능 PR에 포함 |
 | 다른 feature | `src/features/<남의 feature>/` | 직접 고치지 않는다. 필요한 것을 담당자에게 요청하거나 그 feature 담당자 리뷰를 받는 PR로 |
 | 공용 영역 | `src/shared/`, `src/app/`, `DESIGN.md`, `AGENTS.md`, `docs/` | **기능 PR에 섞지 않고 별도 PR**. 하네스 담당자 리뷰 |
-| 라우트 목록 | `src/app/router/routes.ts` | 내 페이지 줄 추가만 기능 PR에 포함해도 된다 |
+| 라우트 목록 | `src/app/router/routes.js` | 내 페이지 줄 추가만 기능 PR에 포함해도 된다 |
 
 - `shared/ui`에 필요한 컴포넌트가 없으면 feature 안에서 비슷한 것을 만들지 말고, DESIGN.md에 정의가 있는지 확인한 뒤 `shared/ui` 추가 PR을 먼저 연다. DESIGN.md에도 없으면 DESIGN.md부터 바꾼다.
-- 다른 feature의 `index.ts`가 바뀌는 PR(계약 변경)은 PR 템플릿에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
+- 다른 feature의 `index.js`가 바뀌는 PR(계약 변경)은 PR 템플릿에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
 
 **브랜치와 PR**
 - 브랜치: `feature-<feature>-<작업>` (예: `feature-event-countdown`), 공용 영역은 `feature-shared-<작업>`.
@@ -93,7 +93,7 @@
 |---|---|
 | `.claude/settings.json` `permissions` | 자주 쓰는 안전한 명령(`npm run`, `git status` 등)은 묻지 않고, 위험한 명령(`rm -rf`, `git push --force`, `git reset --hard`, `git clean -f`)은 거부 |
 | `.claude/hooks/block-dangerous.sh` (PreToolUse) | Bash 명령에 위험 패턴이 있으면 exit 2로 차단. `bash -c "..."`처럼 권한 규칙을 우회하는 형태도 잡는다 |
-| `.claude/hooks/verify.sh` (Stop) | `src/`가 바뀐 상태로 작업을 끝내려 하면 `lint`, `type-check`, `test` 중 `package.json`에 있는 것을 돌리고, 실패하면 Claude에게 고치라고 한 번 돌려보낸다 (무한 반복 방지로 두 번째에는 통과). `package.json`이나 `node_modules`가 없으면 건너뛴다 |
+| `.claude/hooks/verify.sh` (Stop) | `src/`가 바뀐 상태로 작업을 끝내려 하면 `lint`, `test` 중 `package.json`에 있는 것을 돌리고, 실패하면 Claude에게 고치라고 한 번 돌려보낸다 (무한 반복 방지로 두 번째에는 통과). `package.json`이나 `node_modules`가 없으면 건너뛴다 |
 | `.claude/skills/review` | `/review`: 리뷰 체크리스트 (`docs/workflows/review.md`) |
 
 개인 권한 추가는 `.claude/settings.local.json`에 한다 (`.gitignore` 대상).

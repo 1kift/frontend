@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 // 발급받은 쿠폰 목록. 조합: coupon
 </script>
 
