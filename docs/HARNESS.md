@@ -54,7 +54,7 @@
 **Stitch에서 디자인을 바꿨을 때**
 1. Stitch에서 DESIGN.md를 다시 내보낸다.
 2. `npx @google/design.md diff DESIGN.md <내보낸 파일>`로 바뀐 토큰을 확인한다.
-3. 저장소 DESIGN.md에 반영한다. K-Gift 전용으로 추가한 섹션(Voice & Content Strategy, Components의 K-Gift 컴포넌트, Do's and Don'ts)을 덮어쓰지 않게 주의한다.
+3. 저장소 DESIGN.md에 반영한다. Kift 전용으로 추가한 섹션(Voice & Content Strategy, Components의 Kift 컴포넌트, Do's and Don'ts)을 덮어쓰지 않게 주의한다.
 4. `design:tokens`로 토큰을 다시 만들고 화면을 확인한 뒤 PR을 연다.
 
 **코드에서 새 토큰이 필요할 때**: DESIGN.md를 먼저 PR로 바꾸고, 필요하면 Stitch에도 반영(import)한다. 코드에 임의 값을 먼저 쓰지 않는다.
