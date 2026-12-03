@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build:
-    name: build
+    name: test, build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -19,6 +19,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run test
       - run: npm run design:check
       - run: npm run build
-      # lint, format:check, test는 공통 기반 작업에서 추가한다 (docs/FOUNDATION.md 7).
+      # lint, format:check는 공통 기반 작업에서 추가한다 (docs/FOUNDATION.md 7).
