@@ -1,0 +1,95 @@
+# AGENTS.md: K-Gift 프론트엔드
+
+이 파일은 모든 AI 코딩 도구(Claude Code, Codex, Cursor 등)와 사람이 함께 따르는 **팀 규칙의 단일 원본**이다. 도구별 설정 파일(`CLAUDE.md`, `.claude/`)은 이 파일을 참조만 하고 규칙을 따로 쓰지 않는다. 규칙을 바꾸려면 이 파일을 PR로 바꾼다 (절차: `docs/HARNESS.md`).
+
+## 프로젝트
+K-Gift(Kift, "천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프티콘을 1,000원에 한정 수량으로 판매하는 서비스의 웹 프론트엔드. 백엔드는 별도 저장소(`1kift/backend`, Spring)이고, 이 저장소는 화면만 맡는다.
+
+팀원이 각자 다른 화면(feature)을 나눠 만든다. 그래서 **파일 구성, 주고받는 값의 모양(계약), 화면 디자인**을 모두 같은 기준(`docs/ARCHITECTURE.md`, `DESIGN.md`)에 맞춘다.
+
+## 문서 지도 (작업 전에 해당 문서를 먼저 읽는다)
+| 할 일 | 읽을 문서 |
+|---|---|
+| 기능의 목적, 사용자 흐름, 범위 확인 | `docs/PRD.md` |
+| 파일을 어디에 어떤 이름으로 둘지, 주고받는 값(타입·props·emits)의 모양 | `docs/ARCHITECTURE.md` |
+| 기술 선택의 이유 (라이브러리 추가·교체 전) | `docs/ADR.md` |
+| 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
+| 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` (아직 없음. Stitch에서 내보낸 뒤 추가) |
+| 분담 전 공통 기반(뼈대, lint, 토큰, shared/ui, 견본 feature) | `docs/FOUNDATION.md` |
+| 코드 리뷰 | `docs/workflows/review.md` |
+| 작업 분담, 공용 영역 변경, 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
+
+## 기술 스택
+Vue 3(`<script setup lang="ts">`, Composition API), Vite, TypeScript strict, Vue Router, Pinia, @tanstack/vue-query, zod, Tailwind CSS v4(토큰은 `DESIGN.md`에서 생성), Vitest + Vue Test Utils + MSW, @portone/browser-sdk(V2), @stomp/stompjs. 패키지 매니저는 npm. 결정 이유와 상태는 `docs/ADR.md`.
+
+ADR에 없는 라이브러리를 추가하지 않는다. 필요하면 ADR 항목을 먼저 추가하는 PR을 연다.
+
+## 명령어
+> 지금 동작하는 명령은 `dev`, `build`, `type-check`다. `lint`, `test`, `design:*`는 공통 기반 작업(`docs/FOUNDATION.md` 2~4)에서 추가된다.
+
+```bash
+npm install            # 처음 한 번 (Node 26, .nvmrc)
+npm run dev            # 개발 서버 (Vite, /api → localhost:8080 프록시)
+npm run build          # 프로덕션 빌드
+npm run lint           # ESLint (+ import 경계 검사)
+npm run type-check     # vue-tsc --noEmit
+npm run test           # Vitest
+npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
+npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
+```
+작업을 끝내기 전에 `lint`, `type-check`, `test`를 통과시킨다 (아직 없는 명령은 건너뛴다).
+
+## 폴더 구조와 계약 (상세: `docs/ARCHITECTURE.md`)
+```
+src/
+  app/        # 진입점, 라우터, 전역 provider
+  pages/      # 라우트 화면. features를 조합만 한다
+  features/   # 도메인 기능: event, order, payment, coupon, auth, chat
+    <name>/   # api/<name>.schema.ts .api.ts .queries.ts, model/, composables/, components/, index.ts
+  shared/     # api/(HTTP 클라이언트) ui/(디자인 시스템) lib/(순수 함수) config/(env)
+  styles/     # tokens.css(생성물) main.css
+```
+- 의존 방향은 `app → pages → features → shared` 한 방향뿐이다. 거꾸로 import하지 않는다.
+- 다른 feature는 그 feature의 `index.ts`로만 import한다. 내부 파일을 직접 import하지 않는다.
+- 테스트는 대상 파일 옆에 `*.test.ts`로 둔다.
+- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓰고, 견본 `features/auth`를 복사해서 시작한다.
+- 바깥으로 내보내는 값은 도메인 타입만: 금액은 원 단위 `number`, 시각은 epoch ms `number`, ID는 `string`. 백엔드 응답 원형은 `<feature>.schema.ts` 밖으로 내보내지 않는다.
+- 표시 컴포넌트는 props로 받고 emits로 알린다. 공통 이름(`loading`, `disabled`, `errorMessage`, `now`, `modelValue` / `submit`, `select`, `retry`, `close`)을 쓴다.
+- `shared/ui`에 있는 컴포넌트와 비슷한 것을 feature 안에 새로 만들지 않는다. 없으면 `shared/ui` 추가 PR을 먼저 연다.
+
+## CRITICAL 규칙
+- CRITICAL: 이벤트 오픈·마감, 결제 만료 같은 시각 판단에 `Date.now()`나 `new Date()`를 직접 쓰지 마라. 이유: 사용자 기기 시계는 틀릴 수 있고, 오픈 시각이 몇 초만 어긋나도 구매 버튼이 일찍 열리거나 늦게 열린다. `shared/lib/server-time`의 서버 기준 시각을 쓰고, 순수 함수는 `now`를 인자로 받는다.
+- CRITICAL: 금액, 재고, 이벤트 상태를 화면에서 계산해서 결정하지 마라. 이유: 판단 기준은 서버다. PortOne 결제 요청에는 `POST /api/v1/payments` 응답 값(`totalAmount`, `storeId`, `channelKey` 등)을 그대로 넘기고, 이 값들을 코드나 env에 하드코딩하지 않는다.
+- CRITICAL: 구매·결제 버튼을 요청 중에 다시 누를 수 있게 두지 마라. 이유: 오픈 순간 중복 주문과 요청 폭주가 생긴다. 요청 중에는 비활성화하고, 자동 재시도는 GET에만 지수 백오프와 지터를 붙여서 한다. POST는 자동 재시도하지 않는다.
+- CRITICAL: 컴포넌트나 페이지에서 `fetch`를 직접 호출하지 마라. 이유: 응답 형식 처리와 인증이 흩어진다. API 호출은 `features/*/api/`에서 `shared/api/http.ts`를 통해서만 하고, 응답 envelope(`{ success, data, error }`)를 풀어 zod 스키마로 검증한 값만 밖으로 내보낸다.
+- CRITICAL: `VITE_`로 시작하는 환경 변수에 비밀값을 넣지 마라. 이유: 빌드 결과물에 그대로 포함되어 누구나 볼 수 있다. env는 `shared/config/env.ts`에서만 읽는다.
+- CRITICAL: `DESIGN.md`에 없는 색, 글꼴, 간격, 모서리 값을 쓰지 마라 (임의 hex, `text-[13px]` 같은 임의값 포함). 이유: 화면마다 디자인이 갈라진다. 생성된 토큰(`src/styles/tokens.css`)만 쓰고, 새 값이 필요하면 `DESIGN.md`를 먼저 PR로 바꾼다. `tokens.css`는 손으로 고치지 않는다.
+- CRITICAL: 테스트에서 실제 백엔드나 PortOne을 호출하지 마라. 이유: 결과가 매번 달라지고 CI가 백엔드에 묶인다. MSW로 가짜 응답을 쓴다. 백엔드가 꺼져 있어도 `npm run test`가 통과해야 한다.
+- CRITICAL: `shared/lib`, `features/*/model`, composable의 새 로직은 테스트를 먼저 쓰고 구현한다.
+
+## 작업 방식
+1. 탐색: 문서 지도에서 관련 문서와 기존 코드를 먼저 읽는다. 같은 일을 하는 코드가 이미 있으면 재사용한다.
+2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.ts` 시그니처, MSW 핸들러)부터 만든다.
+3. 테스트 → 구현 → 검증(`lint`, `type-check`, `test`).
+4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 `docs/workflows/review.md`의 디자인 항목으로 스스로 점검한다.
+5. 백엔드 API가 문서(`docs/API.md`)와 다르거나 없으면 추측해서 만들지 말고, `docs/API.md`의 "백엔드 협의 필요"에 적고 사람에게 알린다.
+
+## 화면 문구
+한국어 존댓말(~요)로 짧게 쓴다. 금액은 `1,000원`, 수량은 `3개`, 시각은 `12:00 오픈`처럼 쓴다. 상세는 `DESIGN.md`의 Voice & Content Strategy.
+
+## 작업 분담 (상세: `docs/HARNESS.md` 5절)
+- 자기 feature 폴더(`src/features/<내 feature>/`)와 그 페이지만 기능 PR에서 고친다.
+- 다른 feature는 직접 고치지 않는다. 그 담당자에게 요청하거나 담당자 리뷰를 받는다.
+- 공용 영역(`src/shared/`, `src/app/`, `DESIGN.md`, `AGENTS.md`, `docs/`) 변경은 기능 PR에 섞지 않고 별도 PR로 한다.
+- 다른 feature가 쓰는 `index.ts` export를 바꾸면 계약 변경이다. PR에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
+
+## git 규칙 (백엔드 저장소와 같음)
+- 브랜치: `feature-<feature>-<작업>`, `fix-<feature>-<작업>` (공용 영역은 `feature-shared-<작업>`). `develop`에서 분기하고 PR로 `develop`에 머지한다. `main`은 배포용이다.
+- 커밋 메시지: `[타입] 한국어 설명`. 타입은 `feat`, `fix`, `refactor`, `docs`, `test`, `chore` 중 하나. 예: `[feat] 이벤트 카운트다운 추가`
+- PR은 `.github/pull_request_template.md`를 채운다. 하네스 파일(이 파일, `DESIGN.md`, `docs/`, `.claude/`)을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
+
+## 하지 않는 것
+- `git push --force`, `git reset --hard`, `git clean -f`, `rm -rf`를 실행하지 않는다.
+- `.env`, `.env.local`을 커밋하지 않는다. 템플릿은 `.env.example`이다.
+- 사람이 요청하지 않은 리팩터링이나 파일 이동을 하지 않는다.
+- 기존 테스트를 지우거나 `skip`해서 통과시키지 않는다.
