@@ -12,7 +12,7 @@
 - [ ] UI 변경: `DESIGN.md` 토큰과 컴포넌트 정의만 썼다 (임의 색·크기 없음), 스크린샷을 첨부했다
 - [ ] API 변경: `docs/API.md`, zod 스키마, MSW 핸들러를 함께 고쳤다
 - [ ] 새 로직에 테스트를 추가했다
-- [ ] `npm run lint && npm run type-check && npm run test` 통과 (공통 기반 작업 이전에는 해당 없음)
+- [ ] `npm run lint && npm run type-check && npm run test` 통과 (`package.json`에 아직 없는 명령은 건너뛴다)
 - [ ] 하네스 파일(`AGENTS.md`, `DESIGN.md`, `docs/`, `.claude/`)을 바꿨다면 어떤 실수를 막으려는 변경인지 적었다
 
 ## 스크린샷 (UI 변경 시)
