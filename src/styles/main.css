@@ -1,0 +1,42 @@
+/* 앱 전체 스타일의 진입점. 값은 DESIGN.md에서 만든 tokens.css에서만 가져온다. */
+@import 'tailwindcss';
+@import './tokens.css';
+
+/* DESIGN.md "Kift: 빛나는 그림자", "Kift: 페이지 폭": 화면 코드에 shadow-[...], max-w-[...]를 쓰지 않고 이 이름을 쓴다. */
+@theme {
+  --container-page: 1200px;
+  --shadow-glow-primary: 0 0 28px color-mix(in srgb, var(--color-primary-container) 55%, transparent);
+  --shadow-glow-primary-strong: 0 0 40px color-mix(in srgb, var(--color-primary-container) 75%, transparent);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body-md);
+    font-size: var(--text-body-md);
+    line-height: var(--text-body-md--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* DESIGN.md "포커스 표시" */
+  :focus-visible {
+    outline: 2px solid var(--color-secondary-container);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

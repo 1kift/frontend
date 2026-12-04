@@ -14,7 +14,7 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
 | 파일을 어디에 어떤 이름으로 둘지, 주고받는 값(타입·props·emits)의 모양 | `docs/ARCHITECTURE.md` |
 | 기술 선택의 이유 (라이브러리 추가·교체 전) | `docs/ADR.md` |
 | 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
-| 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` (아직 없음. Stitch에서 내보낸 뒤 추가) |
+| 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` |
 | 공통 기반 작업(lint, 토큰, shared/api·lib·ui, 견본 feature)의 목록과 진행 상황 | `docs/FOUNDATION.md` |
 | 코드 리뷰 | `docs/workflows/review.md` |
 | 작업 분담, 공용 영역 변경, 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
@@ -25,7 +25,7 @@ Vue 3(`<script setup>`, Composition API, **JavaScript**. TypeScript는 쓰지 �
 ADR에 없는 라이브러리를 추가하지 않는다. 필요하면 ADR 항목을 먼저 추가하는 PR을 연다.
 
 ## 명령어
-> 지금 동작하는 명령은 `dev`, `build`다. `lint`, `test`, `design:*`는 공통 기반 작업(`docs/FOUNDATION.md` 2~4)에서 추가된다.
+> 지금 동작하는 명령은 `dev`, `build`, `design:*`다. `lint`, `test`는 공통 기반 작업(`docs/FOUNDATION.md` 2, 4)에서 추가된다.
 
 ```bash
 npm install            # 처음 한 번 (Node 26, .nvmrc)
@@ -35,6 +35,7 @@ npm run lint           # ESLint (+ import 경계 검사)
 npm run test           # Vitest
 npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
 npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
+npm run design:check   # tokens.css가 DESIGN.md와 같은지, 화면 코드에 임의값·색 값·style이 없는지 (CI)
 ```
 작업을 끝내기 전에 `lint`, `test`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다).
 
