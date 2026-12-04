@@ -1,0 +1,47 @@
+# 워크플로우: 변경 사항 리뷰
+
+어떤 AI 도구에서든 "docs/workflows/review.md 기준으로 리뷰해 줘"로 쓸 수 있다. Claude Code에서는 `/review`. 사람이 PR을 리뷰할 때도 같은 기준을 쓴다.
+
+## 먼저 읽기
+- `/AGENTS.md`
+- `/docs/ARCHITECTURE.md`, `/docs/ADR.md`
+- UI가 바뀌었으면 `/DESIGN.md`, API 호출이 바뀌었으면 `/docs/API.md`
+
+그다음 변경된 파일을 확인한다 (`git diff develop...HEAD`, 작업 중이면 `git diff`).
+
+## 체크리스트
+1. **폴더와 파일 템플릿**: ARCHITECTURE.md 2절 feature 템플릿의 위치와 이름을 따르는가 (`<feature>.schema.js`, `<feature>.api.js`, `<feature>.queries.js`, `<Feature><Name>.vue` 등)? `app → pages → features → shared` 방향을 거스르는 import, 다른 feature 내부 파일 직접 import가 없는가?
+2. **계약 (주고받는 값)**: ARCHITECTURE.md 3절을 따르는가?
+   - 백엔드 응답 원형이 schema 밖으로 나가지 않고, 도메인 타입 표기(금액 원 단위 number, 시각 epoch ms, ID string)를 지키는가?
+   - 표시 컴포넌트가 props/emits로만 통신하고 공통 prop·emit 이름(`loading`, `disabled`, `errorMessage`, `now`, `submit`, `select`, `retry`)을 쓰는가?
+   - 모든 prop에 `type`과 `required`(또는 `default`)를 적었는가? emits를 `defineEmits`에 모두 적었는가?
+   - `index.js`가 바뀌었다면(계약 변경) PR에 표시하고 이 feature를 쓰는 담당자가 리뷰하는가?
+   - 남의 feature나 공용 영역(`shared/`, `app/`, `DESIGN.md`)을 기능 PR에서 함께 고치지 않았는가? (`docs/HARNESS.md` 5절)
+   - `shared/ui`에 있는 것과 비슷한 컴포넌트를 feature 안에 새로 만들지 않았는가?
+3. **기술 스택**: ADR에 없는 라이브러리를 추가하지 않았는가?
+4. **CRITICAL 규칙**: AGENTS.md CRITICAL 항목을 하나씩 대조한다.
+   - 시각 판단에 `Date.now()`/`new Date()` 직접 사용이 없는가?
+   - 금액·재고·상태를 화면에서 계산해 결정하지 않는가? PortOne에 서버 응답 값을 그대로 넘기는가?
+   - 구매·결제 버튼이 요청 중 비활성화되는가? POST 자동 재시도가 없는가?
+   - 컴포넌트·페이지에서 `fetch`를 직접 부르지 않는가? 응답을 zod로 검증하는가?
+   - `VITE_` env에 비밀값이 없는가? env를 `shared/config/env.js` 밖에서 읽지 않는가?
+5. **디자인**: DESIGN.md 토큰만 쓰는가? 임의 hex, 임의 px(`text-[13px]` 등), 인라인 style 색상이 없는가? 컴포넌트 상태(기본, 비활성, 요청 중, 오류)가 DESIGN.md Components 정의와 같은가? 문구가 Voice & Content Strategy(존댓말, 숫자 표기)를 따르는가? Do's and Don'ts 위반이 없는가?
+6. **접근성**: 버튼·링크에 포커스 표시가 있는가? 아이콘만 있는 버튼에 `aria-label`이 있는가? 오류 문구가 입력과 `aria-describedby`로 연결되는가? 카운트다운이 화면 낭독기에 매초 읽히지 않는가(`aria-live` 남용 금지)?
+7. **테스트**: 새 로직(`shared/lib`, `model`, composable)에 테스트가 있는가? 실제 네트워크 호출 없이 MSW를 쓰는가? 시간 의존 테스트가 가짜 타이머를 쓰는가?
+8. **API 계약**: `docs/API.md`와 요청·응답 형식이 같은가? 백엔드에 없는 API를 가정했다면 "백엔드 협의 필요"에 적었는가?
+9. **검증 명령**: `npm run lint`, `npm run test`, `npm run build`가 통과하는가? (`package.json`에 아직 없는 명령은 건너뛴다)
+
+## 출력 형식
+| 항목 | 결과 | 비고 |
+|---|---|---|
+| 폴더와 파일 템플릿 | ✅/❌ | {상세} |
+| 계약 (주고받는 값) | ✅/❌ | |
+| 기술 스택 | ✅/❌ | |
+| CRITICAL 규칙 | ✅/❌ | |
+| 디자인 | ✅/❌/해당 없음 | |
+| 접근성 | ✅/❌/해당 없음 | |
+| 테스트 | ✅/❌ | |
+| API 계약 | ✅/❌/해당 없음 | |
+| 검증 명령 | ✅/❌ | |
+
+위반이 있으면 `파일:줄`과 함께 구체적인 수정 방안을 적는다. 같은 위반이 반복되면 `docs/HARNESS.md` 3절에 따라 규칙이나 lint로 승격할지 제안한다.

@@ -1,0 +1,180 @@
+# 아키텍처
+
+> 상태: 제안. 아래 1절의 폴더 뼈대와 라우트는 있고, 각 feature의 내용은 아직 없다. 이 문서가 폴더 구조, 파일 구성, 그리고 각 부분이 **무엇을 주고받는지(계약)**의 기준이다.
+> 팀원이 각자 다른 화면(feature)을 동시에 만든다. 누가 어떤 도구로 만들어도 같은 모양으로 나오고 서로 맞물리게 하는 것이 이 문서의 목적이다.
+
+## 1. 전체 구조
+```
+src/
+├── app/                        # 앱 조립 (공용 영역)
+│   ├── main.js                 # createApp, provider 등록
+│   ├── App.vue                 # 레이아웃 셸 (<RouterView>)
+│   ├── router/index.js         # createRouter
+│   ├── router/routes.js        # 라우트 목록. 페이지 1개 = 1줄
+│   └── providers/index.js      # pinia, vue-query 설정
+├── pages/                      # 라우트 화면 = 컨테이너. 데이터를 가져와 feature 컴포넌트에 넘긴다
+│   └── <Name>Page.vue          # 예: EventListPage.vue, CheckoutPage.vue
+├── features/                   # 도메인 기능. 담당자가 나눠 맡는 단위
+│   └── <feature>/              # event, order, payment, coupon, auth, chat
+├── shared/                     # 도메인을 모르는 공용 코드 (공용 영역)
+│   ├── api/                    # http.js, envelope.js, errors.js
+│   ├── ui/                     # 디자인 시스템 컴포넌트 (DESIGN.md Components와 1:1)
+│   ├── lib/                    # server-time.js, format.js, retry.js
+│   └── config/env.js           # import.meta.env 읽기는 여기서만
+├── mocks/
+│   ├── handlers/<feature>.js   # feature별 MSW 핸들러 (feature 담당자 소유)
+│   └── server.js
+└── styles/
+    ├── tokens.css              # DESIGN.md에서 생성. 손으로 고치지 않는다
+    └── main.css
+```
+- 아직 파일이 없는 폴더(`shared/api`, `shared/ui`, `shared/lib`, `mocks/handlers`, `styles`)에는 `.gitkeep`을 두었다. 첫 파일을 넣을 때 지운다.
+
+### 의존 방향
+```
+app → pages → features → shared
+```
+- 반대 방향 import 금지. `shared`는 `features`를 모른다.
+- 다른 feature는 그 feature의 `index.js`로만 import한다.
+- 공통 기반 작업에서 ESLint로 강제한다 (`docs/FOUNDATION.md`). 문서와 lint가 다르면 lint를 문서에 맞게 고친다.
+
+## 2. feature 파일 템플릿 (모든 feature가 같은 모양)
+새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에 시작한 feature는 견본이 나오면 모양을 맞춘다.
+
+```
+features/<feature>/
+├── api/
+│   ├── <feature>.schema.js     # zod 스키마 + 도메인 타입 (백엔드 응답 → 도메인 타입 변환 포함)
+│   ├── <feature>.api.js        # 엔드포인트 호출 함수 (shared/api/http.ts만 사용)
+│   └── <feature>.queries.js    # vue-query 훅과 쿼리 키 (use<Name>Query, use<Name>Mutation)
+├── model/
+│   └── <feature>.model.js      # 순수 함수와 상수 (시각은 now 인자로)
+├── composables/
+│   └── use<Name>.js            # 화면 로직 (model + queries + 반응형 상태)
+├── components/
+│   └── <Feature><Name>.vue     # 표시 컴포넌트. feature 이름을 접두사로 (EventCard, EventCountdown)
+└── index.js                    # 공개 API. 바깥은 이것만 쓴다
+```
+- 테스트: 대상 파일 옆 `<파일명>.test.js`.
+- MSW 핸들러: `src/mocks/handlers/<feature>.js`.
+- 파일 이름: `.vue`는 PascalCase, `.js`는 위 규칙(`<feature>.<역할>.js`, `use<Name>.js`).
+
+### 레이어별 역할
+| 위치 | 하는 일 | 하지 않는 일 |
+|---|---|---|
+| `pages/` | 라우트 파라미터 읽기, queries·composables 호출, 결과를 컴포넌트 props로 전달, 페이지 단위 로딩·에러 | 백엔드 응답 가공, 금액·상태 계산 |
+| `api/<feature>.schema.js` | 백엔드 응답 검증, 도메인 타입으로 변환 (시각 → epoch ms 등) | 화면 로직 |
+| `api/<feature>.api.js` | 엔드포인트 호출 | 캐시, 상태 |
+| `api/<feature>.queries.js` | 캐시, 폴링, 무효화 | 응답 가공 (schema가 함) |
+| `model/` | 순수 계산 (`getEventPhase(event, now)`) | `Date.now()`, 네트워크, Vue 반응형 |
+| `composables/` | model + queries + 반응형 상태 조합 | 스타일, DOM |
+| `components/` | props로 받아 그리기, 사용자 행동을 emit | fetch, store·query 직접 사용, 금액·재고 판단 |
+| `shared/ui` | 도메인 모르는 디자인 시스템 컴포넌트 | 도메인 용어, API |
+
+## 3. 계약: 무엇을 주고받는가
+각자 만든 부분이 맞물리려면 **주고받는 값의 모양**이 같아야 한다. 아래가 팀 공통 계약이다.
+
+### 3-1. 데이터 계약 (백엔드 → 프론트)
+- 백엔드 응답 원형은 `api/<feature>.schema.js` 밖으로 나가지 않는다. 바깥에는 schema가 변환한 **도메인 타입**(우리 앱이 쓰는 값의 모양)만 나간다.
+- 도메인 타입 표기 규칙:
+
+| 값 | 타입 | 규칙 |
+|---|---|---|
+| 금액 | `number` | 원 단위 정수. 표시할 때만 `formatKrw()` |
+| 수량 | `number` | 정수 |
+| 시각 | `number` | epoch ms. 백엔드 `LocalDateTime`은 schema에서 Asia/Seoul로 해석해 변환. 비교는 `serverNow()`와 |
+| ID | `string` | UUID(`eventId`, `orderNo`)나 code(상품) 그대로. 백엔드가 숫자 ID를 요구하는 곳(`docs/API.md` 협의 필요 3)은 schema·api 파일 안에서만 다루고 바깥에 내보내지 않는다 |
+| 상태 | 문자열 상수 | `model/`에 `export const EVENT_PHASE = Object.freeze({ SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' })`처럼 정의하고, 코드에 `'open'` 같은 문자열을 직접 쓰지 않는다 (화면용 상태는 model에서 계산) |
+| 목록 | 배열 또는 페이지 | 페이지는 `{ items: [...], page: 숫자, hasNext: 불리언 }` (백엔드 `PageResponse` 변환) |
+
+- 값의 모양은 `<feature>.schema.js`의 zod 스키마 한 곳에서만 정한다. 다른 파일에서 같은 모양을 다시 정의하지 않는다. 편집기 자동완성이 필요하면 schema 파일에 JSDoc `@typedef`를 둘 수 있다.
+- 다른 feature의 상수나 스키마가 필요하면 그 feature `index.js`에서 가져온다 (예: order가 `EVENT_PHASE`를 `@/features/event`에서 import).
+
+### 3-2. 에러 계약
+- 모든 API 실패는 `ApiError { code, status, message, fieldErrors }` 하나로 온다 (`shared/api/errors.js`).
+- 화면에 보여 줄 문구는 feature가 `code`별로 정한다. 컴포넌트에는 이미 정해진 문구(`errorMessage: string | null`)만 넘긴다.
+- 폼 필드 에러는 `fieldErrors`를 `Record<필드명, 문구>`로 바꿔 넘긴다.
+
+### 3-3. 컴포넌트 계약 (props와 emits)
+- 표시 컴포넌트는 **props로 받고 emits로 알린다.** 컴포넌트 안에서 데이터를 가져오지 않는다.
+- props는 **객체 문법**으로 선언하고 모든 prop에 `type`과 `required`(또는 `default`)를 적는다. 잘못된 값이 들어오면 개발 중 Vue가 콘솔에 경고한다. 값이 정해진 prop(상태 등)은 `validator`로 허용값을 검사한다. 백엔드 응답 원형을 그대로 넘기지 않는다.
+- emits는 `defineEmits([...])`에 모두 적는다.
+
+```vue
+<script setup>
+const props = defineProps({
+  price: { type: Number, required: true },
+  loading: { type: Boolean, default: false },
+  errorMessage: { type: String, default: null },
+})
+const emit = defineEmits(['submit'])
+</script>
+```
+- 공통 prop 이름 (같은 의미면 이 이름만 쓴다):
+
+| prop | `type` | 의미 |
+|---|---|---|
+| `loading` | `Boolean` (기본 `false`) | 요청 중. 버튼이면 비활성 + 요청 중 표시 |
+| `disabled` | `Boolean` (기본 `false`) | 사용자가 누를 수 없음 |
+| `errorMessage` | `String` (기본 `null`) | 보여 줄 오류 문구 |
+| `now` | `Number` | 서버 기준 현재 시각 (카운트다운처럼 시각에 따라 그리는 컴포넌트) |
+| `modelValue` | 값에 맞는 `type` | 입력 컴포넌트 (`v-model`) |
+
+- 공통 emit 이름: `update:modelValue`, `submit`, `select`, `retry`, `close`. 이벤트 이름은 동사 원형 camelCase.
+- `shared/ui` 컴포넌트의 variant, size 이름은 DESIGN.md Components 정의를 그대로 따른다.
+
+### 3-4. feature 공개 API 계약 (`index.js`)
+- `index.js`가 export하는 것: 상수(상태 값 등), queries 훅, composables, 페이지에서 쓸 컴포넌트.
+- export하지 않는 것: `*.api.js` 함수, schema 원형, 내부 전용 컴포넌트.
+- `index.js`를 바꾸는 것은 **계약 변경**이다. 이 feature를 쓰는 다른 담당자에게 PR로 알린다 (PR 템플릿 체크 항목).
+
+### 3-5. 계약 먼저 (feature를 시작할 때)
+1. 첫 PR(초안 가능)에 **계약만** 올린다: `<feature>.schema.js`(값의 모양), `index.js`의 export 목록, `mocks/handlers/<feature>.js`.
+2. 이 feature를 쓸 담당자(예: event를 쓰는 order 담당)가 확인한다.
+3. 그 뒤에 구현을 채운다. 백엔드 API가 없으면 MSW 핸들러로 먼저 만들고 `docs/API.md` "백엔드 협의 필요"에 적는다.
+
+## 4. 상태 관리
+| 종류 | 어디에 | 예 |
+|---|---|---|
+| 서버 데이터 | vue-query 캐시 (`<feature>.queries.js`) | 이벤트 목록, 남은 수량, 내 쿠폰 |
+| 클라이언트 전역 상태 | Pinia store (최소한으로) | 로그인 토큰과 사용자 정보, 서버 시각 오프셋 |
+| 화면 지역 상태 | 컴포넌트 `ref` / composable | 폼 입력, 모달 열림 |
+
+- 서버 데이터를 Pinia에 복사하지 않는다.
+- 쿼리 키는 `[<feature>, <종류>, ...파라미터]` 형태 (예: `['event', 'detail', eventId]`).
+
+## 5. 시간 처리
+- `shared/lib/server-time.js`가 서버 시각과 기기 시각의 차이(offset)를 보관하고 `serverNow()`를 제공한다. `Date.now()`는 이 파일에서만 쓴다.
+- 오프셋을 얻는 방법은 백엔드 서버 시각 API가 생긴 뒤 확정한다 (`docs/API.md` 협의 필요 4). 그전까지는 오프셋 0.
+- 카운트다운은 1초마다 `serverNow()`를 다시 읽어 계산한다 (누적 오차 방지). 페이지나 composable이 `now`를 만들어 컴포넌트에 prop으로 넘긴다.
+
+## 6. API 통신
+- 모든 요청은 `shared/api/http.js`를 지난다: base URL, `Authorization: Bearer`, JSON, 타임아웃.
+- 응답 처리: HTTP 응답 → envelope 검증 → `success: false`면 `ApiError` → `data`를 feature schema로 검증·변환해서 반환.
+- 401은 `http.js`가 공통 처리한다: 토큰 제거 → 로그인 화면으로 이동(돌아올 경로 보존).
+- 개발 서버는 Vite 프록시로 `/api`를 `localhost:8080`에 넘긴다.
+
+## 7. 결제 흐름
+```
+구매 버튼 → POST /orders → orderNo
+         → POST /payments {orderNo} → { paymentId, totalAmount, storeId, channelKey, ... }
+         → PortOne.requestPayment({ ...응답 값 그대로, currency: "CURRENCY_KRW", payMethod: "CARD" })
+         → 결제창 결과 → (서버 결제 확정 확인, API 협의 필요) → 결과 화면
+```
+- PortOne SDK는 `features/payment` 안에서만 import한다.
+- 주문 만료(생성 후 1분) 이후에는 결제 요청을 보내지 않는다.
+
+## 8. 채팅
+- `features/chat`이 `@stomp/stompjs`로 `/ws/chat`에 연결, `/topic/chat` 구독, `/app/chat/send` 발행.
+- 채팅 서버 에러 형식(`{ code, message }`)은 `features/chat/api`에서 `ApiError`로 바꾼다.
+
+## 9. 테스트 전략
+| 대상 | 방법 | 환경 |
+|---|---|---|
+| `shared/lib`, `model/` | 입력·출력 단위 테스트, `now` 고정 | node |
+| `api/` (schema, api, queries) | MSW로 백엔드 응답 흉내, 변환·에러 검증 | node |
+| `composables/` | `vi.useFakeTimers()` + MSW | jsdom |
+| `components/` | Vue Test Utils로 props 넣고 렌더, emit 확인 | jsdom |
+
+- 실제 백엔드, PortOne, WebSocket 서버에 연결하지 않는다.
+- 시간 의존 테스트는 가짜 타이머를 쓴다.
