@@ -46,32 +46,49 @@ export function payMethodLabel(payMethod) {
 }
 
 // ── 결제 결과
-// 백엔드에 결제 확인 API가 없어서(docs/API.md 협의 6) 결과는 PortOne 결제창이 돌려준 것으로만 정한다.
-// 서버가 확인하기 전이므로 "결제 완료"라고 하지 않는다 (docs/PRD.md 문제 5). 확인 API가 생기면 서버 확인으로 바꾼다.
+
+/** 서버의 결제 상태 (POST /payments/complete 응답의 status) */
+export const PAYMENT_STATUS = Object.freeze({
+  PAID: 'PAID', // 결제 완료 (서버가 PortOne에 확인함)
+  READY: 'READY', // 아직 결제되지 않음 (같은 paymentId로 다시 결제할 수 있다)
+  FAILED: 'FAILED', // 결제 실패
+})
 
 /** 결제 결과 화면 단계 */
 export const PAYMENT_RESULT_PHASE = Object.freeze({
-  REQUESTED: 'requested', // 결제창이 실패 없이 끝남. 서버 확인 전이라 "요청이 끝났어요"까지만 말한다
-  FAILED: 'failed', // PortOne이 실패를 알림 (창을 닫은 경우 포함)
-  NOT_FOUND: 'notFound', // paymentId가 없음
+  CONFIRMING: 'confirming', // 서버에 확인하는 중
+  PAID: 'paid', // 결제 완료
+  RETRYABLE: 'retryable', // 아직 결제되지 않음 → 다시 결제하기 (결제 시간이 지났으면 결제 준비가 409로 알린다)
+  NOT_FOUND: 'notFound', // paymentId가 없거나 서버에 없는 결제
+  UNKNOWN: 'unknown', // 확인 요청이 실패함 → 다시 확인
 })
 
-const firstValue = (value) => (Array.isArray(value) ? value[0] : value)
-const isFilled = (value) => typeof value === 'string' && value !== ''
-
 /**
- * 결제 결과 주소(/payments/result?paymentId=…&code=…)의 쿼리 → { paymentId, failed }.
- * PortOne은 실패하면 code·message를 붙인다. code가 있는지만 보고 message는 쓰지 않는다:
- * 주소는 누구나 바꿀 수 있어서 화면 문구는 단계마다 코드로 정한다.
+ * 결제 결과 주소(/payments/result?paymentId=…)의 쿼리 → { paymentId }.
+ * PortOne이 붙이는 code·message는 읽지 않는다: 주소는 누구나 바꿀 수 있고, 결과는 서버 확인으로만 정한다.
  */
 export function parsePaymentResult(query) {
-  const paymentId = firstValue(query?.paymentId)
-  return { paymentId: isFilled(paymentId) ? paymentId : null, failed: isFilled(firstValue(query?.code)) }
+  const raw = Array.isArray(query?.paymentId) ? query.paymentId[0] : query?.paymentId
+  return { paymentId: typeof raw === 'string' && raw !== '' ? raw : null }
 }
 
-/** 결제 결과 화면 단계. paymentId가 없으면 찾을 수 없음, PortOne이 실패를 알렸으면 실패, 아니면 요청이 끝남. */
-export function getPaymentResultPhase({ paymentId, failed }) {
+/**
+ * 결제 결과 화면 단계. 완료는 서버가 PAID라고 할 때만이다 (docs/PRD.md 문제 5).
+ * 결제 시간이 지난 뒤에 서버가 PAID라고 해도 그대로 완료로 보여 준다 (docs/PRD.md 미정).
+ * 백엔드는 결제 마감 시각을 주지 않으므로 여기서 만료를 판단하지 않는다. 다시 결제하면 결제 준비가 409로 알린다.
+ */
+export function getPaymentResultPhase({ paymentId, confirming, status, error }) {
   if (!paymentId) return PAYMENT_RESULT_PHASE.NOT_FOUND
-  if (failed) return PAYMENT_RESULT_PHASE.FAILED
-  return PAYMENT_RESULT_PHASE.REQUESTED
+  if (confirming) return PAYMENT_RESULT_PHASE.CONFIRMING
+  if (error) return error.status === 404 ? PAYMENT_RESULT_PHASE.NOT_FOUND : PAYMENT_RESULT_PHASE.UNKNOWN
+  if (status === PAYMENT_STATUS.PAID) return PAYMENT_RESULT_PHASE.PAID
+  if (status === PAYMENT_STATUS.READY || status === PAYMENT_STATUS.FAILED) return PAYMENT_RESULT_PHASE.RETRYABLE
+  return PAYMENT_RESULT_PHASE.CONFIRMING
+}
+
+/** 결제 확인 실패 → 화면 문구. 결제가 이미 됐을 수 있으니 다시 결제하라고 하지 않는다. */
+export function paymentCompletionErrorMessage(error) {
+  if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인한 뒤 다시 확인해 주세요.'
+  if (error?.status === 401) return '로그인이 필요해요. 로그인한 뒤 다시 확인해 주세요.'
+  return '잠시 후 다시 확인해 주세요. 결제가 됐다면 다시 결제하지 않아도 돼요.'
 }

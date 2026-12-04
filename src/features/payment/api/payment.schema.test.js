@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { preparedPaymentSchema } from './payment.schema'
+import { paymentCompletionSchema, preparedPaymentSchema } from './payment.schema'
 
 const raw = {
   paymentId: 'pay_1',
@@ -44,5 +44,19 @@ describe('preparedPaymentSchema', () => {
   it('금액이 숫자가 아니거나 통화가 다르면 거부한다', () => {
     expect(preparedPaymentSchema.safeParse({ ...raw, totalAmount: '1000' }).success).toBe(false)
     expect(preparedPaymentSchema.safeParse({ ...raw, currency: 'USD' }).success).toBe(false)
+  })
+})
+
+describe('paymentCompletionSchema (POST /payments/complete 응답 → 결제 확인 결과)', () => {
+  const completion = { paymentId: 'pay_1', orderNo: 'order-1', status: 'PAID' }
+
+  it('백엔드 응답 { paymentId, orderNo, status }를 그대로 받는다', () => {
+    expect(paymentCompletionSchema.parse(completion)).toEqual(completion)
+    expect(paymentCompletionSchema.parse({ ...completion, status: 'READY' }).status).toBe('READY')
+  })
+
+  it('모르는 상태는 거부한다 (결제 완료를 추측하지 않는다)', () => {
+    expect(paymentCompletionSchema.safeParse({ ...completion, status: 'CANCELLED' }).success).toBe(false)
+    expect(paymentCompletionSchema.safeParse({ ...completion, status: 'paid' }).success).toBe(false)
   })
 })
