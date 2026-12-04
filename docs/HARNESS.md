@@ -36,7 +36,7 @@
 
 **기능 폴더 안내** (`src/features/<feature>/AGENTS.md`): Claude Code는 같은 폴더의 `CLAUDE.md`(`@AGENTS.md`)로, 그 폴더의 파일을 읽을 때 불러온다. Codex·Cursor 등은 도구 버전과 실행 위치에 따라 하위 폴더의 AGENTS.md를 자동으로 읽지 않을 수 있다. 그래서 루트 AGENTS.md "작업 방식" 1번에 "작업할 기능 폴더의 AGENTS.md를 먼저 읽는다"를 적어 두었다. 새 feature 폴더에는 두 파일을 함께 만든다 (CI `harness.yml`이 검사한다).
 
-연결 확인: 새 세션에서 "이 저장소의 CRITICAL 규칙을 요약해 줘"라고 물었을 때 시각 판단, 서버 기준 금액, 중복 요청 방지 규칙이 나오면 연결된 것이다. Claude Code는 `/memory`로 CLAUDE.md와 AGENTS.md가 함께 로드됐는지 볼 수 있다.
+연결 확인: 새 세션에서 "이 저장소의 CRITICAL 규칙을 요약해 줘"라고 물었을 때 시각 판단, 서버 기준 금액, 중복 요청 방지 규칙이 나오면 연결된 것이다. "화면 하나 만들어 줘"처럼 파트 없이 요청했을 때 "어느 파트를 지금 만드실 건가요?"라고 먼저 물으면 AGENTS.md "시작할 때"도 적용된 것이다. Claude Code는 `/memory`로 CLAUDE.md와 AGENTS.md가 함께 로드됐는지 볼 수 있다.
 
 ## 3. 규칙을 바꾸는 절차
 
