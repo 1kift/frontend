@@ -17,7 +17,7 @@
    - 표시 컴포넌트가 props/emits로만 통신하고 공통 prop·emit 이름(`loading`, `disabled`, `errorMessage`, `now`, `submit`, `select`, `retry`)을 쓰는가?
    - 모든 prop에 `type`과 `required`(또는 `default`)를 적었는가? emits를 `defineEmits`에 모두 적었는가?
    - `index.js`가 바뀌었다면(계약 변경) PR에 표시하고 이 feature를 쓰는 담당자가 리뷰하는가?
-   - 남의 feature나 공용 영역(`shared/`, `app/`, `DESIGN.md`)을 기능 PR에서 함께 고치지 않았는가? (`docs/HARNESS.md` 5절)
+   - 기능 PR이면 바뀐 파일이 모두 그 파트 `AGENTS.md`의 "고칠 수 있는 파일" 안에 있는가? 남의 파트나 공용 영역을 함께 고치지 않았는가? (AGENTS.md CRITICAL, `docs/HARNESS.md` 5절)
    - `shared/ui`에 있는 것과 비슷한 컴포넌트를 feature 안에 새로 만들지 않았는가?
 3. **기술 스택**: ADR에 없는 라이브러리를 추가하지 않았는가?
 4. **CRITICAL 규칙**: AGENTS.md CRITICAL 항목을 하나씩 대조한다.
@@ -29,8 +29,8 @@
 5. **디자인**: DESIGN.md 토큰만 쓰는가? 임의 hex, 임의 px(`text-[13px]` 등), 인라인 style 색상이 없는가? 컴포넌트 상태(기본, 비활성, 요청 중, 오류)가 DESIGN.md Components 정의와 같은가? 문구가 Voice & Content Strategy(존댓말, 숫자 표기)를 따르는가? Do's and Don'ts 위반이 없는가?
 6. **접근성**: 버튼·링크에 포커스 표시가 있는가? 아이콘만 있는 버튼에 `aria-label`이 있는가? 오류 문구가 입력과 `aria-describedby`로 연결되는가? 카운트다운이 화면 낭독기에 매초 읽히지 않는가(`aria-live` 남용 금지)?
 7. **테스트**: 새 로직(`shared/lib`, `model`, composable)에 테스트가 있는가? 실제 네트워크 호출 없이 MSW를 쓰는가? 시간 의존 테스트가 가짜 타이머를 쓰는가?
-8. **API 계약**: `docs/API.md`와 요청·응답 형식이 같은가? 백엔드에 없는 API를 가정했다면 "백엔드 협의 필요"에 적었는가?
-9. **팀 컨텍스트**: 바뀐 feature의 `AGENTS.md`(상태, 공개하는 것, 쓰는 API, 주의할 점)가 코드와 맞는가? 새 feature 폴더에 `AGENTS.md`와 `CLAUDE.md`가 있는가? `docs/PRD.md` "미정" 항목을 추측으로 채우지 않았는가? 작업 중 정한 것이 `docs/ADR.md`에 적혔는가?
+8. **API 계약**: `docs/API.md`와 요청·응답 형식이 같은가? 백엔드에 없는 API를 가정했다면 사람에게 알렸고, "백엔드 협의 필요"는 별도 PR로 적었는가?
+9. **팀 컨텍스트**: 바뀐 feature의 `AGENTS.md`(상태, 공개하는 것, 쓰는 API, 주의할 점)가 코드와 맞는가? 새 feature 폴더에 `AGENTS.md`와 `CLAUDE.md`가 있는가? `docs/PRD.md` "미정" 항목을 추측으로 채우지 않았는가? 작업 중 정한 것이 별도 PR로 `docs/ADR.md`에 적혔거나 사람에게 전달됐는가?
 10. **검증 명령**: `npm run lint`, `npm run test`, `npm run design:check`, `npm run build`가 통과하는가? (`package.json`에 아직 없는 명령은 건너뛴다)
 
 ## 출력 형식

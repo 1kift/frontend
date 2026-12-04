@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
+| 고칠 수 있는 파일 | `src/features/order/`, `src/mocks/handlers/order.js` (`CheckoutPage.vue`는 payment 파트의 페이지다), 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 결제 화면에 쓰는 부분만 있다. 주문 만들기(구매 버튼)는 시작 전 (백엔드 협의 3) |
 | 쓰는 곳 | `pages/CheckoutPage.vue` |
 | 쓰는 백엔드 API | `POST /api/v1/orders` (아직 호출하지 않음) |

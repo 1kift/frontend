@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
+| 고칠 수 있는 파일 | `src/features/auth/`, `src/pages/LoginPage.vue`, `src/pages/SignupPage.vue`, `src/mocks/handlers/auth.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 시작 전. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
 | 쓰는 곳 | `pages/LoginPage.vue`, `pages/SignupPage.vue`, 라우터의 로그인 필요 화면(`meta.requiresAuth`) |
 | 쓰는 백엔드 API | `POST /auth/signup`, `POST /auth/login`, `GET /auth/check/{email,nickname,phone}`, `GET·PUT·DELETE /users/me`, `POST /users/me/password/verify` |

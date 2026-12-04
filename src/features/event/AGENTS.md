@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
+| 고칠 수 있는 파일 | `src/features/event/`, `src/pages/EventListPage.vue`, `src/pages/EventDetailPage.vue`, `src/mocks/handlers/event.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 시작 전 (`index.js` 자리만 있다) |
 | 쓰는 곳 | `pages/EventListPage.vue` (`/`), `pages/EventDetailPage.vue` (`/events/:eventId`) |
 | 쓰는 백엔드 API | `GET /api/v1/events`, `GET /api/v1/events/upcoming` (둘 다 로그인 없이). `docs/API.md` "이벤트" |

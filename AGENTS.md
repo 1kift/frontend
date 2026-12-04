@@ -15,7 +15,7 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
   1. `src/features/<파트>/AGENTS.md`를 읽는다. 공용 영역이면 `docs/HARNESS.md` 5절을 읽는다.
   2. `docs/HARNESS.md` 5절 분담 표에서 담당을 확인한다. 다른 사람이 맡은 파트면 그 사실을 알리고 계속할지 묻는다.
   3. 지금 브랜치가 `feature-<파트>-<작업>`(공용 영역은 `feature-shared-<작업>`)이 아니면, `develop`에서 새 브랜치를 만들자고 제안한다.
-  4. 그 파트 밖의 파일은 고치지 않는다. 고쳐야 하면 멈추고 사람에게 알린다.
+  4. 그 파트 `AGENTS.md`의 "고칠 수 있는 파일" 밖은 고치지 않는다 (CRITICAL). 공용 영역을 바꿔야 하면 멈추고 사람에게 알린 뒤 `feature-shared-*` 별도 브랜치로 하고, 다른 파트는 그 담당자에게 요청한다. 공용 영역을 골랐다면 `src/features/`의 코드는 고치지 않는다.
 
 ## 문서 지도 (작업 전에 해당 문서를 먼저 읽는다)
 | 할 일 | 읽을 문서 |
@@ -80,22 +80,27 @@ src/
 - CRITICAL: `DESIGN.md`에 없는 색, 글꼴, 간격, 모서리 값을 쓰지 마라 (임의 hex, `text-[13px]` 같은 임의값 포함). 이유: 화면마다 디자인이 갈라진다. 생성된 토큰(`src/styles/tokens.css`)만 쓰고, 새 값이 필요하면 `DESIGN.md`를 먼저 PR로 바꾼다. `tokens.css`는 손으로 고치지 않는다.
 - CRITICAL: 테스트에서 실제 백엔드나 PortOne을 호출하지 마라. 이유: 결과가 매번 달라지고 CI가 백엔드에 묶인다. MSW로 가짜 응답을 쓴다. 백엔드가 꺼져 있어도 `npm run test`가 통과해야 한다.
 - CRITICAL: `shared/lib`, `features/*/model`, composable의 새 로직은 테스트를 먼저 쓰고 구현한다.
+- CRITICAL: 기능 작업에서 자기 파트 밖의 파일을 고치지 마라. 자기 파트는 그 기능 폴더 `AGENTS.md`의 "고칠 수 있는 파일"(기능 폴더, 그 파트의 페이지, `src/mocks/handlers/<파트>.js`, 라우트·핸들러 등록 한 줄)뿐이다. 이유: 팀원이 각자 다른 파트를 동시에 만든다. 남의 파트나 공용 파일을 같이 고치면 서로 충돌하고 PR이 섞인다.
 
 ## 작업 방식
 1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. 같은 일을 하는 코드가 이미 있으면 재사용한다.
 2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.js` 시그니처, MSW 핸들러)부터 만든다.
 3. 테스트 → 구현 → 검증(`lint`, `test`, `build`).
 4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 `docs/workflows/review.md`의 디자인 항목으로 스스로 점검한다.
-5. 백엔드 API가 문서(`docs/API.md`)와 다르거나 없으면 추측해서 만들지 말고, `docs/API.md`의 "백엔드 협의 필요"에 적고 사람에게 알린다.
-6. `docs/PRD.md` "미정"에 있는 것은 추측해서 채우지 말고 사람에게 묻는다. 정한 것은 `docs/ADR.md`에, 기능의 사정이 바뀌면 그 폴더의 `AGENTS.md`에 적는다. 대화나 개인 AI 메모리에만 두지 않는다. 이유: 다른 팀원의 AI는 그것을 볼 수 없다.
+5. 백엔드 API가 문서(`docs/API.md`)와 다르거나 없으면 추측해서 만들지 말고 사람에게 알린다. `docs/API.md`의 "백엔드 협의 필요"에 적는 일은 공용 영역이라 별도 PR로 한다.
+6. `docs/PRD.md` "미정"에 있는 것은 추측해서 채우지 말고 사람에게 묻는다. 정한 것은 `docs/ADR.md`에(공용 영역이라 별도 PR), 기능의 사정이 바뀌면 그 폴더의 `AGENTS.md`에(기능 PR에 포함) 적는다. 대화나 개인 AI 메모리에만 두지 않는다. 이유: 다른 팀원의 AI는 그것을 볼 수 없다.
 
 ## 화면 문구
 한국어 존댓말(~요)로 짧게 쓴다. 금액은 `1,000원`, 수량은 `3개`, 시각은 `12:00 오픈`처럼 쓴다. 상세는 `DESIGN.md`의 Voice & Content Strategy.
 
 ## 작업 분담 (상세: `docs/HARNESS.md` 5절)
-- 자기 feature 폴더(`src/features/<내 feature>/`)와 그 페이지만 기능 PR에서 고친다.
-- 다른 feature는 직접 고치지 않는다. 그 담당자에게 요청하거나 담당자 리뷰를 받는다.
-- 공용 영역(`src/shared/`, `src/app/`, `DESIGN.md`, `AGENTS.md`, `docs/`) 변경은 기능 PR에 섞지 않고 별도 PR로 한다.
+| 무엇 | 누가, 어떻게 |
+|---|---|
+| **자기 파트**: `src/features/<내 파트>/`, 내 파트의 페이지(`src/pages/`), `src/mocks/handlers/<내 파트>.js`, `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 내 것을 등록하는 줄 | 그 파트 담당자가 기능 PR(`feature-<파트>-*`, `fix-<파트>-*`)에서 고친다. 파트별 정확한 목록은 그 폴더 `AGENTS.md`의 "고칠 수 있는 파일" |
+| **다른 파트** | 고치지 않는다. 그 담당자에게 요청한다 |
+| **공용 영역**: 위 두 칸이 아닌 모든 파일 (`src/shared/`, `src/app/`, `src/styles/`, `DESIGN.md`, `AGENTS.md`, `docs/`, `.claude/`, `.github/`, `scripts/`, `package.json` 등) | 누구나 고칠 수 있다. 단 기능 PR에 섞지 않고 `develop`에서 만든 `feature-shared-*` 별도 PR로만 |
+
+- 기능 작업 중에 공용 영역(API 문서, ADR, "미정", 공용 코드, 디자인)을 바꿔야 하면 그 자리에서 고치지 말고, 사람에게 알린 뒤 별도 PR로 한다.
 - 필요한 공용 코드(`shared/api`, `shared/lib`, `shared/ui`)가 아직 없으면 feature 안에 임시로 만들지 않는다. `docs/FOUNDATION.md`에 정해진 이름으로 `feature-shared-*` PR을 열거나 사람에게 알린다.
 - 다른 feature가 쓰는 `index.js` export를 바꾸면 계약 변경이다. PR에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
 

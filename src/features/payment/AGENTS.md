@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
+| 고칠 수 있는 파일 | `src/features/payment/`, `src/pages/CheckoutPage.vue`, `src/pages/PaymentResultPage.vue`, `src/mocks/handlers/payment.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 결제 준비와 결제창 열기는 구현됐다. 결제 결과 확인은 시작 전 (백엔드 협의 6) |
 | 쓰는 곳 | `pages/CheckoutPage.vue`. 결제 결과 `pages/PaymentResultPage.vue`는 시작 전 |
 | 쓰는 백엔드 API | `POST /api/v1/payments` |
