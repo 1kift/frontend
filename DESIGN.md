@@ -256,6 +256,17 @@ Visual hierarchy combines stacked midnight layers with neon backlit rim-lighting
   - Floating items (e.g., golden keys, premium prize tags) cast localized drop shadows: `0 8px 24px rgba(255, 75, 38, 0.35)` and `0 4px 12px rgba(255, 210, 0, 0.2)`.
   - Glass borders use top-lit directional gradients (`linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.02) 100%)`).
 
+### Kift: 빛나는 그림자
+
+Stitch 화면 코드의 버튼 빛은 위 설명과 값이 다르다. 화면 코드를 기준으로, `src/styles/main.css`에 이름을 붙여 한 번만 정의한다.
+
+| 이름 (클래스) | 값 | 쓰는 곳 |
+|---|---|---|
+| `shadow-glow-primary` | `primary-container` 55%, 퍼짐 28px | 구매·결제 버튼 |
+| `shadow-glow-primary-strong` | `primary-container` 75%, 퍼짐 40px | 같은 버튼의 hover |
+
+카드와 패널은 그림자 대신 `surface-container` 단계 차이로 구분한다.
+
 ## Shapes
 
 The system relies on medium curvature (`roundedness: 2`, base `0.5rem` / `8px` up to `1.5rem` / `24px` for hero cards) to strike a balance between arcade chassis geometry and approachable mobile app ergonomics.
@@ -349,6 +360,6 @@ Stitch 화면 코드는 위 토큰과 다른 모서리 표를 썼다 (화면의 
 - Do: 글자 대비는 WCAG AA(본문 4.5:1, 큰 글자 3:1) 이상을 지킨다. 새 색 조합을 쓰면 대비를 계산해 PR에 적는다.
 - Do: 흔들기, 폭죽, 반짝임 애니메이션은 `prefers-reduced-motion: reduce`일 때 끈다.
 - Don't: 토큰에 없는 값을 쓰지 않는다. 임의 hex, `text-[13px]`, `rounded-2xl`, `shadow-[...]`, Tailwind 기본 색(`gray-500` 등)이 모두 해당한다. Stitch 화면 코드에 이런 값이 있어도 그대로 옮기지 않는다.
-- Don't: Elevation & Depth의 빛나는 그림자 값을 화면 코드에 직접 쓰지 않는다. 공용 스타일(`src/styles/main.css`)에 이름을 붙여 한 번만 정의하고 그 이름을 쓴다.
+- Don't: 빛나는 그림자 값을 화면 코드에 직접 쓰지 않는다. "Kift: 빛나는 그림자"의 클래스 이름을 쓰고, 새 값이 필요하면 이 표와 `src/styles/main.css`를 함께 바꾼다.
 - Don't: 카운트다운에 `aria-live`를 붙이지 않는다.
 - Don't: 백엔드에 없는 기능을 화면에 넣지 않는다 (당첨 결과, 대기자 수, 환급, 휴대폰 인증 등). 필요하면 `docs/API.md`의 "백엔드 협의 필요"에 먼저 적는다.

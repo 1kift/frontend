@@ -30,10 +30,11 @@
 - scripts: `lint`, `lint:fix`, `format`, `format:check`.
 - 확인: `npm run lint && npm run format:check`, 경계 위반 임시 파일로 lint가 실패하는지 확인 후 삭제, 잘못된 커밋 메시지가 거부되는지 확인.
 
-## 3. 디자인 토큰
+## 3. 디자인 토큰 (완료)
 - `tailwindcss`, `@tailwindcss/vite` (v4, `tailwind.config.js` 만들지 않음). `@google/design.md`를 devDependency로 **버전 고정** (현재 `0.4.0`).
 - scripts: `design:lint`, `design:tokens`(`scripts/gen-tokens.mjs`: export `css-tailwind` → `src/styles/tokens.css`, 맨 위에 "자동 생성, 수정 금지" 주석), `design:check`(재생성 결과와 커밋본 비교, 다르면 실패).
-- `src/styles/main.css`: Tailwind + tokens. Tailwind 기본 색 이름공간을 비워(`--color-*: initial`) DESIGN.md 색만 쓰게 한다.
+- `src/styles/main.css`: Tailwind + tokens + 빛나는 그림자 + 바탕색·포커스 표시. `gen-tokens.mjs`가 Tailwind 기본 색·글자 크기·모서리를 비워서(`--color-*`, `--text-*`, `--radius-*: initial`) `bg-red-500`, `text-xs`, `rounded-2xl` 같은 클래스는 만들어지지 않는다.
+- 글자 토큰은 `font-<이름> text-<이름>` 두 클래스로 쓴다 (글꼴 / 크기·줄 간격·자간·굵기). 글꼴 뒤에는 한글 글꼴이 붙는다.
 - 확인: `npm run design:lint && npm run design:tokens && npm run design:check && npm run build`
 
 ## 4. 테스트 환경

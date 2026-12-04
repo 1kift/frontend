@@ -25,7 +25,7 @@ Vue 3(`<script setup>`, Composition API, **JavaScript**. TypeScript는 쓰지 �
 ADR에 없는 라이브러리를 추가하지 않는다. 필요하면 ADR 항목을 먼저 추가하는 PR을 연다.
 
 ## 명령어
-> 지금 동작하는 명령은 `dev`, `build`다. `lint`, `test`, `design:*`는 공통 기반 작업(`docs/FOUNDATION.md` 2~4)에서 추가된다.
+> 지금 동작하는 명령은 `dev`, `build`, `design:*`다. `lint`, `test`는 공통 기반 작업(`docs/FOUNDATION.md` 2, 4)에서 추가된다.
 
 ```bash
 npm install            # 처음 한 번 (Node 26, .nvmrc)
@@ -35,6 +35,7 @@ npm run lint           # ESLint (+ import 경계 검사)
 npm run test           # Vitest
 npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
 npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
+npm run design:check   # tokens.css가 DESIGN.md와 같은지 확인 (CI)
 ```
 작업을 끝내기 전에 `lint`, `test`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다).
 
