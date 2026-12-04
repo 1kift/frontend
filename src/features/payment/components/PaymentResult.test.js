@@ -9,6 +9,7 @@ describe('PaymentResult', () => {
     [P.CONFIRMING, '결제를 확인하고 있어요'],
     [P.PAID, '결제가 완료됐어요'],
     [P.RETRYABLE, '결제가 완료되지 않았어요'],
+    [P.REFUNDED, '결제가 취소됐어요'],
     [P.NOT_FOUND, '결제 정보를 찾을 수 없어요'],
     [P.UNKNOWN, '결제를 확인하지 못했어요'],
   ])('%s 단계의 제목은 "%s"', (phase, title) => {
@@ -34,8 +35,13 @@ describe('PaymentResult', () => {
     expect(wrapper.emitted('retry')).toHaveLength(1)
   })
 
+  it('환불됐으면 환불된다고 알린다', () => {
+    const wrapper = mount(PaymentResult, { props: { phase: P.REFUNDED } })
+    expect(wrapper.text()).toContain('환불')
+  })
+
   it('다른 단계에는 다시 확인 버튼이 없다', () => {
-    for (const phase of [P.CONFIRMING, P.PAID, P.RETRYABLE, P.NOT_FOUND]) {
+    for (const phase of [P.CONFIRMING, P.PAID, P.RETRYABLE, P.REFUNDED, P.NOT_FOUND]) {
       expect(mount(PaymentResult, { props: { phase } }).find('button').exists()).toBe(false)
     }
   })

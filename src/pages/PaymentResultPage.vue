@@ -38,7 +38,10 @@ const secondaryAction =
           <RouterLink :to="retryLocation" :class="primaryAction">다시 결제하기</RouterLink>
           <RouterLink :to="{ name: 'event-list' }" :class="secondaryAction">이벤트로 돌아가기</RouterLink>
         </template>
-        <template v-else-if="phase === PAYMENT_RESULT_PHASE.NOT_FOUND" #actions>
+        <template
+          v-else-if="phase === PAYMENT_RESULT_PHASE.REFUNDED || phase === PAYMENT_RESULT_PHASE.NOT_FOUND"
+          #actions
+        >
           <RouterLink :to="{ name: 'event-list' }" :class="secondaryAction">이벤트로 돌아가기</RouterLink>
         </template>
       </PaymentResult>

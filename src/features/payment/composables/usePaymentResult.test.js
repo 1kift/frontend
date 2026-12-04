@@ -54,6 +54,11 @@ describe('usePaymentResult', () => {
     expect(orderNo.value).toEqual(expect.any(String))
   })
 
+  it('가짜 응답: 결제 시간이 지나 서버가 환불했으면(CANCELLED) 환불됨', async () => {
+    const { phase } = setup({ paymentId: MOCK_PAYMENT_ID.CANCELLED })
+    await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.REFUNDED))
+  })
+
   it('가짜 응답: PortOne 조회에 실패하면(백엔드 502) 확인하지 못함', async () => {
     const { phase, errorMessage } = setup({ paymentId: MOCK_PAYMENT_ID.ERROR })
     await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.UNKNOWN))

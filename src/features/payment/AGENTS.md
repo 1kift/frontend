@@ -8,8 +8,8 @@
 | 고칠 수 있는 파일 | `src/features/payment/`, `src/pages/CheckoutPage.vue`, `src/pages/PaymentResultPage.vue`, `src/mocks/handlers/payment.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 결제 준비, 결제창 열기, 결제 결과(서버 확인)가 있다. 실제 백엔드로 결제창이 열리는 것까지 확인했다 |
 | 쓰는 곳 | `pages/CheckoutPage.vue`, `pages/PaymentResultPage.vue` |
-| 쓰는 백엔드 API | `POST /api/v1/payments { orderNo }` → 결제 준비 정보 + `buyer`, `POST /api/v1/payments/complete { paymentId }` → `{ paymentId, orderNo, status: READY\|PAID\|FAILED }` (지금 백엔드 그대로, 협의 6·14) |
-| 가짜 응답 | `src/mocks/handlers/payment.js`. 결제 준비는 `orderNo`가 `expired`면 409. 결제 확인은 아무 paymentId나 PAID이고, `MOCK_PAYMENT_ID` 값으로 READY·404·502를 볼 수 있다. 결과 화면은 `/payments/result?paymentId=<값>`으로 바로 연다 (가짜 상점 값으로는 PortOne 결제창이 열리지 않는다) |
+| 쓰는 백엔드 API | `POST /api/v1/payments { orderNo }` → 결제 준비 정보 + `buyer`, `POST /api/v1/payments/complete { paymentId }` → `{ paymentId, orderNo, status: READY\|PAID\|FAILED\|CANCELLED }` (지금 백엔드 그대로, 협의 6·14) |
+| 가짜 응답 | `src/mocks/handlers/payment.js`. 결제 준비는 `orderNo`가 `expired`면 409. 결제 확인은 아무 paymentId나 PAID이고, `MOCK_PAYMENT_ID` 값으로 READY·CANCELLED·404·502를 볼 수 있다. 결과 화면은 `/payments/result?paymentId=<값>`으로 바로 연다 (가짜 상점 값으로는 PortOne 결제창이 열리지 않는다) |
 
 ## 공개하는 것 (`index.js`)
 | 이름 | 하는 일 |
@@ -19,7 +19,7 @@
 | `preparePaymentErrorMessage(error)` | 결제 준비 실패 → 화면 문구 |
 | `PaymentPayButton` | 결제 버튼. props `totalAmount`, `loading`, `disabled` / emits `submit` |
 | `PaymentSummary` | 최종 결제 금액. props `totalAmount`, `payMethod` |
-| `usePaymentResult(query)`, `PAYMENT_RESULT_PHASE` | 결제 결과 화면. `{ phase, errorMessage, orderNo, retry }`. 단계 `confirming` / `paid` / `retryable` / `notFound` / `unknown` |
+| `usePaymentResult(query)`, `PAYMENT_RESULT_PHASE` | 결제 결과 화면. `{ phase, errorMessage, orderNo, retry }`. 단계 `confirming` / `paid` / `retryable` / `refunded` / `notFound` / `unknown` |
 | `PaymentResult` | 결제 결과 카드. props `phase`, `orderNo`, `errorMessage` / emits `retry` / 슬롯 `actions`(페이지의 링크) |
 
 ## 주의할 점
@@ -30,7 +30,7 @@
 - 결제창이 성공을 돌려줘도 서버 확인 전에는 "결제 완료"라고 쓰지 않는다 (`docs/PRD.md` 문제 5). 완료는 `/payments/complete`가 `PAID`라고 할 때만이다.
 - 결제 결과 주소에 PortOne이 붙이는 `code`·`message`는 읽지 않는다. 주소는 누구나 바꿀 수 있어서, 문구는 단계마다 코드로 정한다.
 - 결제 확인도 자동 재시도하지 않는다. 사람이 "다시 확인"을 누를 때만 다시 묻는다. 확인하지 못했을 때 다시 결제하라고 하지 않는다 (이미 결제됐을 수 있다).
-- 결제 시간이 지난 뒤에 서버가 `PAID`라고 하면 그대로 완료로 보여 준다. 받을지 환불할지는 `docs/PRD.md` 미정이다.
+- 결제 시간(1분)이 지난 뒤에 결제가 끝나거나 금액이 주문과 다르면, 백엔드가 PortOne에서 환불하고 `CANCELLED`를 준다. 화면은 `refunded` 단계로 "결제가 취소됐어요"와 환불 안내를 보여 주고, 다시 결제하라고 하지 않는다.
 - 결제 확인 응답에는 결제 마감 시각이 없다. 그래서 결과 화면은 만료를 판단하지 않고, "다시 결제하기"로 돌아간 체크아웃의 결제 준비가 409로 알린다.
 - 서버가 PortOne 조회에 실패하면 502(`INTERNAL_ERROR`)다. "확인하지 못했어요"와 "다시 확인"을 보여 준다.
 - 체크아웃은 결제창이 성공을 돌려주면 결과 화면으로 `replace`하고, 넘어가기 전까지 결제 버튼을 잠근다.

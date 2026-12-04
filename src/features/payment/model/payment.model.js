@@ -52,6 +52,7 @@ export const PAYMENT_STATUS = Object.freeze({
   PAID: 'PAID', // 결제 완료 (서버가 PortOne에 확인함)
   READY: 'READY', // 아직 결제되지 않음 (같은 paymentId로 다시 결제할 수 있다)
   FAILED: 'FAILED', // 결제 실패
+  CANCELLED: 'CANCELLED', // 결제됐지만 서버가 환불함 (결제 시간이 지난 뒤 결제, 금액이 주문과 다름)
 })
 
 /** 결제 결과 화면 단계 */
@@ -59,6 +60,7 @@ export const PAYMENT_RESULT_PHASE = Object.freeze({
   CONFIRMING: 'confirming', // 서버에 확인하는 중
   PAID: 'paid', // 결제 완료
   RETRYABLE: 'retryable', // 아직 결제되지 않음 → 다시 결제하기 (결제 시간이 지났으면 결제 준비가 409로 알린다)
+  REFUNDED: 'refunded', // 서버가 환불함 → 이벤트에서 다시 주문
   NOT_FOUND: 'notFound', // paymentId가 없거나 서버에 없는 결제
   UNKNOWN: 'unknown', // 확인 요청이 실패함 → 다시 확인
 })
@@ -74,7 +76,7 @@ export function parsePaymentResult(query) {
 
 /**
  * 결제 결과 화면 단계. 완료는 서버가 PAID라고 할 때만이다 (docs/PRD.md 문제 5).
- * 결제 시간이 지난 뒤에 서버가 PAID라고 해도 그대로 완료로 보여 준다 (docs/PRD.md 미정).
+ * 결제 시간이 지난 뒤에 결제가 끝나면 서버가 PortOne에서 환불하고 CANCELLED를 준다. 화면에서 따로 판단하지 않는다.
  * 백엔드는 결제 마감 시각을 주지 않으므로 여기서 만료를 판단하지 않는다. 다시 결제하면 결제 준비가 409로 알린다.
  */
 export function getPaymentResultPhase({ paymentId, confirming, status, error }) {
@@ -82,6 +84,7 @@ export function getPaymentResultPhase({ paymentId, confirming, status, error }) 
   if (confirming) return PAYMENT_RESULT_PHASE.CONFIRMING
   if (error) return error.status === 404 ? PAYMENT_RESULT_PHASE.NOT_FOUND : PAYMENT_RESULT_PHASE.UNKNOWN
   if (status === PAYMENT_STATUS.PAID) return PAYMENT_RESULT_PHASE.PAID
+  if (status === PAYMENT_STATUS.CANCELLED) return PAYMENT_RESULT_PHASE.REFUNDED
   if (status === PAYMENT_STATUS.READY || status === PAYMENT_STATUS.FAILED) return PAYMENT_RESULT_PHASE.RETRYABLE
   return PAYMENT_RESULT_PHASE.CONFIRMING
 }

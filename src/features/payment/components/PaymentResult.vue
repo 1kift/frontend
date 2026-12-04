@@ -15,6 +15,7 @@ const COPY = Object.freeze({
   [P.CONFIRMING]: { title: '결제를 확인하고 있어요', body: '잠시만 기다려 주세요. 이 화면을 닫지 마세요.' },
   [P.PAID]: { title: '결제가 완료됐어요', body: '산 상품은 내 상품에서 볼 수 있어요.' },
   [P.RETRYABLE]: { title: '결제가 완료되지 않았어요', body: '결제 시간 안에 다시 결제할 수 있어요.' },
+  [P.REFUNDED]: { title: '결제가 취소됐어요', body: '결제한 금액은 자동으로 환불돼요. 이벤트에서 다시 주문해 주세요.' },
   [P.NOT_FOUND]: { title: '결제 정보를 찾을 수 없어요', body: '이벤트에서 다시 주문해 주세요.' },
   [P.UNKNOWN]: { title: '결제를 확인하지 못했어요', body: null },
 })

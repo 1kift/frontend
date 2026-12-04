@@ -55,8 +55,12 @@ describe('paymentCompletionSchema (POST /payments/complete 응답 → 결제 확
     expect(paymentCompletionSchema.parse({ ...completion, status: 'READY' }).status).toBe('READY')
   })
 
+  it('서버가 환불한 결제(CANCELLED)를 받는다', () => {
+    expect(paymentCompletionSchema.parse({ ...completion, status: 'CANCELLED' }).status).toBe('CANCELLED')
+  })
+
   it('모르는 상태는 거부한다 (결제 완료를 추측하지 않는다)', () => {
-    expect(paymentCompletionSchema.safeParse({ ...completion, status: 'CANCELLED' }).success).toBe(false)
+    expect(paymentCompletionSchema.safeParse({ ...completion, status: 'REFUNDED' }).success).toBe(false)
     expect(paymentCompletionSchema.safeParse({ ...completion, status: 'paid' }).success).toBe(false)
   })
 })

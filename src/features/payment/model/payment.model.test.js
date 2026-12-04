@@ -110,8 +110,12 @@ describe('getPaymentResultPhase (결제 결과 화면 단계)', () => {
     expect(getPaymentResultPhase({ ...base, status: PAYMENT_STATUS.FAILED })).toBe(P.RETRYABLE)
   })
 
-  it('단계는 여섯 가지가 아니라 다섯 가지다 (백엔드가 결제 마감 시각을 주지 않아 만료 단계는 없다)', () => {
-    expect(Object.values(P)).toEqual(['confirming', 'paid', 'retryable', 'notFound', 'unknown'])
+  it('서버가 환불했으면(CANCELLED: 결제 시간이 지났거나 금액이 다름) 환불됨. 다시 결제하라고 하지 않는다', () => {
+    expect(getPaymentResultPhase({ ...base, status: PAYMENT_STATUS.CANCELLED })).toBe(P.REFUNDED)
+  })
+
+  it('단계는 여섯 가지다. 만료 단계는 없다 (백엔드가 결제 마감 시각을 주지 않는다)', () => {
+    expect(Object.values(P)).toEqual(['confirming', 'paid', 'retryable', 'refunded', 'notFound', 'unknown'])
   })
 
   it('없는 결제(404)는 찾을 수 없음, 그 밖의 실패는 확인하지 못함', () => {

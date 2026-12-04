@@ -8,6 +8,7 @@ import { http, HttpResponse } from 'msw'
  */
 export const MOCK_PAYMENT_ID = Object.freeze({
   READY: 'payment-mock-ready', // 아직 결제되지 않음 (PortOne에 결제가 없거나 결제 전)
+  CANCELLED: 'payment-mock-cancelled', // 결제 시간이 지나 서버가 환불함
   NOT_FOUND: 'payment-mock-404', // 없는 결제, 남의 결제
   ERROR: 'payment-mock-502', // 서버가 PortOne 조회에 실패함 (백엔드는 502 + INTERNAL_ERROR)
 })
@@ -44,7 +45,8 @@ export const paymentHandlers = [
     if (paymentId === MOCK_PAYMENT_ID.ERROR) {
       return errorResponse(502, 'INTERNAL_ERROR', '포트원 결제 조회에 실패했습니다.')
     }
-    const status = paymentId === MOCK_PAYMENT_ID.READY ? 'READY' : 'PAID'
+    const status =
+      paymentId === MOCK_PAYMENT_ID.READY ? 'READY' : paymentId === MOCK_PAYMENT_ID.CANCELLED ? 'CANCELLED' : 'PAID'
     return HttpResponse.json({
       success: true,
       data: { paymentId, orderNo: paymentId.replace(/^payment-/, ''), status },
