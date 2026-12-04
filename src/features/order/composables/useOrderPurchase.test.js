@@ -4,11 +4,11 @@ import { mount } from '@vue/test-utils'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
-import { MOCK_ORDER_EVENT_ID } from '@/mocks/handlers/order'
 import { server } from '@/mocks/server'
 import { useOrderPurchase } from './useOrderPurchase'
 
-const EVENT_ID = '7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b'
+// 지금 백엔드 주문 API의 모양: 숫자 eventId·productId (docs/API.md 협의 3)
+const ORDER = { eventId: 1, productId: 1 }
 
 /** 컴포넌트 안에서 useOrderPurchase를 부른다 (useMutation은 VueQueryPlugin이 필요하다). */
 function setup() {
@@ -42,11 +42,19 @@ afterEach(() => {
 })
 
 describe('useOrderPurchase', () => {
-  it('주문이 만들어지면 주문 번호와 결제 마감 시각을 돌려준다', async () => {
+  it('주문이 만들어지면 주문 번호와 결제 마감 시각을 돌려주고, 두 ID를 그대로 보낸다', async () => {
+    let body
+    server.use(
+      http.post('*/api/v1/orders', async ({ request }) => {
+        body = await request.json()
+        return HttpResponse.json({ success: true, data: { orderNo: 'order-mock-1' } }, { status: 201 })
+      }),
+    )
     const { purchase, purchasing, errorMessage } = setup()
-    const order = await purchase(EVENT_ID)
+    const order = await purchase(ORDER)
     expect(order).toEqual({ orderNo: expect.stringMatching(/^order-mock-/), expiresAt: expect.any(Number) })
     expect(errorMessage.value).toBeNull()
+    expect(body).toEqual({ eventId: 1, productId: 1 })
     // 체크아웃으로 이동하기 전에 다시 눌러 두 번째 주문이 생기지 않게 잠긴 채로 둔다
     expect(purchasing.value).toBe(true)
   })
@@ -57,8 +65,8 @@ describe('useOrderPurchase', () => {
       return HttpResponse.json({ success: true, data: { orderNo: 'order-1' } }, { status: 201 })
     })
     const { purchase, purchasing } = setup()
-    const first = purchase(EVENT_ID)
-    const second = purchase(EVENT_ID)
+    const first = purchase(ORDER)
+    const second = purchase(ORDER)
     expect(purchasing.value).toBe(true)
     await expect(second).resolves.toBeNull()
     await expect(first).resolves.toMatchObject({ orderNo: 'order-1' })
@@ -70,8 +78,8 @@ describe('useOrderPurchase', () => {
       HttpResponse.json({ success: true, data: { orderNo: 'order-1' } }, { status: 201 }),
     )
     const { purchase } = setup()
-    await purchase(EVENT_ID)
-    await expect(purchase(EVENT_ID)).resolves.toBeNull()
+    await purchase(ORDER)
+    await expect(purchase(ORDER)).resolves.toBeNull()
     expect(counter.count).toBe(1)
   })
 
@@ -83,7 +91,7 @@ describe('useOrderPurchase', () => {
       ),
     )
     const { purchase, purchasing, errorMessage } = setup()
-    await expect(purchase(EVENT_ID)).resolves.toBeNull()
+    await expect(purchase(ORDER)).resolves.toBeNull()
     expect(counter.count).toBe(1)
     expect(purchasing.value).toBe(false)
     expect(errorMessage.value).toBe('주문하지 못했어요. 잠시 후 다시 시도해 주세요.')
@@ -91,17 +99,17 @@ describe('useOrderPurchase', () => {
 
   it('다시 누르면 이전 실패 문구를 지운다', async () => {
     const { purchase, errorMessage } = setup()
-    await purchase(MOCK_ORDER_EVENT_ID.CONFLICT)
-    expect(errorMessage.value).toBe('지금은 주문할 수 없어요. 이벤트 상태를 확인해 주세요.')
-    await purchase(EVENT_ID)
+    await purchase({ eventId: 0, productId: 1 })
+    expect(errorMessage.value).toBe('주문 정보가 올바르지 않아요. 페이지를 새로고침해 주세요.')
+    await purchase(ORDER)
     expect(errorMessage.value).toBeNull()
   })
 
-  it('서버가 결제 마감 시각을 주지 않으면 요청 직전 서버 기준 시각 + 1분', async () => {
+  it('서버가 결제 마감 시각을 주지 않으면(지금 백엔드) 요청 직전 서버 기준 시각 + 1분', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(Date.UTC(2026, 11, 4, 3, 0, 0))
     const { purchase } = setup()
-    const order = await purchase(MOCK_ORDER_EVENT_ID.NO_EXPIRY)
+    const order = await purchase(ORDER)
     expect(order.expiresAt).toBe(Date.UTC(2026, 11, 4, 3, 1, 0))
   })
 })

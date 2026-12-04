@@ -9,8 +9,13 @@ import { serverNow } from '@/shared/lib/server-time'
 const router = useRouter()
 const { purchase, purchasing, errorMessage } = useOrderPurchase()
 
-const eventId = ref('')
-const inputMessage = ref(null)
+// 지금 백엔드 주문 API는 숫자 eventId·productId를 받는다 (docs/API.md 협의 3). 기본값은 시드 데이터의 1, 1이다.
+const fields = [
+  { key: 'eventId', id: 'dev-event-id', label: '이벤트 ID (숫자)' },
+  { key: 'productId', id: 'dev-product-id', label: '상품 ID (숫자)' },
+]
+const ids = ref({ eventId: '1', productId: '1' })
+const inputMessages = ref({ eventId: null, productId: null })
 const phase = ref(PURCHASE_PHASE.OPEN)
 const phaseOptions = [
   { value: PURCHASE_PHASE.SCHEDULED, label: '예정' },
@@ -25,11 +30,21 @@ const previewOpenAt = serverNow() + 10 * 60_000
 const inputClass =
   'h-12 w-full rounded bg-surface-container-low px-space-md font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant'
 
+/** 1 이상의 정수 문자열 → 숫자. 아니면 null */
+function toPositiveInteger(text) {
+  const value = text.trim()
+  return /^[1-9]\d*$/.test(value) ? Number(value) : null
+}
+
 async function submit() {
-  const id = eventId.value.trim()
-  inputMessage.value = id ? null : '이벤트 ID를 넣어 주세요.'
-  if (!id) return
-  const order = await purchase(id)
+  const eventId = toPositiveInteger(ids.value.eventId)
+  const productId = toPositiveInteger(ids.value.productId)
+  inputMessages.value = {
+    eventId: eventId ? null : '1 이상의 숫자를 넣어 주세요.',
+    productId: productId ? null : '1 이상의 숫자를 넣어 주세요.',
+  }
+  if (!eventId || !productId) return
+  const order = await purchase({ eventId, productId })
   if (order) {
     router.push({ name: 'checkout', params: { orderNo: order.orderNo }, query: toCheckoutQuery(order.expiresAt) })
   }
@@ -49,21 +64,25 @@ async function submit() {
         novalidate
         @submit.prevent="submit"
       >
-        <div class="flex flex-col gap-space-sm">
-          <label for="dev-event-id" class="font-label-badge text-label-badge text-on-surface">이벤트 ID (UUID)</label>
+        <div v-for="field in fields" :key="field.key" class="flex flex-col gap-space-sm">
+          <label :for="field.id" class="font-label-badge text-label-badge text-on-surface">{{ field.label }}</label>
           <input
-            id="dev-event-id"
-            v-model="eventId"
+            :id="field.id"
+            v-model="ids[field.key]"
             :class="inputClass"
             type="text"
+            inputmode="numeric"
             autocomplete="off"
-            spellcheck="false"
-            placeholder="예: 7f1c2a9e-3b4d-4e5f-8a6b-1c2d3e4f5a6b"
-            :aria-invalid="inputMessage ? 'true' : undefined"
-            :aria-describedby="inputMessage ? 'dev-event-id-error' : undefined"
+            placeholder="예: 1"
+            :aria-invalid="inputMessages[field.key] ? 'true' : undefined"
+            :aria-describedby="inputMessages[field.key] ? `${field.id}-error` : undefined"
           />
-          <p v-if="inputMessage" id="dev-event-id-error" class="font-body-sm text-body-sm text-on-error-container">
-            {{ inputMessage }}
+          <p
+            v-if="inputMessages[field.key]"
+            :id="`${field.id}-error`"
+            class="font-body-sm text-body-sm text-on-error-container"
+          >
+            {{ inputMessages[field.key] }}
           </p>
         </div>
 
@@ -96,11 +115,11 @@ async function submit() {
       >
         <h2 class="font-label-badge text-label-badge text-on-surface">사용법</h2>
         <p>
-          가짜 응답(<code>VITE_API_MOCKING=true</code>)에서는 아무 값이나 넣어도 주문이 만들어져요. 404, 409, 마감 시각
-          없음은 <code>src/mocks/handlers/order.js</code>의 <code>MOCK_ORDER_EVENT_ID</code> 값으로 확인해요.
+          지금 백엔드는 이벤트·상품을 확인하지 않아요. 두 ID가 1 이상의 정수면 주문이 만들어지고, 결제 시간은 1분이에요.
         </p>
         <p>
-          실제 백엔드에서는 README의 "실제 백엔드로 확인하기"대로 토큰을 넣고, 지금 열려 있는 이벤트의 ID를 넣어요.
+          가짜 응답(<code>VITE_API_MOCKING=true</code>)도 같아요. 실제 백엔드에서는 README의 "실제 백엔드로 확인하기"대로
+          토큰을 넣은 뒤 눌러요.
         </p>
       </section>
     </div>
