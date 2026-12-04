@@ -40,6 +40,8 @@ export const paymentHandlers = [
         payment: 'CARD',
         storeId: 'store-mock',
         channelKey: 'channel-key-mock',
+        // 구매자 정보 (API 협의 14). 가짜 구매자다.
+        buyer: { name: '홍길동', phone: '01000000000', email: 'buyer@example.com' },
       },
     })
   }),

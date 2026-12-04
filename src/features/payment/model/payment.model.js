@@ -1,9 +1,12 @@
 // 결제 관련 순수 함수
 import { CLIENT_ERROR_CODE } from '@/shared/api/errors'
 
-/** 결제 준비 정보 → PortOne V2 requestPayment 인자. 서버가 준 값을 그대로 넘긴다 (AGENTS.md CRITICAL). */
+/**
+ * 결제 준비 정보 → PortOne V2 requestPayment 인자. 서버가 준 값을 그대로 넘긴다 (AGENTS.md CRITICAL).
+ * 구매자 정보는 KG이니시스 채널에서 필수다 (API 협의 14). 서버가 주지 않으면 넣지 않는다.
+ */
 export function toPortOneRequest(prepared, { redirectUrl }) {
-  return {
+  const request = {
     storeId: prepared.storeId,
     channelKey: prepared.channelKey,
     paymentId: prepared.paymentId,
@@ -13,6 +16,8 @@ export function toPortOneRequest(prepared, { redirectUrl }) {
     payMethod: prepared.payMethod,
     redirectUrl,
   }
+  if (prepared.customer) request.customer = prepared.customer
+  return request
 }
 
 /** 결제 준비 실패 → 화면 문구 */

@@ -21,7 +21,24 @@ describe('preparedPaymentSchema', () => {
       payMethod: 'CARD',
       storeId: 'store-1',
       channelKey: 'channel-1',
+      customer: null,
     })
+  })
+
+  it('구매자 정보(buyer)가 오면 PortOne 이름(customer)으로 바꾼다 (API 협의 14)', () => {
+    const buyer = { name: '홍길동', phone: '01000000000', email: 'buyer@example.com' }
+    expect(preparedPaymentSchema.parse({ ...raw, buyer }).customer).toEqual({
+      fullName: '홍길동',
+      phoneNumber: '01000000000',
+      email: 'buyer@example.com',
+    })
+  })
+
+  it('구매자 정보의 이름·휴대폰·이메일 중 하나라도 비어 있으면 거부한다 (KG이니시스는 셋 다 필수)', () => {
+    const buyer = { name: '홍길동', phone: '01000000000', email: 'buyer@example.com' }
+    expect(preparedPaymentSchema.safeParse({ ...raw, buyer: { ...buyer, name: '' } }).success).toBe(false)
+    expect(preparedPaymentSchema.safeParse({ ...raw, buyer: { ...buyer, phone: null } }).success).toBe(false)
+    expect(preparedPaymentSchema.safeParse({ ...raw, buyer: { ...buyer, email: undefined } }).success).toBe(false)
   })
 
   it('금액이 숫자가 아니거나 통화가 다르면 거부한다', () => {

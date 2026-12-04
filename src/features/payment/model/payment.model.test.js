@@ -34,6 +34,12 @@ describe('toPortOneRequest', () => {
       redirectUrl: 'https://kift.test/payments/result',
     })
   })
+
+  it('서버가 준 구매자 정보를 그대로 넘기고, 없으면 customer를 넣지 않는다', () => {
+    const customer = { fullName: '홍길동', phoneNumber: '01000000000', email: 'buyer@example.com' }
+    expect(toPortOneRequest({ ...prepared, customer }, { redirectUrl: 'u' }).customer).toEqual(customer)
+    expect(toPortOneRequest({ ...prepared, customer: null }, { redirectUrl: 'u' })).not.toHaveProperty('customer')
+  })
 })
 
 describe('preparePaymentErrorMessage', () => {

@@ -11,6 +11,11 @@ export const preparedPaymentSchema = z
     payment: z.literal('CARD'),
     storeId: z.string(),
     channelKey: z.string(),
+    // 구매자 정보 (API 협의 14). KG이니시스 채널은 이름·휴대폰·이메일이 모두 있어야 결제창을 연다.
+    // PortOne customer로 넘기고, 화면에 보여 주거나 저장하지 않는다.
+    buyer: z
+      .object({ name: z.string().min(1), phone: z.string().min(1), email: z.string().min(1) })
+      .nullish(),
   })
   .transform((r) => ({
     paymentId: r.paymentId,
@@ -20,6 +25,7 @@ export const preparedPaymentSchema = z
     payMethod: r.payment,
     storeId: r.storeId,
     channelKey: r.channelKey,
+    customer: r.buyer ? { fullName: r.buyer.name, phoneNumber: r.buyer.phone, email: r.buyer.email } : null,
   }))
 
 // POST /api/v1/payments/complete(결제 확인) 응답 → 결제 확인 결과 (docs/API.md 협의 필요 6의 합의 모양)

@@ -24,6 +24,7 @@
 
 ## 주의할 점
 - PortOne SDK는 이 폴더 안에서만 import한다 (`docs/ARCHITECTURE.md` 7절).
+- PortOne 채널이 KG이니시스라서 구매자 이름·휴대폰·이메일이 없으면 결제창이 열리지 않는다. 결제 준비 응답의 `buyer: { name, phone, email }`를 PortOne `customer: { fullName, phoneNumber, email }`로 바꿔 넘기고, 화면에 보여 주거나 저장하지 않는다 (API 협의 14, 백엔드 작업 중).
 - PortOne에는 `POST /payments` 응답 값을 그대로 넘긴다. `storeId`, `channelKey`, 금액을 코드나 env에 쓰지 않는다 (AGENTS.md CRITICAL). `currency`는 `"KRW"` 그대로다 (SDK 0.2.x).
 - 결제 준비는 POST지만 같은 주문이면 같은 결과(멱등)라서 화면에 들어올 때 한 번 부른다. 자동 재시도는 하지 않는다.
 - 결제창이 성공을 돌려줘도 서버 확인 전에는 "결제 완료"라고 쓰지 않는다 (`docs/PRD.md` 문제 5). 완료는 `/payments/complete`가 `PAID`라고 할 때만이다.
