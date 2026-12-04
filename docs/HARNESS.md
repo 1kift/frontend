@@ -64,7 +64,7 @@
 
 **순서**
 1. 하네스와 프로젝트 뼈대(PR #1)가 `develop`에 머지되면 바로 분담을 시작한다.
-2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·coupon, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다. 공통 기반 작업(`docs/FOUNDATION.md` 2~7)을 맡을 기반 담당도 한 명 정한다. 견본 `features/auth`(FOUNDATION 8)는 auth 담당자의 첫 작업이다.
+2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·product, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다. 공통 기반 작업(`docs/FOUNDATION.md` 2~7)을 맡을 기반 담당도 한 명 정한다. 견본 `features/auth`(FOUNDATION 8)는 auth 담당자의 첫 작업이다.
 3. 각 담당자는 **계약 먼저**(`ARCHITECTURE.md` 3-5): schema(값의 모양), `index.js` export 시그니처, MSW 핸들러를 먼저 PR로 올리고, 이 feature를 쓰는 담당자가 확인한 뒤 구현한다.
 
 **분담 표** (담당이 정해지면 팀이 이 표와 그 기능 폴더 `AGENTS.md`의 "담당자"를 고친다. 기능의 진행 상태는 이 표가 아니라 그 폴더 `AGENTS.md`의 "상태"에 적는다. 그래야 담당자가 자기 기능 PR 안에서 상태를 고칠 수 있다)
@@ -75,7 +75,7 @@
 | `event` | 미정 | `src/features/event/AGENTS.md` |
 | `order` | 미정 | `src/features/order/AGENTS.md` |
 | `payment` | 미정 | `src/features/payment/AGENTS.md` |
-| `coupon` | 미정 | `src/features/coupon/AGENTS.md` |
+| `product` | 미정 | `src/features/product/AGENTS.md` |
 | `chat` | 미정 | `src/features/chat/AGENTS.md` |
 | 공용 영역 | 누구나 (별도 PR) | 아래 "자기 파트와 공용 영역". 공통 기반 진행 상황은 `docs/FOUNDATION.md` |
 

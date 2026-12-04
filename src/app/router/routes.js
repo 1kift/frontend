@@ -19,9 +19,9 @@ export const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: '/me/coupons',
-    name: 'my-coupons',
-    component: () => import('@/pages/MyCouponsPage.vue'),
+    path: '/me/products',
+    name: 'my-products',
+    component: () => import('@/pages/MyProductsPage.vue'),
     meta: { requiresAuth: true },
   },
   { path: '/login', name: 'login', component: () => import('@/pages/LoginPage.vue') },
