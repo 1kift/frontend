@@ -11,4 +11,6 @@
 nvm use        # Node 26 (.nvmrc)
 npm install
 npm run dev    # http://localhost:5173, /api는 localhost:8080 백엔드로 전달
+VITE_API_MOCKING=true npm run dev   # 백엔드 없이 가짜 응답으로
+npm run test   # 테스트
 ```

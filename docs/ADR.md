@@ -52,7 +52,7 @@
 
 ### ADR-008: 테스트는 Vitest + Vue Test Utils + MSW
 **상태**: 제안
-**결정**: Vitest(기본 node, 컴포넌트는 jsdom), Vue Test Utils, 네트워크는 MSW로 대체한다.
+**결정**: Vitest(기본 node, 컴포넌트는 jsdom), Vue Test Utils, 네트워크는 MSW로 대체한다. 같은 MSW 핸들러를 개발 서버에서도 쓸 수 있다(`VITE_API_MOCKING=true`, `msw/vite` 플러그인). 백엔드 API가 없거나 꺼져 있어도 화면을 만들 수 있다.
 **이유**: 백엔드 없이 CI가 돌아야 한다. MSW는 fetch를 바꾸지 않고 네트워크 단에서 가로채서 실제 코드 경로를 그대로 탄다.
 **트레이드오프**: 백엔드 응답이 바뀌면 MSW 핸들러도 같이 바꿔야 한다. 핸들러는 `docs/API.md`와 함께 관리한다.
 

@@ -25,14 +25,15 @@ Vue 3(`<script setup>`, Composition API, **JavaScript**. TypeScript는 쓰지 �
 ADR에 없는 라이브러리를 추가하지 않는다. 필요하면 ADR 항목을 먼저 추가하는 PR을 연다.
 
 ## 명령어
-> 지금 동작하는 명령은 `dev`, `build`, `design:*`다. `lint`, `test`는 공통 기반 작업(`docs/FOUNDATION.md` 2, 4)에서 추가된다.
+> 지금 동작하는 명령은 `dev`, `build`, `test`, `design:*`다. `lint`는 공통 기반 작업(`docs/FOUNDATION.md` 2)에서 추가된다.
 
 ```bash
 npm install            # 처음 한 번 (Node 26, .nvmrc)
 npm run dev            # 개발 서버 (Vite, /api → localhost:8080 프록시)
+VITE_API_MOCKING=true npm run dev  # 백엔드 없이 가짜 응답(src/mocks/handlers)으로 개발
 npm run build          # 프로덕션 빌드
 npm run lint           # ESLint (+ import 경계 검사)
-npm run test           # Vitest
+npm run test           # Vitest (가짜 응답 MSW, 실제 백엔드 호출 없음)
 npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
 npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
 npm run design:check   # tokens.css가 DESIGN.md와 같은지, 화면 코드에 임의값·색 값·style이 없는지 (CI)
@@ -63,7 +64,7 @@ src/
 - CRITICAL: 금액, 재고, 이벤트 상태를 화면에서 계산해서 결정하지 마라. 이유: 판단 기준은 서버다. PortOne 결제 요청에는 `POST /api/v1/payments` 응답 값(`totalAmount`, `storeId`, `channelKey` 등)을 그대로 넘기고, 이 값들을 코드나 env에 하드코딩하지 않는다.
 - CRITICAL: 구매·결제 버튼을 요청 중에 다시 누를 수 있게 두지 마라. 이유: 오픈 순간 중복 주문과 요청 폭주가 생긴다. 요청 중에는 비활성화하고, 자동 재시도는 GET에만 지수 백오프와 지터를 붙여서 한다. POST는 자동 재시도하지 않는다.
 - CRITICAL: 컴포넌트나 페이지에서 `fetch`를 직접 호출하지 마라. 이유: 응답 형식 처리와 인증이 흩어진다. API 호출은 `features/*/api/`에서 `shared/api/http.js`를 통해서만 하고, 응답 envelope(`{ success, data, error }`)를 풀어 zod 스키마로 검증한 값만 밖으로 내보낸다.
-- CRITICAL: `VITE_`로 시작하는 환경 변수에 비밀값을 넣지 마라. 이유: 빌드 결과물에 그대로 포함되어 누구나 볼 수 있다. env는 `shared/config/env.js`에서만 읽는다.
+- CRITICAL: `VITE_`로 시작하는 환경 변수에 비밀값을 넣지 마라. 이유: 빌드 결과물에 그대로 포함되어 누구나 볼 수 있다. env는 `shared/config/env.js`에서만 읽는다 (예외: `src/app/main.js`의 `import.meta.env.DEV`).
 - CRITICAL: `DESIGN.md`에 없는 색, 글꼴, 간격, 모서리 값을 쓰지 마라 (임의 hex, `text-[13px]` 같은 임의값 포함). 이유: 화면마다 디자인이 갈라진다. 생성된 토큰(`src/styles/tokens.css`)만 쓰고, 새 값이 필요하면 `DESIGN.md`를 먼저 PR로 바꾼다. `tokens.css`는 손으로 고치지 않는다.
 - CRITICAL: 테스트에서 실제 백엔드나 PortOne을 호출하지 마라. 이유: 결과가 매번 달라지고 CI가 백엔드에 묶인다. MSW로 가짜 응답을 쓴다. 백엔드가 꺼져 있어도 `npm run test`가 통과해야 한다.
 - CRITICAL: `shared/lib`, `features/*/model`, composable의 새 로직은 테스트를 먼저 쓰고 구현한다.

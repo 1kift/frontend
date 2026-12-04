@@ -3,7 +3,7 @@
 > 1(프로젝트 뼈대)은 분담 전에 끝냈다. **나머지는 분담과 함께 진행한다.** 기반 담당 한 사람이 `feature-shared-*` PR로 올리고, 8(견본 `features/auth`)은 auth 담당자의 첫 작업으로 한다.
 > 이유: 버튼, 카드, API 클라이언트, 서버 시각이 각자 따로 만들어지면 화면 모양과 데이터 형태가 갈라진다. 그래서 feature 담당자는 이것들을 feature 안에 만들지 않고, 아래에 정해진 이름과 시그니처로 기반 PR을 기다리거나 요청한다 (`docs/HARNESS.md` 5절).
 >
-> **진행 상황**: 1과 7의 폴더·라우트·provider는 첫 PR(#1, `feature-shared-harness`)에서 끝냈다. 2~6, 7의 나머지, 8이 남았다.
+> **진행 상황**: 1, 3, 4, 7의 폴더·라우트·provider는 끝냈다(`feature-shared-harness`, `feature-shared-design`, `feature-order-checkout`). 5는 `retry.js`만 남았다. 2, 6, 7의 나머지, 8이 남았다.
 
 읽을 문서: `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ADR.md`, `docs/API.md`, `DESIGN.md`.
 우선순위: feature의 API 코드가 기대는 2(lint·CI) → 4(테스트·MSW) → 5(`shared/api`, `shared/lib`)를 먼저 한다. 3(토큰)과 6(`shared/ui`)은 DESIGN.md가 들어온 뒤에 한다. 항목마다 PR을 따로 올려도 되고, 각 항목 끝의 확인 명령이 통과해야 머지한다.
@@ -22,7 +22,7 @@
   - props·emits 계약 (TypeScript 대신 이것으로 지킨다): `vue/require-prop-types`, `vue/require-default-prop`, `vue/require-explicit-emits`를 error로 (ARCHITECTURE.md 3-3).
   - import 경계 (`eslint-plugin-boundaries` 또는 `import/no-restricted-paths`, 고른 것을 ADR-003에 한 줄 추가): `ARCHITECTURE.md` 1절 의존 방향, feature 간에는 `index.js`만.
   - `Date.now()`, 인자 없는 `new Date()` 금지 (예외: `src/shared/lib/server-time.js`, 테스트).
-  - `import.meta.env`는 `src/shared/config/env.js`에서만.
+  - `import.meta.env`는 `src/shared/config/env.js`에서만 (예외: `src/app/main.js`의 `import.meta.env.DEV`, 가짜 응답 코드를 빌드에서 빼기 위해).
   - `components/` 안에서 `@tanstack/vue-query`, `pinia`, `*.api.js` import 금지 (ARCHITECTURE.md 3-3: 표시 컴포넌트는 props/emits만).
   - `vue/no-v-html` error.
 - Prettier: `semi: false`, `singleQuote: true`, `printWidth: 100`, `trailingComma: "all"`.
@@ -38,17 +38,18 @@
 - 글자 토큰은 `font-<이름> text-<이름>` 두 클래스로 쓴다 (글꼴 / 크기·줄 간격·자간·굵기). 글꼴 뒤에는 한글 글꼴이 붙는다.
 - 확인: `npm run design:lint && npm run design:tokens && npm run design:check && npm run build`
 
-## 4. 테스트 환경
+## 4. 테스트 환경 (완료)
 - `vitest`, `@vue/test-utils`, `jsdom`, `msw`. 기본 환경 node, 컴포넌트 테스트는 `// @vitest-environment jsdom`. `globals: false`.
 - scripts `test`는 `vitest run`(감시 모드를 쓰면 Claude Stop hook과 CI가 끝나지 않는다), `test:watch`는 `vitest`.
-- `src/mocks/server.js`, `src/mocks/handlers/index.js`(feature별 핸들러를 모음), `vitest.setup.js`(`onUnhandledRequest: 'error'`).
+- `src/mocks/server.js`, `src/mocks/handlers/index.js`(feature별 핸들러를 모음), `vitest.setup.js`(`onUnhandledFrame: 'error'`). MSW 3부터 옵션 이름이 `onUnhandledFrame`이다. 옛 이름 `onUnhandledRequest`는 무시되어 처리 안 된 요청이 실제 네트워크로 나간다.
+- 개발 서버 가짜 응답: `vite.config.js`의 `msw()` 플러그인, `src/mocks/browser.js`, `VITE_API_MOCKING=true`일 때 `src/app/main.js`가 켠다. 빌드 결과물에는 들어가지 않는다.
 - 확인: `npm run test` (백엔드를 끈 상태에서)
 
-## 5. 공용 API·시간·표기 (테스트 먼저)
+## 5. 공용 API·시간·표기 (테스트 먼저, `retry.js` 빼고 완료)
 - `shared/api/envelope.js`: envelope 스키마, `pageSchema(item)` → `{ items, page, hasNext }` 변환.
 - `shared/api/errors.js`: `ApiError { code, status, message, fieldErrors }`, `isApiError`. 네트워크 실패 `NETWORK_ERROR`, 타임아웃 `TIMEOUT`, 형식 불일치 `INVALID_RESPONSE`.
 - `shared/api/http.js`: `request(path, dataSchema, options)`, `setAuthTokenProvider`, `setUnauthorizedHandler`. 자동 재시도 없음.
-- `shared/lib/server-time.js`: `setServerOffset`, `serverNow`, `computeOffset`. 서버 시각 API 전까지 오프셋 0 (TODO에 API 이름).
+- `shared/lib/server-time.js`: `setServerOffset`, `serverNow`, `computeOffset`, `useServerNow()`(1초마다 바뀌는 서버 기준 현재 시각). 서버 시각 API 전까지 오프셋 0.
 - `shared/lib/format.js`: `formatKrw`(`1,000원`), `formatCount`(`3개`), `formatClock`(Asia/Seoul `12:00`), `formatRemaining`(`1:05`, `1:02:05`). DESIGN.md Voice & Content와 다르면 DESIGN.md를 따른다.
 - `shared/lib/retry.js`: GET 전용 지수 백오프 + 지터.
 - 확인: `npm run test && npm run lint`

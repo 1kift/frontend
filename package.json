@@ -10,11 +10,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "design:lint": "design.md lint DESIGN.md",
     "design:tokens": "node scripts/gen-tokens.mjs",
     "design:check": "node scripts/gen-tokens.mjs --check && node scripts/check-design-usage.mjs"
   },
   "dependencies": {
+    "@portone/browser-sdk": "^0.2.1",
     "@tanstack/vue-query": "^5.108.4",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
@@ -25,7 +28,11 @@
     "@google/design.md": "0.4.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-vue": "^6.1.1",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.0.1",
+    "msw": "^3.0.8",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }
