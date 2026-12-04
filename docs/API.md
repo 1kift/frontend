@@ -142,14 +142,14 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 |---|---|---|---|
 | 1 | 이벤트 조회 API 없음 (목록·상세) | 홈·이벤트 화면을 만들 수 없음 | **부분 해결 (백엔드 #24)**: 목록·다음 이벤트는 공개. 사용자용 상세는 없음 (13번) |
 | 2 | 이벤트 상태에 예정(`SCHEDULED`) 없음, 생성 즉시 `OPEN` | 예정 이벤트를 구분할 수 없음 | `SCHEDULED`/`OPEN`/`SOLD_OUT`/`CLOSED`를 서버가 계산해서 응답 |
-| 3 | `POST /orders`가 숫자 `eventId`·`productId`를 요구하지만, API는 UUID `eventId`와 상품 `code`만 노출 | 주문을 만들 수 없음 | 요청을 `{ eventId: UUID }` 하나로 (상품은 이벤트에서 결정) |
+| 3 | `POST /orders`가 숫자 `eventId`·`productId`를 요구하지만, API는 UUID `eventId`와 상품 `code`만 노출 | 주문을 만들 수 없음 | **합의 (2026-12-04, 백엔드 order 담당이 작업 예정)**: `POST /orders { eventId: UUID }` → 201 `{ orderNo, expiredAt }` (`expiredAt`은 ISO-8601 + 오프셋). 상품과 가격은 서버가 이벤트에서 정한다. 프론트 `features/order`와 가짜 응답은 이 모양으로 만든다 |
 | 4 | 서버 시각 API 없음. `Date` 헤더는 CORS에서 JS가 읽을 수 없음 | 카운트다운 기준이 기기 시계가 됨 | `GET /api/v1/time` → `{ now: ISO-8601 with offset }`, 또는 `Access-Control-Expose-Headers: Date` |
 | 5 | 날짜가 `LocalDateTime`(타임존 없음)으로 직렬화되고 서버 JVM 타임존을 따른다 | 배포 환경에 따라 9시간 어긋날 수 있음 | `OffsetDateTime` 또는 `Instant`(ISO-8601 + 오프셋)로 응답 |
-| 6 | 결제 웹훅이 주문·결제를 `PAID`로 바꾸지 않음, 결제 상태 조회 API 없음 | 결제 성공을 확인할 수 없음 | 웹훅에서 상태 갱신 + `GET /api/v1/orders/{orderNo}` |
+| 6 | 결제 웹훅이 주문·결제를 `PAID`로 바꾸지 않음, 결제 상태 조회 API 없음 | 결제 성공을 확인할 수 없음 | **합의 (2026-12-04, 백엔드 payment 담당이 작업 예정)**: `POST /api/v1/payments/complete { paymentId }` → `{ paymentId, orderNo, status: PAID\|READY\|FAILED, expiredAt }`. 서버가 PortOne 결제 조회로 상태·금액·통화·`storeId`를 확인하고, PAID면 결제와 주문을 `PAID`로 바꾼다 (여러 번 불러도 같은 결과, 웹훅과 같은 처리). 주문이 열려 있는 동안에는 결제를 `FAILED`로 굳히지 않는다 (같은 `paymentId`로 다시 결제할 수 있게). 결제 결과 화면이 쓴다 |
 | 7 | 내 주문·상품 API 없음, 상품 엔티티 없음 | 내 상품 화면을 만들 수 없음 | `GET /api/v1/me/products` |
 | 8 | refresh 없음, 토큰 10분 만료 | 이벤트를 기다리거나 결제하는 중에 로그인이 풀림 | refresh 토큰 발급 API 또는 만료 시간 조정. (`/me`는 **해결 (백엔드 #27)**: `GET /api/v1/users/me`) |
 | 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드(`EVENT_NOT_OPEN`, `SOLD_OUT`, `ALREADY_ORDERED` 등) |
 | 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토. (채팅 인증은 **해결 (백엔드 #25)**: CONNECT에 Bearer 토큰) |
 | 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |
-| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | `POST /orders` 응답에 `expiredAt`(ISO-8601 + 오프셋) 추가 |
+| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | **합의**: 3번 응답의 `expiredAt`으로 해결 예정. 그 전까지 프론트는 서버 값이 없으면 `serverNow() + 1분`을 쓴다 |
 | 13 | 공개 이벤트 응답에 상품 이름·남은 수량이 없고, 사용자용 이벤트 상세 API가 없음 (백엔드 주석: 비로그인 공개라서 일부러 뺐다) | 무엇을 파는지, 몇 개 남았는지 보여 줄 수 없음. 품절 표시 불가 | 화면에 무엇을 보여 줄지 팀이 먼저 정한 뒤(`docs/PRD.md` 미정), 공개해도 되는 필드(`productName`, `remainingStock`)를 넣은 사용자용 상세 API 요청 |

@@ -83,6 +83,7 @@
 - `index.js`, `src/mocks/handlers/auth.js`, 각 파일 옆 테스트
 - `pages/LoginPage.vue`, `pages/SignupPage.vue`: 컨테이너 역할의 견본
 - 확인: CI 명령 전체 + 로컬 백엔드를 켜고 시드 계정(`user1@gmail.com`)으로 로그인 확인
+- 머지할 때 개발용 토큰을 지운다: `src/app/main.js`의 `kift.dev.accessToken` 연결을 auth의 토큰 provider로 바꾼다 (ADR-015).
 
 ## 끝난 뒤
 - `AGENTS.md` 명령어 절의 "공통 기반 작업 전에는 동작하지 않는다" 안내를 지운다.

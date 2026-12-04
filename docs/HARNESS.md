@@ -89,7 +89,7 @@
 | 영역 | 경로 | 바꾸는 방법 |
 |---|---|---|
 | 자기 파트 | 그 기능 폴더 `AGENTS.md`의 "고칠 수 있는 파일": `src/features/<내 파트>/`, 내 파트의 페이지, `src/mocks/handlers/<내 파트>.js` | 담당자가 기능 PR에서 자유롭게 |
-| 등록 한 줄 | `src/app/router/routes.js`, `src/mocks/handlers/index.js` | 내 페이지·내 핸들러를 등록하는 줄만 기능 PR에 넣는다. 다른 줄을 바꾸는 것은 공용 영역 |
+| 등록 한 줄 | `src/app/router/routes.js`, `src/app/router/dev-routes.js`(개발 모드 전용 화면, ADR-015), `src/mocks/handlers/index.js` | 내 페이지·내 핸들러를 등록하는 줄만 기능 PR에 넣는다. 다른 줄을 바꾸는 것은 공용 영역 |
 | 다른 파트 | 다른 기능 폴더와 그 파트의 페이지·가짜 응답 | 고치지 않는다. 필요한 것을 그 담당자에게 요청한다 |
 | 공용 영역 | 위가 아닌 모든 파일 (`src/shared/`, `src/app/`, `src/styles/`, `DESIGN.md`, `AGENTS.md`, `docs/`, `.claude/`, `.github/`, `scripts/`, `package.json`, `src/pages/NotFoundPage.vue` 등) | 누구나 고칠 수 있다. **기능 PR에 섞지 않고** `develop`에서 만든 `feature-shared-*` 별도 PR로. API 문서 맞추기는 `docs/workflows/sync-api.md` |
 
