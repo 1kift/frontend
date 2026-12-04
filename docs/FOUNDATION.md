@@ -63,8 +63,8 @@
 ## 7. 앱 셸
 - 완료:
   - `app/providers/`: Pinia, vue-query(`retry`는 조회 2회, 변경 0회).
-  - `app/router/routes.js`: `/`, `/events/:eventId`, `/checkout/:orderNo`, `/payments/result`, `/me/coupons`, `/login`, `/signup`, 404. 로그인이 필요한 라우트에 `meta.requiresAuth`.
-  - `pages/`: 제목만 있는 자리표시자. feature 6개(`auth`, `event`, `order`, `payment`, `coupon`, `chat`)는 `index.js`(빈 export와 맡을 일 주석)만.
+  - `app/router/routes.js`: `/`, `/events/:eventId`, `/checkout/:orderNo`, `/payments/result`, `/me/products`, `/login`, `/signup`, 404. 로그인이 필요한 라우트에 `meta.requiresAuth`.
+  - `pages/`: 제목만 있는 자리표시자. feature 6개(`auth`, `event`, `order`, `payment`, `product`, `chat`)는 `index.js`(빈 export와 맡을 일 주석)만.
   - `.github/workflows/ci.yml`: `npm ci` → `build`.
 - 남은 일:
   - vue-query 조회 재시도 간격을 `shared/lib/retry.js`(지수 백오프 + 지터)로 연결.

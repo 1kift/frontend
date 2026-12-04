@@ -15,7 +15,7 @@ src/
 ├── pages/                      # 라우트 화면 = 컨테이너. 데이터를 가져와 feature 컴포넌트에 넘긴다
 │   └── <Name>Page.vue          # 예: EventListPage.vue, CheckoutPage.vue
 ├── features/                   # 도메인 기능. 담당자가 나눠 맡는 단위
-│   └── <feature>/              # event, order, payment, coupon, auth, chat
+│   └── <feature>/              # event, order, payment, product, auth, chat
 ├── shared/                     # 도메인을 모르는 공용 코드 (공용 영역)
 │   ├── api/                    # http.js, envelope.js, errors.js
 │   ├── ui/                     # 디자인 시스템 컴포넌트 (DESIGN.md Components와 1:1)
@@ -138,7 +138,7 @@ const emit = defineEmits(['submit'])
 ## 4. 상태 관리
 | 종류 | 어디에 | 예 |
 |---|---|---|
-| 서버 데이터 | vue-query 캐시 (`<feature>.queries.js`) | 이벤트 목록, 남은 수량, 내 쿠폰 |
+| 서버 데이터 | vue-query 캐시 (`<feature>.queries.js`) | 이벤트 목록, 남은 수량, 내 상품 |
 | 클라이언트 전역 상태 | Pinia store (최소한으로) | 로그인 토큰과 사용자 정보, 서버 시각 오프셋 |
 | 화면 지역 상태 | 컴포넌트 `ref` / composable | 폼 입력, 모달 열림 |
 

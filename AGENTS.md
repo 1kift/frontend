@@ -9,7 +9,7 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
 
 ## 시작할 때: 어느 파트인지 먼저 묻는다
 사람이 코드나 문서를 바꾸는 작업을 처음 요청하면, 파일을 고치기 전에 **"어느 파트를 지금 만드실 건가요?"**라고 묻는다. 이유: 팀원이 각자 다른 파트를 동시에 만든다. 파트를 모른 채 시작하면 남의 feature나 공용 영역을 고치게 되고 PR이 섞인다.
-- 보기: `event`, `order`, `payment`, `auth`, `coupon`, `chat`, 공용 영역(`shared/`, `app/`, `DESIGN.md`, `docs/`, 하네스).
+- 보기: `event`, `order`, `payment`, `auth`, `product`, `chat`, 공용 영역(`shared/`, `app/`, `DESIGN.md`, `docs/`, 하네스).
 - 묻지 않는 경우: 요청에 파트가 이미 있을 때(예: "event 카운트다운 만들어 줘"), 질문이나 설명만 요청했을 때, 같은 대화에서 이미 답을 들었을 때.
 - 답을 들은 뒤:
   1. `src/features/<파트>/AGENTS.md`를 읽는다. 공용 영역이면 `docs/HARNESS.md` 5절을 읽는다.
@@ -57,7 +57,7 @@ npm run design:check   # tokens.css가 DESIGN.md와 같은지, 화면 코드에 
 src/
   app/        # 진입점, 라우터, 전역 provider
   pages/      # 라우트 화면. features를 조합만 한다
-  features/   # 도메인 기능: event, order, payment, coupon, auth, chat
+  features/   # 도메인 기능: event, order, payment, product, auth, chat
     <name>/   # api/<name>.schema.js .api.js .queries.js, model/, composables/, components/, index.js
   shared/     # api/(HTTP 클라이언트) ui/(디자인 시스템) lib/(순수 함수) config/(env)
   styles/     # tokens.css(생성물) main.css

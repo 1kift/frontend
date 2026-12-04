@@ -146,7 +146,7 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 | 4 | 서버 시각 API 없음. `Date` 헤더는 CORS에서 JS가 읽을 수 없음 | 카운트다운 기준이 기기 시계가 됨 | `GET /api/v1/time` → `{ now: ISO-8601 with offset }`, 또는 `Access-Control-Expose-Headers: Date` |
 | 5 | 날짜가 `LocalDateTime`(타임존 없음)으로 직렬화되고 서버 JVM 타임존을 따른다 | 배포 환경에 따라 9시간 어긋날 수 있음 | `OffsetDateTime` 또는 `Instant`(ISO-8601 + 오프셋)로 응답 |
 | 6 | 결제 웹훅이 주문·결제를 `PAID`로 바꾸지 않음, 결제 상태 조회 API 없음 | 결제 성공을 확인할 수 없음 | 웹훅에서 상태 갱신 + `GET /api/v1/orders/{orderNo}` |
-| 7 | 내 주문·쿠폰 API 없음, 쿠폰 엔티티 없음 | 내 쿠폰 화면을 만들 수 없음 | `GET /api/v1/me/coupons` |
+| 7 | 내 주문·상품 API 없음, 상품 엔티티 없음 | 내 상품 화면을 만들 수 없음 | `GET /api/v1/me/products` |
 | 8 | refresh 없음, 토큰 10분 만료 | 이벤트를 기다리거나 결제하는 중에 로그인이 풀림 | refresh 토큰 발급 API 또는 만료 시간 조정. (`/me`는 **해결 (백엔드 #27)**: `GET /api/v1/users/me`) |
 | 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드(`EVENT_NOT_OPEN`, `SOLD_OUT`, `ALREADY_ORDERED` 등) |
 | 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토. (채팅 인증은 **해결 (백엔드 #25)**: CONNECT에 Bearer 토큰) |
