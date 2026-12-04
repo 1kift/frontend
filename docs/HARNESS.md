@@ -67,19 +67,17 @@
 2. feature 단위로 담당자를 정한다 (예: event, order·payment, auth·coupon, chat). 정해지면 `.github/CODEOWNERS`에 `/src/features/<feature>/ @담당자`를 추가한다. 공통 기반 작업(`docs/FOUNDATION.md` 2~7)을 맡을 기반 담당도 한 명 정한다. 견본 `features/auth`(FOUNDATION 8)는 auth 담당자의 첫 작업이다.
 3. 각 담당자는 **계약 먼저**(`ARCHITECTURE.md` 3-5): schema(값의 모양), `index.js` export 시그니처, MSW 핸들러를 먼저 PR로 올리고, 이 feature를 쓰는 담당자가 확인한 뒤 구현한다.
 
-**분담 표** (담당이 정해지면 이 표와 `.github/CODEOWNERS`, 기능 폴더 `AGENTS.md`의 "담당자"를 함께 고친다. 상태는 PR을 올리거나 머지할 때 고친다)
+**분담 표** (담당이 정해지면 팀이 이 표와 그 기능 폴더 `AGENTS.md`의 "담당자"를 고친다. 기능의 진행 상태는 이 표가 아니라 그 폴더 `AGENTS.md`의 "상태"에 적는다. 그래야 담당자가 자기 기능 PR 안에서 상태를 고칠 수 있다)
 
-| 영역 | 담당 | 브랜치·PR | 상태 |
-|---|---|---|---|
-| 하네스 (`AGENTS.md`, `docs/`, `.claude/`) | 미정 | PR #1 `feature-shared-harness` | 리뷰 중 |
-| 디자인 (`DESIGN.md`, 토큰) | 미정 | `feature-shared-design` | 올리기 전 |
-| 공통 기반 (`docs/FOUNDATION.md` 2~7) | 미정 | | 2, 5의 `retry.js`, 6, 7 남음 |
-| `features/auth` (견본) | 미정 | | 시작 전 |
-| `features/event` | 미정 | | 시작 전 (백엔드 조회 API 머지됨) |
-| `features/order` | 미정 | `feature-order-checkout` | 결제 화면 부분만. 주문 만들기는 백엔드 협의 3 대기 |
-| `features/payment` | 미정 | `feature-order-checkout` | 결제 준비·결제창 완료. 결과 확인은 협의 6 대기 |
-| `features/coupon` | 미정 | | 백엔드 API 없음 (협의 7) |
-| `features/chat` | 미정 | | 시작 전 |
+| 파트 | 담당 | 고칠 수 있는 파일과 상태 |
+|---|---|---|
+| `auth` (견본) | 미정 | `src/features/auth/AGENTS.md` |
+| `event` | 미정 | `src/features/event/AGENTS.md` |
+| `order` | 미정 | `src/features/order/AGENTS.md` |
+| `payment` | 미정 | `src/features/payment/AGENTS.md` |
+| `coupon` | 미정 | `src/features/coupon/AGENTS.md` |
+| `chat` | 미정 | `src/features/chat/AGENTS.md` |
+| 공용 영역 | 누구나 (별도 PR) | 아래 "자기 파트와 공용 영역". 공통 기반 진행 상황은 `docs/FOUNDATION.md` |
 
 **공통 기반이 아직 없을 때** (분담과 기반 작업이 동시에 진행되므로)
 - 필요한 공용 코드(`shared/api/http.js`, `shared/lib/server-time.js`, `shared/ui` 컴포넌트 등)가 없으면 **feature 안에 임시로 만들지 않는다.** 사람마다 다른 것이 생겨 나중에 합칠 수 없다.
@@ -87,16 +85,15 @@
 - 기다리는 동안에는 공용 코드가 필요 없는 일부터 한다: 계약(schema, `index.js`), `model/`의 순수 함수, 페이지와 컴포넌트의 구조와 props/emits.
 - 디자인 토큰(`src/styles/tokens.css`, `docs/FOUNDATION.md` 3)이 들어오기 전에는 화면에 색, 글꼴, 간격 값을 넣지 않고 구조와 동작만 만든다. DESIGN.md의 문구 규칙과 컴포넌트 상태는 지금부터 따른다.
 
-**자기 영역과 공용 영역**
+**자기 파트와 공용 영역** (AGENTS.md CRITICAL: 기능 작업에서 자기 파트 밖의 파일을 고치지 않는다)
 | 영역 | 경로 | 바꾸는 방법 |
 |---|---|---|
-| 자기 feature | `src/features/<내 feature>/`, `src/mocks/handlers/<내 feature>.js`, 내 페이지 | 자유롭게. 기능 PR에 포함 |
-| 다른 feature | `src/features/<남의 feature>/` | 직접 고치지 않는다. 필요한 것을 담당자에게 요청하거나 그 feature 담당자 리뷰를 받는 PR로 |
-| 공용 영역 | `src/shared/`, `src/app/`, `DESIGN.md`, `AGENTS.md`, `docs/` | **기능 PR에 섞지 않고 별도 PR**. 하네스 담당자 리뷰 |
-| 라우트 목록 | `src/app/router/routes.js` | 내 페이지 줄 추가만 기능 PR에 포함해도 된다 |
-| 백엔드 API 문서 | `docs/API.md` | 내 feature가 쓰는 API의 줄은 기능 PR에서 schema·MSW와 함께 고쳐도 된다. 전체 동기화(맨 위 기준 커밋을 바꾸는 일)는 별도 PR (`docs/workflows/sync-api.md`) |
-| 기능 안내 | `src/features/<feature>/AGENTS.md` | 그 feature 담당자가 기능 PR에서 함께 고친다 |
+| 자기 파트 | 그 기능 폴더 `AGENTS.md`의 "고칠 수 있는 파일": `src/features/<내 파트>/`, 내 파트의 페이지, `src/mocks/handlers/<내 파트>.js` | 담당자가 기능 PR에서 자유롭게 |
+| 등록 한 줄 | `src/app/router/routes.js`, `src/mocks/handlers/index.js` | 내 페이지·내 핸들러를 등록하는 줄만 기능 PR에 넣는다. 다른 줄을 바꾸는 것은 공용 영역 |
+| 다른 파트 | 다른 기능 폴더와 그 파트의 페이지·가짜 응답 | 고치지 않는다. 필요한 것을 그 담당자에게 요청한다 |
+| 공용 영역 | 위가 아닌 모든 파일 (`src/shared/`, `src/app/`, `src/styles/`, `DESIGN.md`, `AGENTS.md`, `docs/`, `.claude/`, `.github/`, `scripts/`, `package.json`, `src/pages/NotFoundPage.vue` 등) | 누구나 고칠 수 있다. **기능 PR에 섞지 않고** `develop`에서 만든 `feature-shared-*` 별도 PR로. API 문서 맞추기는 `docs/workflows/sync-api.md` |
 
+- 새 페이지가 필요하면 `src/pages/<이름>Page.vue`를 기능 PR에서 만들고, 그 파트 `AGENTS.md`의 "고칠 수 있는 파일"에 추가한다.
 - `shared/ui`에 필요한 컴포넌트가 없으면 feature 안에서 비슷한 것을 만들지 말고, DESIGN.md에 정의가 있는지 확인한 뒤 `shared/ui` 추가 PR을 먼저 연다. DESIGN.md에도 없으면 DESIGN.md부터 바꾼다.
 - 다른 feature의 `index.js`가 바뀌는 PR(계약 변경)은 PR 템플릿에 표시하고 그 feature를 쓰는 담당자를 리뷰어로 지정한다.
 

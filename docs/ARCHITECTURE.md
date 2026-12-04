@@ -133,7 +133,7 @@ const emit = defineEmits(['submit'])
 ### 3-5. 계약 먼저 (feature를 시작할 때)
 1. 첫 PR(초안 가능)에 **계약만** 올린다: `<feature>.schema.js`(값의 모양), `index.js`의 export 목록, `mocks/handlers/<feature>.js`.
 2. 이 feature를 쓸 담당자(예: event를 쓰는 order 담당)가 확인한다.
-3. 그 뒤에 구현을 채운다. 백엔드 API가 없으면 MSW 핸들러로 먼저 만들고 `docs/API.md` "백엔드 협의 필요"에 적는다.
+3. 그 뒤에 구현을 채운다. 백엔드 API가 없으면 MSW 핸들러로 먼저 만들고 `docs/API.md` "백엔드 협의 필요"에 적는다 (공용 영역이라 별도 PR).
 
 ## 4. 상태 관리
 | 종류 | 어디에 | 예 |

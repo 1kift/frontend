@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
+| 고칠 수 있는 파일 | `src/features/chat/`, `src/mocks/handlers/chat.js` (채팅 패널은 event 파트의 `EventDetailPage.vue`가 배치한다), 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 시작 전 (`index.js` 자리만 있다) |
 | 쓰는 곳 | 이벤트 상세 화면 옆(모바일은 아래쪽 시트) |
 | 쓰는 백엔드 API | STOMP `/ws/chat`, `GET /api/v1/chats` (채팅 서버 8081). `docs/API.md` "채팅" |

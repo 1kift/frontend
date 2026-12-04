@@ -5,6 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
+| 고칠 수 있는 파일 | `src/features/coupon/`, `src/pages/MyCouponsPage.vue`, `src/mocks/handlers/coupon.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
 | 상태 | 시작 전. 백엔드에 쿠폰 API와 엔티티가 없다 (협의 7) |
 | 쓰는 곳 | `pages/MyCouponsPage.vue` (`/me/coupons`) |
 | 쓰는 백엔드 API | 없음 |

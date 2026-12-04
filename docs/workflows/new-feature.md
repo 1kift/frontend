@@ -9,7 +9,7 @@
 ## 1. 읽기
 - `src/features/<feature>/AGENTS.md`: 담당, 상태, 쓰는 API, 주의할 점
 - `docs/PRD.md`: 이 기능이 들어가는 사용자 흐름과 "미정"
-- `docs/API.md`: 쓸 API의 요청·응답. 없거나 다르면 "백엔드 협의 필요"에 적고 사람에게 알린다. 추측해서 만들지 않는다.
+- `docs/API.md`: 쓸 API의 요청·응답. 없거나 다르면 추측해서 만들지 말고 사람에게 알린다. "백엔드 협의 필요"에 적는 일은 공용 영역이라 별도 `feature-shared-*` PR로 한다.
 - `docs/ARCHITECTURE.md` 2~3절: 파일 위치와 이름, 주고받는 값의 모양
 - 본보기 코드: `features/payment`(api, schema, queries, composable, 컴포넌트, MSW 핸들러, 테스트가 다 있다)와 `features/order`(model, 컴포넌트). 견본 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작한다.
 - 화면을 만들면 `DESIGN.md`. 필요한 공용 코드(`shared/api`, `shared/lib`, `shared/ui`)가 없으면 feature 안에 만들지 말고 `docs/FOUNDATION.md`를 본다.
@@ -28,7 +28,7 @@
 2. `api/<feature>.api.js`, `api/<feature>.queries.js`: `shared/api/http.js`의 `request`만 쓴다. 자동 재시도는 GET에만.
 3. `composables/use<Name>.js`: 화면 로직. 테스트를 먼저 쓴다.
 4. `components/<Feature><Name>.vue`: props로 받고 emits로 알린다 (공통 이름 `loading`, `disabled`, `errorMessage`, `now`, `submit`, `select`, `retry`, `close`). `shared/ui`가 있으면 그것을 쓴다.
-5. `pages/<Name>Page.vue`: features를 조합만 한다. 라우트 줄 추가는 기능 PR에 넣어도 된다.
+5. `pages/<Name>Page.vue`: features를 조합만 한다. 이 파트의 페이지만 고치고, 새 페이지는 파트 `AGENTS.md`의 "고칠 수 있는 파일"에 추가한다. 라우트 등록 한 줄은 기능 PR에 넣는다.
 
 ## 4. 검증
 ```bash
@@ -39,6 +39,6 @@ VITE_API_MOCKING=true npm run dev                       # 가짜 응답으로 �
 - 화면이면 스크린샷을 찍는다 (데스크톱, 모바일, 오류 상태).
 
 ## 5. PR
-- `.github/pull_request_template.md`를 채운다. 공용 영역(`shared/`, `app/`, `DESIGN.md`, `docs/`)을 섞지 않는다. 예외: 내 feature가 쓰는 API의 `docs/API.md` 줄 (`docs/HARNESS.md` 5절).
-- `src/features/<feature>/AGENTS.md`의 상태와 `docs/HARNESS.md` 5절 분담 표의 상태를 고친다.
-- 작업 중 정한 것은 `docs/ADR.md`에, 정하지 못한 것은 `docs/PRD.md` "미정"에 적는다 (ADR-012).
+- `.github/pull_request_template.md`를 채운다. 바뀐 파일이 모두 이 파트 `AGENTS.md`의 "고칠 수 있는 파일" 안에 있어야 한다 (AGENTS.md CRITICAL). `git diff --name-only develop...HEAD`로 확인한다.
+- `src/features/<feature>/AGENTS.md`의 상태를 고친다.
+- 작업 중 정한 것(`docs/ADR.md`)과 정하지 못한 것(`docs/PRD.md` "미정")은 공용 영역이다. 별도 `feature-shared-*` PR로 적거나 사람에게 알린다 (ADR-012).
