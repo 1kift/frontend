@@ -3,7 +3,7 @@
 > 1(프로젝트 뼈대)은 분담 전에 끝냈다. **나머지는 분담과 함께 진행한다.** 기반 담당 한 사람이 `feature-shared-*` PR로 올리고, 8(견본 `features/auth`)은 auth 담당자의 첫 작업으로 한다.
 > 이유: 버튼, 카드, API 클라이언트, 서버 시각이 각자 따로 만들어지면 화면 모양과 데이터 형태가 갈라진다. 그래서 feature 담당자는 이것들을 feature 안에 만들지 않고, 아래에 정해진 이름과 시그니처로 기반 PR을 기다리거나 요청한다 (`docs/HARNESS.md` 5절).
 >
-> **진행 상황**: 1, 3, 4, 7의 폴더·라우트·provider는 끝냈다(`feature-shared-harness`, `feature-shared-design`, `feature-order-checkout`). 5는 `retry.js`만 남았다. 2, 6, 7의 나머지, 8이 남았다.
+> **진행 상황**: 1, 3, 4, 7의 폴더·라우트·provider는 끝냈다(`feature-shared-harness`, `feature-shared-design`, `feature-shared-foundation`). 5는 `retry.js`만 남았다. 2, 6, 7의 나머지, 8이 남았다.
 
 읽을 문서: `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ADR.md`, `docs/API.md`, `DESIGN.md`.
 우선순위: feature의 API 코드가 기대는 2(lint·CI) → 4(테스트·MSW) → 5(`shared/api`, `shared/lib`)를 먼저 한다. 3(토큰)과 6(`shared/ui`)은 DESIGN.md가 들어온 뒤에 한다. 항목마다 PR을 따로 올려도 되고, 각 항목 끝의 확인 명령이 통과해야 머지한다.

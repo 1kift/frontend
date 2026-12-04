@@ -6,6 +6,12 @@
 
 ## 스킬
 - `/review`: 변경 사항을 팀 체크리스트로 리뷰한다 (`docs/workflows/review.md`). PR을 올리기 전에 실행한다.
+- `/new-feature <feature>`: 새 기능을 계약 → 테스트 → 구현 → 검증 순서로 시작한다 (`docs/workflows/new-feature.md`).
+- `/sync-api`: 백엔드 변경을 `docs/API.md`에 반영한다 (`docs/workflows/sync-api.md`).
+- `/design-sync`: Stitch에서 바뀐 디자인을 `DESIGN.md`에 반영한다 (`docs/workflows/design-sync.md`).
+
+## 기능 폴더 안내
+`src/features/<feature>/CLAUDE.md`는 `@AGENTS.md` 한 줄이다. 그 폴더의 파일을 읽으면 기능 안내(`AGENTS.md`)가 함께 불러와진다. 내용은 `AGENTS.md`에만 쓴다.
 
 ## 자동 장치 (`.claude/settings.json`)
 - PreToolUse hook `.claude/hooks/block-dangerous.sh`: `rm -rf`, `git push --force`, `git reset --hard`, `git clean -f`를 차단한다. 차단되면 다른 방법을 찾고, 꼭 필요하면 사람에게 직접 실행을 요청한다.

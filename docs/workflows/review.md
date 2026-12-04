@@ -6,6 +6,7 @@
 - `/AGENTS.md`
 - `/docs/ARCHITECTURE.md`, `/docs/ADR.md`
 - UI가 바뀌었으면 `/DESIGN.md`, API 호출이 바뀌었으면 `/docs/API.md`
+- 바뀐 feature의 `src/features/<feature>/AGENTS.md`, `/docs/PRD.md`의 "미정"
 
 그다음 변경된 파일을 확인한다 (`git diff develop...HEAD`, 작업 중이면 `git diff`).
 
@@ -29,7 +30,8 @@
 6. **접근성**: 버튼·링크에 포커스 표시가 있는가? 아이콘만 있는 버튼에 `aria-label`이 있는가? 오류 문구가 입력과 `aria-describedby`로 연결되는가? 카운트다운이 화면 낭독기에 매초 읽히지 않는가(`aria-live` 남용 금지)?
 7. **테스트**: 새 로직(`shared/lib`, `model`, composable)에 테스트가 있는가? 실제 네트워크 호출 없이 MSW를 쓰는가? 시간 의존 테스트가 가짜 타이머를 쓰는가?
 8. **API 계약**: `docs/API.md`와 요청·응답 형식이 같은가? 백엔드에 없는 API를 가정했다면 "백엔드 협의 필요"에 적었는가?
-9. **검증 명령**: `npm run lint`, `npm run test`, `npm run build`가 통과하는가? (`package.json`에 아직 없는 명령은 건너뛴다)
+9. **팀 컨텍스트**: 바뀐 feature의 `AGENTS.md`(상태, 공개하는 것, 쓰는 API, 주의할 점)가 코드와 맞는가? 새 feature 폴더에 `AGENTS.md`와 `CLAUDE.md`가 있는가? `docs/PRD.md` "미정" 항목을 추측으로 채우지 않았는가? 작업 중 정한 것이 `docs/ADR.md`에 적혔는가?
+10. **검증 명령**: `npm run lint`, `npm run test`, `npm run design:check`, `npm run build`가 통과하는가? (`package.json`에 아직 없는 명령은 건너뛴다)
 
 ## 출력 형식
 | 항목 | 결과 | 비고 |
@@ -42,6 +44,7 @@
 | 접근성 | ✅/❌/해당 없음 | |
 | 테스트 | ✅/❌ | |
 | API 계약 | ✅/❌/해당 없음 | |
+| 팀 컨텍스트 | ✅/❌ | |
 | 검증 명령 | ✅/❌ | |
 
 위반이 있으면 `파일:줄`과 함께 구체적인 수정 방안을 적는다. 같은 위반이 반복되면 `docs/HARNESS.md` 3절에 따라 규칙이나 lint로 승격할지 제안한다.
