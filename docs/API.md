@@ -104,6 +104,7 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | `storeId`, `channelKey`, `paymentId`, `orderName`, `totalAmount` | 같은 이름 그대로 |
 | `currency: "KRW"` | `currency: "KRW"` 그대로 (`@portone/browser-sdk` 0.2.x 기준. 예전 0.0.x는 `"CURRENCY_KRW"`였다) |
 | `payment: "CARD"` | `payMethod: "CARD"` |
+| `buyer: { name, phone, email }` (협의 필요 14, 백엔드 작업 중) | `customer: { fullName: name, phoneNumber: phone, email }`. 없으면 넘기지 않는다. 화면에 보여 주거나 저장하지 않는다 |
 
 - 같은 주문으로 `/payments`를 다시 부르면 같은 `paymentId`가 온다 (멱등).
 - 주문은 생성 후 1분이 지나면 만료되어 `/payments`가 409를 돌려준다.
@@ -153,3 +154,4 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 | 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |
 | 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | **합의**: 3번 응답의 `expiredAt`으로 해결 예정. 그 전까지 프론트는 서버 값이 없으면 `serverNow() + 1분`을 쓴다 |
 | 13 | 공개 이벤트 응답에 상품 이름·남은 수량이 없고, 사용자용 이벤트 상세 API가 없음 (백엔드 주석: 비로그인 공개라서 일부러 뺐다) | 무엇을 파는지, 몇 개 남았는지 보여 줄 수 없음. 품절 표시 불가 | 화면에 무엇을 보여 줄지 팀이 먼저 정한 뒤(`docs/PRD.md` 미정), 공개해도 되는 필드(`productName`, `remainingStock`)를 넣은 사용자용 상세 API 요청 |
+| 14 | PortOne 채널이 KG이니시스 V2라서 구매자 이름·휴대폰 번호·이메일이 없으면 결제창이 열리지 않는다 (2026-12-04 실제 백엔드로 확인: PortOne `BadRequest` "이니시스 V2 일반 결제의 경우 구매자 이메일은 필수 입력입니다") | 실제 결제를 할 수 없음 | **합의**: `POST /payments` 응답에 `buyer: { name, phone, email }`(로그인한 사용자 정보)를 추가한다. 프론트는 PortOne `customer`로 바꿔 넘긴다. 백엔드 payment 담당이 작업 중 |

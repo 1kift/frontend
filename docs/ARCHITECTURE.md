@@ -160,8 +160,9 @@ const emit = defineEmits(['submit'])
 ```
 구매 버튼 → POST /orders {eventId} → { orderNo, expiredAt }
          → /checkout/:orderNo?expiresAt=<결제 마감 epoch ms>
-         → POST /payments {orderNo} → { paymentId, totalAmount, storeId, channelKey, ... }
-         → PortOne.requestPayment({ ...응답 값 그대로, currency: "KRW", payMethod: "CARD", redirectUrl })
+         → POST /payments {orderNo} → { paymentId, totalAmount, storeId, channelKey, buyer, ... }
+           (buyer = 구매자 { name, phone, email }, KG이니시스 필수, API 협의 14)
+         → PortOne.requestPayment({ ...응답 값 그대로, currency: "KRW", payMethod: "CARD", redirectUrl, customer })
          → PC: 응답으로 결과 / 모바일: redirectUrl?paymentId=…(&code=…)로 이동
          → /payments/result?paymentId=… → POST /payments/complete {paymentId} (서버가 PortOne에 확인) → 결과 화면
 ```
