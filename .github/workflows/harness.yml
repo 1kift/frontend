@@ -30,6 +30,15 @@ jobs:
         run: test "$(wc -l < AGENTS.md)" -le 150
       - name: 하네스 필수 파일 존재
         run: |
-          for f in AGENTS.md CLAUDE.md DESIGN.md docs/PRD.md docs/ARCHITECTURE.md docs/ADR.md docs/API.md docs/HARNESS.md docs/FOUNDATION.md docs/workflows/review.md; do
+          for f in AGENTS.md CLAUDE.md DESIGN.md docs/PRD.md docs/ARCHITECTURE.md docs/ADR.md docs/API.md docs/HARNESS.md docs/FOUNDATION.md docs/workflows/review.md docs/workflows/new-feature.md docs/workflows/sync-api.md docs/workflows/design-sync.md; do
             test -f "$f" || { echo "missing: $f"; exit 1; }
           done
+      - name: 기능 폴더 안내 (src/features/*/AGENTS.md, CLAUDE.md)
+        # 기능마다 사정을 적는 AGENTS.md와, Claude Code가 그것을 불러오게 하는 CLAUDE.md(@AGENTS.md)가 있어야 한다 (docs/HARNESS.md 2절).
+        run: |
+          status=0
+          for d in src/features/*/; do
+            test -f "${d}AGENTS.md" || { echo "missing: ${d}AGENTS.md"; status=1; }
+            grep -qx '@AGENTS.md' "${d}CLAUDE.md" 2>/dev/null || { echo "missing: ${d}CLAUDE.md (@AGENTS.md 한 줄)"; status=1; }
+          done
+          exit $status

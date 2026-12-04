@@ -10,12 +10,14 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
 ## 문서 지도 (작업 전에 해당 문서를 먼저 읽는다)
 | 할 일 | 읽을 문서 |
 |---|---|
-| 기능의 목적, 사용자 흐름, 범위 확인 | `docs/PRD.md` |
+| 기능의 목적, 사용자 흐름, 범위, **아직 안 정한 것("미정")** | `docs/PRD.md` |
+| 작업할 기능 폴더의 사정 (담당, 상태, 공개하는 것, 쓰는 API, 주의할 점) | `src/features/<feature>/AGENTS.md` |
 | 파일을 어디에 어떤 이름으로 둘지, 주고받는 값(타입·props·emits)의 모양 | `docs/ARCHITECTURE.md` |
-| 기술 선택의 이유 (라이브러리 추가·교체 전) | `docs/ADR.md` |
+| 기술 선택과 팀이 정한 것, 그 이유 (라이브러리 추가·교체 전에도) | `docs/ADR.md` |
 | 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
 | 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` |
 | 공통 기반 작업(lint, 토큰, shared/api·lib·ui, 견본 feature)의 목록과 진행 상황 | `docs/FOUNDATION.md` |
+| 새 기능 시작, 백엔드 변경 반영, Stitch 디자인 반영 | `docs/workflows/new-feature.md`, `sync-api.md`, `design-sync.md` |
 | 코드 리뷰 | `docs/workflows/review.md` |
 | 작업 분담, 공용 영역 변경, 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
 
@@ -53,7 +55,7 @@ src/
 - 의존 방향은 `app → pages → features → shared` 한 방향뿐이다. 거꾸로 import하지 않는다.
 - 다른 feature는 그 feature의 `index.js`로만 import한다. 내부 파일을 직접 import하지 않는다.
 - 테스트는 대상 파일 옆에 `*.test.js`로 둔다.
-- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓴다. 견본 `features/auth`가 있으면 복사해서 시작한다.
+- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓰고, 폴더마다 `AGENTS.md`(그 기능의 사정)를 둔다. 견본 `features/auth`가 나오기 전에는 `features/payment`, `features/order`를 본보기로 따른다.
 - 바깥으로 내보내는 값은 schema에서 변환한 모양(도메인 타입)만: 금액은 원 단위 숫자, 시각은 epoch ms 숫자, ID는 문자열. 백엔드 응답 원형은 `<feature>.schema.js` 밖으로 내보내지 않는다.
 - 표시 컴포넌트는 props로 받고 emits로 알린다. 공통 이름(`loading`, `disabled`, `errorMessage`, `now`, `modelValue` / `submit`, `select`, `retry`, `close`)을 쓴다.
 - props는 객체 문법으로 모든 prop에 `type`과 `required`(또는 `default`)를 적고, emits는 `defineEmits([...])`에 모두 적는다. 이것이 주고받는 값의 약속이다.
@@ -70,11 +72,12 @@ src/
 - CRITICAL: `shared/lib`, `features/*/model`, composable의 새 로직은 테스트를 먼저 쓰고 구현한다.
 
 ## 작업 방식
-1. 탐색: 문서 지도에서 관련 문서와 기존 코드를 먼저 읽는다. 같은 일을 하는 코드가 이미 있으면 재사용한다.
+1. 탐색: 작업할 기능 폴더의 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. 같은 일을 하는 코드가 이미 있으면 재사용한다.
 2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.js` 시그니처, MSW 핸들러)부터 만든다.
 3. 테스트 → 구현 → 검증(`lint`, `test`, `build`).
 4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 `docs/workflows/review.md`의 디자인 항목으로 스스로 점검한다.
 5. 백엔드 API가 문서(`docs/API.md`)와 다르거나 없으면 추측해서 만들지 말고, `docs/API.md`의 "백엔드 협의 필요"에 적고 사람에게 알린다.
+6. `docs/PRD.md` "미정"에 있는 것은 추측해서 채우지 말고 사람에게 묻는다. 정한 것은 `docs/ADR.md`에, 기능의 사정이 바뀌면 그 폴더의 `AGENTS.md`에 적는다. 대화나 개인 AI 메모리에만 두지 않는다. 이유: 다른 팀원의 AI는 그것을 볼 수 없다.
 
 ## 화면 문구
 한국어 존댓말(~요)로 짧게 쓴다. 금액은 `1,000원`, 수량은 `3개`, 시각은 `12:00 오픈`처럼 쓴다. 상세는 `DESIGN.md`의 Voice & Content Strategy.

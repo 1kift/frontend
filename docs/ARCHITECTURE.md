@@ -39,7 +39,7 @@ app → pages → features → shared
 - 공통 기반 작업에서 ESLint로 강제한다 (`docs/FOUNDATION.md`). 문서와 lint가 다르면 lint를 문서에 맞게 고친다.
 
 ## 2. feature 파일 템플릿 (모든 feature가 같은 모양)
-새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에 시작한 feature는 견본이 나오면 모양을 맞춘다.
+새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에는 `features/payment`(api·composable·컴포넌트·MSW·테스트)와 `features/order`(model·컴포넌트)를 본보기로 따른다. 견본이 나오면 모양을 맞춘다. 시작 순서는 `docs/workflows/new-feature.md`.
 
 ```
 features/<feature>/
@@ -53,7 +53,9 @@ features/<feature>/
 │   └── use<Name>.js            # 화면 로직 (model + queries + 반응형 상태)
 ├── components/
 │   └── <Feature><Name>.vue     # 표시 컴포넌트. feature 이름을 접두사로 (EventCard, EventCountdown)
-└── index.js                    # 공개 API. 바깥은 이것만 쓴다
+├── index.js                    # 공개 API. 바깥은 이것만 쓴다
+├── AGENTS.md                   # 이 기능의 사정: 담당, 상태, 공개하는 것, 쓰는 API, 주의할 점 (필수)
+└── CLAUDE.md                   # `@AGENTS.md` 한 줄. Claude Code가 기능 안내를 불러오게 한다 (필수)
 ```
 - 테스트: 대상 파일 옆 `<파일명>.test.js`.
 - MSW 핸들러: `src/mocks/handlers/<feature>.js`.
