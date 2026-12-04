@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "design:lint": "design.md lint DESIGN.md",
     "design:tokens": "node scripts/gen-tokens.mjs",
-    "design:check": "node scripts/gen-tokens.mjs --check"
+    "design:check": "node scripts/gen-tokens.mjs --check && node scripts/check-design-usage.mjs"
   },
   "dependencies": {
     "@tanstack/vue-query": "^5.108.4",

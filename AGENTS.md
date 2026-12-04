@@ -35,7 +35,7 @@ npm run lint           # ESLint (+ import 경계 검사)
 npm run test           # Vitest
 npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
 npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
-npm run design:check   # tokens.css가 DESIGN.md와 같은지 확인 (CI)
+npm run design:check   # tokens.css가 DESIGN.md와 같은지, 화면 코드에 임의값·색 값·style이 없는지 (CI)
 ```
 작업을 끝내기 전에 `lint`, `test`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다).
 
