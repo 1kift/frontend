@@ -27,3 +27,10 @@ export function preparePaymentErrorMessage(error) {
 export function paymentWindowErrorMessage() {
   return '결제가 완료되지 않았어요. 다시 시도해 주세요.'
 }
+
+const PAY_METHOD_LABELS = Object.freeze({ CARD: '신용/체크카드' })
+
+/** 서버가 준 결제 수단(payMethod) → 화면 문구. 모르는 값이면 null (화면에서 줄을 숨긴다) */
+export function payMethodLabel(payMethod) {
+  return PAY_METHOD_LABELS[payMethod] ?? null
+}

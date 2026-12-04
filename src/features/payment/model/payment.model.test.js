@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@/shared/api/errors'
-import { preparePaymentErrorMessage, toPortOneRequest } from './payment.model'
+import { payMethodLabel, preparePaymentErrorMessage, toPortOneRequest } from './payment.model'
 
 const prepared = {
   paymentId: 'pay_1',
@@ -35,5 +35,15 @@ describe('preparePaymentErrorMessage', () => {
       '네트워크 연결을 확인해 주세요.',
     )
     expect(preparePaymentErrorMessage(new Error('x'))).toBe('결제 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+  })
+})
+
+describe('payMethodLabel', () => {
+  it('카드 결제는 신용/체크카드로 보여 준다', () => {
+    expect(payMethodLabel('CARD')).toBe('신용/체크카드')
+  })
+
+  it('모르는 결제 수단은 값을 지어내지 않고 null을 돌려준다', () => {
+    expect(payMethodLabel('UNKNOWN')).toBeNull()
   })
 })
