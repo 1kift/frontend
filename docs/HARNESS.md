@@ -46,7 +46,7 @@
 
 ## 4. DESIGN.md 관리
 
-- 형식: Google Stitch의 공개 스펙 `@google/design.md` (alpha). YAML front matter의 토큰이 기준값이고, 본문 `##` 섹션은 스펙의 순서(Overview → Colors → Typography → Layout → Elevation & Depth → Shapes → Motion → Voice & Content Strategy → Components → Do's and Don'ts)를 따른다.
+- 형식: Google Stitch의 공개 스펙 `@google/design.md` (alpha). YAML front matter의 토큰이 기준값이고, 본문 `##` 섹션은 스펙(0.4.0)의 순서(Overview(Brand & Style) → Colors → Typography → Layout → Elevation & Depth → Shapes → Components → Do's and Don'ts)를 따르고, Kift가 추가한 Voice & Content Strategy는 Components 앞에 둔다.
 - 원본: Stitch 프로젝트에서 처음 내보냈다. **커밋된 뒤에는 저장소의 DESIGN.md가 기준**이다.
 - 검사: `npx @google/design.md lint DESIGN.md` (PR마다 CI가 실행). 공통 기반 작업 이후에는 `npm run design:lint`.
 - 토큰 생성: `npm run design:tokens` → `src/styles/tokens.css`. 이 파일은 손으로 고치지 않는다. CI가 재생성 결과와 커밋본을 비교한다.
@@ -70,7 +70,7 @@
 - 필요한 공용 코드(`shared/api/http.js`, `shared/lib/server-time.js`, `shared/ui` 컴포넌트 등)가 없으면 **feature 안에 임시로 만들지 않는다.** 사람마다 다른 것이 생겨 나중에 합칠 수 없다.
 - 먼저 열린 `feature-shared-*` PR이 있는지 본다. 없으면 기반 담당에게 요청하거나, `docs/FOUNDATION.md`에 정해진 파일 이름과 시그니처로 직접 `feature-shared-*` PR을 연다.
 - 기다리는 동안에는 공용 코드가 필요 없는 일부터 한다: 계약(schema, `index.js`), `model/`의 순수 함수, 페이지와 컴포넌트의 구조와 props/emits.
-- DESIGN.md가 들어오기 전에는 화면에 색, 글꼴, 간격 값을 넣지 않고 구조와 동작만 만든다.
+- 디자인 토큰(`src/styles/tokens.css`, `docs/FOUNDATION.md` 3)이 들어오기 전에는 화면에 색, 글꼴, 간격 값을 넣지 않고 구조와 동작만 만든다. DESIGN.md의 문구 규칙과 컴포넌트 상태는 지금부터 따른다.
 
 **자기 영역과 공용 영역**
 | 영역 | 경로 | 바꾸는 방법 |

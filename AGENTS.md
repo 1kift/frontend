@@ -14,7 +14,7 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
 | 파일을 어디에 어떤 이름으로 둘지, 주고받는 값(타입·props·emits)의 모양 | `docs/ARCHITECTURE.md` |
 | 기술 선택의 이유 (라이브러리 추가·교체 전) | `docs/ADR.md` |
 | 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
-| 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` (아직 없음. Stitch에서 내보낸 뒤 추가) |
+| 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` |
 | 공통 기반 작업(lint, 토큰, shared/api·lib·ui, 견본 feature)의 목록과 진행 상황 | `docs/FOUNDATION.md` |
 | 코드 리뷰 | `docs/workflows/review.md` |
 | 작업 분담, 공용 영역 변경, 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
