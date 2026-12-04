@@ -158,19 +158,19 @@ const emit = defineEmits(['submit'])
 
 ## 7. 결제 흐름
 ```
-구매 버튼 → POST /orders {eventId} → { orderNo, expiredAt }
+구매 버튼 → POST /orders {eventId, productId} → { orderNo }
          → /checkout/:orderNo?expiresAt=<결제 마감 epoch ms>
          → POST /payments {orderNo} → { paymentId, totalAmount, storeId, channelKey, buyer, ... }
            (buyer = 구매자 { name, phone, email }, KG이니시스 필수, API 협의 14)
          → PortOne.requestPayment({ ...응답 값 그대로, currency: "KRW", payMethod: "CARD", redirectUrl, customer })
          → PC: 응답으로 결과 / 모바일: redirectUrl?paymentId=…(&code=…)로 이동
-         → /payments/result?paymentId=… → POST /payments/complete {paymentId} (서버가 PortOne에 확인) → 결과 화면
+         → /payments/result?paymentId=…(&code=…) → 결과 화면 (결제창 결과로만. 결제 확인 API는 아직 없다)
 ```
-- 주문 요청과 결제 확인 API는 백엔드 작업 예정이다 (`docs/API.md` 협의 필요 3, 6). 그 전에는 가짜 응답으로 만든다.
+- 주문 요청은 지금 백엔드 모양(숫자 `eventId`·`productId`)을 쓴다. 이벤트 화면에 붙이기 전에 백엔드와 ID를 맞춰야 한다 (`docs/API.md` 협의 필요 3).
 - PortOne SDK는 `features/payment` 안에서만 import한다.
 - 주문 만료(생성 후 1분) 이후에는 결제 요청을 보내지 않는다.
 - 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 주문 응답의 `expiredAt`을, 없으면 `serverNow() + 1분`을 넘긴다 (`docs/API.md` 협의 필요 12, ADR-013).
-- 결제 완료는 결과 화면이 서버 확인(`/payments/complete`) 결과로만 보여 준다. 주소에 붙은 PortOne `message`는 사용자가 바꿀 수 있어서 화면에 쓰지 않는다.
+- "결제 완료"는 서버 확인으로만 말한다. 결제 확인 API가 없는 지금은 결제창 결과로 "결제 요청이 끝났어요"까지만 보여 준다 (`docs/API.md` 협의 필요 6). 주소의 PortOne `code`는 있는지만 보고, `message`는 사용자가 바꿀 수 있어서 화면에 쓰지 않는다.
 
 ## 8. 채팅
 - `features/chat`이 `@stomp/stompjs`로 `/ws/chat`에 연결, `/topic/chat` 구독, `/app/chat/send` 발행.
