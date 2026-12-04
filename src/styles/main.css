@@ -2,8 +2,9 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
-/* DESIGN.md "Kift: 빛나는 그림자": 화면 코드에 shadow-[...]를 쓰지 않고 이 이름을 쓴다. */
+/* DESIGN.md "Kift: 빛나는 그림자", "Kift: 페이지 폭": 화면 코드에 shadow-[...], max-w-[...]를 쓰지 않고 이 이름을 쓴다. */
 @theme {
+  --container-page: 1200px;
   --shadow-glow-primary: 0 0 28px color-mix(in srgb, var(--color-primary-container) 55%, transparent);
   --shadow-glow-primary-strong: 0 0 40px color-mix(in srgb, var(--color-primary-container) 75%, transparent);
 }

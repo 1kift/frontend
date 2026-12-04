@@ -244,6 +244,10 @@ The layout employs a responsive 12-column fluid grid on desktop (`max-width: 120
   - `Tablet (768px - 1024px)`: 8 columns, `margin: 1.5rem`, 2-column prize grids.
   - `Desktop (> 1024px)`: 12 columns, `margin: 2.5rem`, side-docked real-time chat with centered interactive box chamber.
 
+### Kift: 페이지 폭
+
+위 설명의 데스크톱 최대 폭 1200px은 `max-w-page` 클래스로 쓴다 (`src/styles/main.css`). 좌우 여백은 `px-margin`, 768px 이상은 `md:px-margin-desktop`.
+
 ## Elevation & Depth
 
 Visual hierarchy combines stacked midnight layers with neon backlit rim-lighting.
