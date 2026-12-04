@@ -34,3 +34,54 @@ const PAY_METHOD_LABELS = Object.freeze({ CARD: '신용/체크카드' })
 export function payMethodLabel(payMethod) {
   return PAY_METHOD_LABELS[payMethod] ?? null
 }
+
+// ── 결제 결과
+
+/** 서버의 결제 상태 (POST /payments/complete 응답의 status) */
+export const PAYMENT_STATUS = Object.freeze({
+  PAID: 'PAID', // 결제 완료 (서버가 PortOne에 확인함)
+  READY: 'READY', // 아직 결제되지 않음 (같은 paymentId로 다시 결제할 수 있다)
+  FAILED: 'FAILED', // 결제 실패
+})
+
+/** 결제 결과 화면 단계 */
+export const PAYMENT_RESULT_PHASE = Object.freeze({
+  CONFIRMING: 'confirming', // 서버에 확인하는 중
+  PAID: 'paid', // 결제 완료
+  RETRYABLE: 'retryable', // 완료되지 않았고 결제 시간이 남음 → 다시 결제하기
+  EXPIRED: 'expired', // 완료되지 않았고 결제 시간이 지남 → 이벤트에서 다시 주문
+  NOT_FOUND: 'notFound', // paymentId가 없거나 서버에 없는 결제
+  UNKNOWN: 'unknown', // 확인 요청이 실패함 → 다시 확인
+})
+
+/**
+ * 결제 결과 주소(/payments/result?paymentId=…)의 쿼리 → { paymentId }.
+ * PortOne이 붙이는 code·message는 읽지 않는다: 주소는 누구나 바꿀 수 있고, 결과는 서버 확인으로만 정한다.
+ */
+export function parsePaymentResult(query) {
+  const raw = Array.isArray(query?.paymentId) ? query.paymentId[0] : query?.paymentId
+  return { paymentId: typeof raw === 'string' && raw !== '' ? raw : null }
+}
+
+/**
+ * 결제 결과 화면 단계. 완료는 서버가 PAID라고 할 때만이다 (docs/PRD.md 문제 5).
+ * 결제 시간이 지난 뒤에 서버가 PAID라고 해도 그대로 완료로 보여 준다 (docs/PRD.md 미정).
+ */
+export function getPaymentResultPhase({ paymentId, confirming, status, error, expiresAt, now }) {
+  if (!paymentId) return PAYMENT_RESULT_PHASE.NOT_FOUND
+  if (confirming) return PAYMENT_RESULT_PHASE.CONFIRMING
+  if (error) return error.status === 404 ? PAYMENT_RESULT_PHASE.NOT_FOUND : PAYMENT_RESULT_PHASE.UNKNOWN
+  if (status === PAYMENT_STATUS.PAID) return PAYMENT_RESULT_PHASE.PAID
+  if (status === PAYMENT_STATUS.READY || status === PAYMENT_STATUS.FAILED) {
+    if (expiresAt !== null && now >= expiresAt) return PAYMENT_RESULT_PHASE.EXPIRED
+    return PAYMENT_RESULT_PHASE.RETRYABLE
+  }
+  return PAYMENT_RESULT_PHASE.CONFIRMING
+}
+
+/** 결제 확인 실패 → 화면 문구. 결제가 이미 됐을 수 있으니 다시 결제하라고 하지 않는다. */
+export function paymentCompletionErrorMessage(error) {
+  if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인한 뒤 다시 확인해 주세요.'
+  if (error?.status === 401) return '로그인이 필요해요. 로그인한 뒤 다시 확인해 주세요.'
+  return '잠시 후 다시 확인해 주세요. 결제가 됐다면 다시 결제하지 않아도 돼요.'
+}
