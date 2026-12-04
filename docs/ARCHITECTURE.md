@@ -158,11 +158,12 @@ const emit = defineEmits(['submit'])
 ```
 구매 버튼 → POST /orders → orderNo
          → POST /payments {orderNo} → { paymentId, totalAmount, storeId, channelKey, ... }
-         → PortOne.requestPayment({ ...응답 값 그대로, currency: "CURRENCY_KRW", payMethod: "CARD" })
+         → PortOne.requestPayment({ ...응답 값 그대로, currency: "KRW", payMethod: "CARD" })
          → 결제창 결과 → (서버 결제 확정 확인, API 협의 필요) → 결과 화면
 ```
 - PortOne SDK는 `features/payment` 안에서만 import한다.
 - 주문 만료(생성 후 1분) 이후에는 결제 요청을 보내지 않는다.
+- 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 `getExpiresAt(serverNow())`(`@/features/order`)로 계산해 넘긴다. 백엔드가 만료 시각을 주면 그 값으로 바꾼다 (`docs/API.md` 협의 필요 12).
 
 ## 8. 채팅
 - `features/chat`이 `@stomp/stompjs`로 `/ws/chat`에 연결, `/topic/chat` 구독, `/app/chat/send` 발행.

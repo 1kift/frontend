@@ -88,7 +88,7 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | `/payments` 응답 | `PortOne.requestPayment` 인자 |
 |---|---|
 | `storeId`, `channelKey`, `paymentId`, `orderName`, `totalAmount` | 같은 이름 그대로 |
-| `currency: "KRW"` | `currency: "CURRENCY_KRW"` |
+| `currency: "KRW"` | `currency: "KRW"` 그대로 (`@portone/browser-sdk` 0.2.x 기준. 예전 0.0.x는 `"CURRENCY_KRW"`였다) |
 | `payment: "CARD"` | `payMethod: "CARD"` |
 
 - 같은 주문으로 `/payments`를 다시 부르면 같은 `paymentId`가 온다 (멱등).
@@ -129,3 +129,4 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드(`EVENT_NOT_OPEN`, `SOLD_OUT`, `ALREADY_ORDERED` 등) |
 | 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토 |
 | 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |
+| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | `POST /orders` 응답에 `expiredAt`(ISO-8601 + 오프셋) 추가 |
