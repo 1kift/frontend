@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { reactive, readonly } from 'vue'
 import { ApiError, CLIENT_ERROR_CODE } from '@/shared/api/errors'
 import {
   getPaymentResultPhase,
@@ -37,6 +38,14 @@ describe('toPortOneRequest', () => {
     const customer = { fullName: '홍길동', phoneNumber: '01000000000', email: 'buyer@example.com' }
     expect(toPortOneRequest({ ...prepared, customer }, { redirectUrl: 'u' }).customer).toEqual(customer)
     expect(toPortOneRequest({ ...prepared, customer: null }, { redirectUrl: 'u' })).not.toHaveProperty('customer')
+  })
+
+  it('Vue 반응형 값(vue-query의 data)이 와도 결제창이 복사할 수 있는 일반 객체를 만든다', () => {
+    // PortOne은 요청을 결제창(iframe)에 postMessage로 넘긴다. Proxy가 섞이면 DataCloneError로 결제창이 열리지 않는다.
+    const customer = { fullName: '홍길동', phoneNumber: '01000000000', email: 'buyer@example.com' }
+    const request = toPortOneRequest(readonly(reactive({ ...prepared, customer })), { redirectUrl: 'u' })
+    expect(() => structuredClone(request)).not.toThrow()
+    expect(request.customer).toEqual(customer)
   })
 })
 

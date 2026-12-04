@@ -4,6 +4,8 @@ import { CLIENT_ERROR_CODE } from '@/shared/api/errors'
 /**
  * 결제 준비 정보 → PortOne V2 requestPayment 인자. 서버가 준 값을 그대로 넘긴다 (AGENTS.md CRITICAL).
  * 구매자 정보는 KG이니시스 채널에서 필수다 (API 협의 14). 서버가 주지 않으면 넣지 않는다.
+ * 값을 하나씩 옮겨 일반 객체로 만든다: PortOne은 이 객체를 결제창에 postMessage로 넘기는데,
+ * vue-query의 data(Vue 반응형 Proxy)가 그대로 섞이면 복사하지 못해(DataCloneError) 결제창이 열리지 않는다.
  */
 export function toPortOneRequest(prepared, { redirectUrl }) {
   const request = {
@@ -16,7 +18,10 @@ export function toPortOneRequest(prepared, { redirectUrl }) {
     payMethod: prepared.payMethod,
     redirectUrl,
   }
-  if (prepared.customer) request.customer = prepared.customer
+  const { customer } = prepared
+  if (customer) {
+    request.customer = { fullName: customer.fullName, phoneNumber: customer.phoneNumber, email: customer.email }
+  }
   return request
 }
 
