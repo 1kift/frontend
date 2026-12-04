@@ -1,4 +1,6 @@
 // 주문 관련 순수 함수와 상수. 시각은 항상 now 인자로 받는다 (Date.now() 금지).
+import { CLIENT_ERROR_CODE } from '@/shared/api/errors'
+import { formatClock, formatKrw } from '@/shared/lib/format'
 
 /** 주문은 만들어진 뒤 1분 안에 결제해야 한다 (백엔드 OrderService). */
 export const ORDER_EXPIRE_MS = 60_000
@@ -35,4 +37,52 @@ export function getCheckoutPhase({ expiresAt, now, paying }) {
   if (expiresAt !== null && now >= expiresAt) return CHECKOUT_PHASE.EXPIRED
   if (paying) return CHECKOUT_PHASE.PAYING
   return CHECKOUT_PHASE.READY
+}
+
+// ── 구매(주문 만들기)
+
+/**
+ * 구매 버튼의 이벤트 단계. event의 EVENT_PHASE(docs/ARCHITECTURE.md 3-1)와 같은 값이다.
+ * event 파트가 EVENT_PHASE를 내보내면 그것을 쓰고 이 상수는 지운다. 요청 중은 단계가 아니라 loading이다.
+ */
+export const PURCHASE_PHASE = Object.freeze({
+  SCHEDULED: 'scheduled', // 오픈 전
+  OPEN: 'open', // 살 수 있음
+  SOLD_OUT: 'soldOut', // 모두 팔림
+  CLOSED: 'closed', // 이벤트가 끝남
+})
+
+/** 결제 마감 시각 → 체크아웃 주소의 쿼리. parseExpiresAt의 반대다. */
+export function toCheckoutQuery(expiresAt) {
+  return { expiresAt: String(expiresAt) }
+}
+
+/** 결제 마감 시각: 주문 응답의 값을 쓰고, 없으면 요청 직전 서버 기준 시각 + 1분 (ADR-013, API 협의 12). */
+export function resolveExpiresAt({ serverExpiresAt, requestedAt }) {
+  return serverExpiresAt ?? getExpiresAt(requestedAt)
+}
+
+/** 구매 버튼 문구 (DESIGN.md "구매 버튼"). 요청 중이면 단계와 상관없이 요청 중 문구다. */
+export function purchaseButtonLabel({ phase, openAt, price, loading }) {
+  if (loading) return '주문하는 중이에요'
+  if (phase === PURCHASE_PHASE.SCHEDULED) return `${formatClock(openAt)} 오픈`
+  if (phase === PURCHASE_PHASE.SOLD_OUT) return '모두 팔렸어요'
+  if (phase === PURCHASE_PHASE.CLOSED) return '이벤트가 끝났어요'
+  return `${formatKrw(price)}에 구매하기`
+}
+
+/**
+ * 주문 만들기 실패 → 화면 문구. 전용 주문 에러 코드가 아직 없어서 상태 코드로 나눈다 (docs/API.md 협의 필요 9).
+ * 시간 초과·응답 모양 오류는 서버에서 주문이 만들어졌을 수 있으므로 "결과를 모른다"고 알린다.
+ */
+export function createOrderErrorMessage(error) {
+  if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
+  if (error?.code === CLIENT_ERROR_CODE.TIMEOUT || error?.code === CLIENT_ERROR_CODE.INVALID_RESPONSE) {
+    return '주문 결과를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+  }
+  if (error?.status === 400) return '주문 정보가 올바르지 않아요. 페이지를 새로고침해 주세요.'
+  if (error?.status === 401) return '로그인이 필요해요. 로그인한 뒤 다시 시도해 주세요.'
+  if (error?.status === 404) return '이벤트를 찾을 수 없어요. 이벤트 목록에서 다시 골라 주세요.'
+  if (error?.status === 409) return '지금은 주문할 수 없어요. 이벤트 상태를 확인해 주세요.'
+  return '주문하지 못했어요. 잠시 후 다시 시도해 주세요.'
 }

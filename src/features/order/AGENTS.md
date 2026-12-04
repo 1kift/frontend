@@ -6,7 +6,7 @@
 |---|---|
 | 담당자 | 미정 (`docs/HARNESS.md` 5절 분담 표) |
 | 고칠 수 있는 파일 | `src/features/order/`, `src/pages/OrderDevPage.vue`(개발 모드 전용), `src/mocks/handlers/order.js` (`CheckoutPage.vue`는 payment 파트의 페이지다), 그리고 `src/app/router/routes.js`·`dev-routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 결제 화면에 쓰는 부분은 있다. 주문 만들기(구매 버튼) 계약을 올렸다: 응답 스키마, `index.js` 계약 주석, 가짜 응답. 구현은 `feature-order-purchase` |
+| 상태 | 결제 화면에 쓰는 부분과 구매 버튼·주문 만들기가 있다 (가짜 응답으로 확인). 실제 백엔드 확인은 백엔드 주문 API가 `{ eventId: UUID }`로 바뀐 뒤 (협의 3) |
 | 쓰는 곳 | `pages/CheckoutPage.vue`, 이벤트 상세 페이지(event 파트, 구매 버튼), 개발 모드 전용 `pages/OrderDevPage.vue`(`/dev/order`) |
 | 쓰는 백엔드 API | `POST /api/v1/orders { eventId: UUID }` → `{ orderNo, expiredAt }`. 합의한 모양이고 백엔드는 작업 예정이다 (`docs/API.md` 협의 3, 12) |
 | 가짜 응답 | `src/mocks/handlers/order.js`. 아무 eventId나 주문이 만들어진다. `MOCK_ORDER_EVENT_ID`의 값으로 `expiredAt` 없음, 404, 409를 볼 수 있다 |
@@ -19,7 +19,10 @@
 | `getCheckoutPhase({ expiresAt, now, paying })`, `CHECKOUT_PHASE` | 결제 화면 단계 `ready` / `paying` / `expired` |
 | `OrderSummary` | 주문 내용 카드. props `orderName`, `totalAmount` |
 | `OrderPaymentTimer` | 남은 결제 시간 캡슐. props `expiresAt`(모르면 `null`), `now` |
-| (계약) `PURCHASE_PHASE`, `OrderPurchaseButton`, `useOrderPurchase()`, `toCheckoutQuery(expiresAt)` | 구매 버튼과 주문 만들기. 모양은 `index.js` 주석에 있다. 이벤트 상세 페이지는 이것만 쓴다 |
+| `PURCHASE_PHASE` | 구매 버튼 단계 `scheduled` / `open` / `soldOut` / `closed` (event `EVENT_PHASE`와 같은 값, 임시) |
+| `OrderPurchaseButton` | 구매 버튼. props `phase`, `openAt`, `price`, `loading` / emits `submit` (오픈이고 요청 중이 아닐 때만) |
+| `useOrderPurchase()` | `{ purchase(eventId), purchasing, errorMessage }`. `purchase`는 `{ orderNo, expiresAt }` 또는 실패 시 `null`. 성공 뒤에도 `purchasing`은 `true`로 남는다 |
+| `toCheckoutQuery(expiresAt)` | 체크아웃 주소 쿼리 `{ expiresAt }`. 페이지가 `router.push({ name: 'checkout', params: { orderNo }, query })`로 이동한다 |
 
 ## 주의할 점
 - 결제 마감 시각은 주문 응답의 `expiredAt`을 쓰고, 없거나 오프셋이 없으면 요청 직전 `serverNow() + 1분`을 쓴다 (ADR-013, 협의 12). 응답의 `expiredAt` 모양이 이상해도 실패로 보이게 하지 않는다: 주문은 이미 만들어졌으니 다시 누르면 주문이 두 번 생긴다. 진짜 만료 판단은 서버다: 결제 준비가 409면 만료다.
