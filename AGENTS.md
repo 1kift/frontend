@@ -96,7 +96,7 @@ src/
 ## 작업 분담 (상세: `docs/HARNESS.md` 5절)
 | 무엇 | 누가, 어떻게 |
 |---|---|
-| **자기 파트**: `src/features/<내 파트>/`, 내 파트의 페이지(`src/pages/`), `src/mocks/handlers/<내 파트>.js`, `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 내 것을 등록하는 줄 | 그 파트 담당자가 기능 PR(`feature-<파트>-*`, `fix-<파트>-*`)에서 고친다. 파트별 정확한 목록은 그 폴더 `AGENTS.md`의 "고칠 수 있는 파일" |
+| **자기 파트**: `src/features/<내 파트>/`, 내 파트의 페이지(`src/pages/`), `src/mocks/handlers/<내 파트>.js`, `src/app/router/routes.js`·`dev-routes.js`·`src/mocks/handlers/index.js`에서 내 것을 등록하는 줄 | 그 파트 담당자가 기능 PR(`feature-<파트>-*`, `fix-<파트>-*`)에서 고친다. 파트별 정확한 목록은 그 폴더 `AGENTS.md`의 "고칠 수 있는 파일" |
 | **다른 파트** | 고치지 않는다. 그 담당자에게 요청한다 |
 | **공용 영역**: 위 두 칸이 아닌 모든 파일 (`src/shared/`, `src/app/`, `src/styles/`, `DESIGN.md`, `AGENTS.md`, `docs/`, `.claude/`, `.github/`, `scripts/`, `package.json` 등) | 누구나 고칠 수 있다. 단 기능 PR에 섞지 않고 `develop`에서 만든 `feature-shared-*` 별도 PR로만 |
 
