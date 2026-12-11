@@ -31,7 +31,7 @@
 7. **테스트**: 새 로직(`shared/lib`, `model`, composable)에 테스트가 있는가? 실제 네트워크 호출 없이 MSW를 쓰는가? 시간 의존 테스트가 가짜 타이머를 쓰는가?
 8. **API 계약**: `docs/API.md`와 요청·응답 형식이 같은가? 백엔드에 없는 API를 가정했다면 사람에게 알렸고, "백엔드 협의 필요"는 별도 PR로 적었는가?
 9. **팀 컨텍스트**: 바뀐 feature의 `AGENTS.md`(상태, 공개하는 것, 쓰는 API, 주의할 점)가 코드와 맞는가? 새 feature 폴더에 `AGENTS.md`와 `CLAUDE.md`가 있는가? `docs/PRD.md` "미정" 항목을 추측으로 채우지 않았는가? 작업 중 정한 것이 별도 PR로 `docs/ADR.md`에 적혔거나 사람에게 전달됐는가?
-10. **검증 명령**: `npm run lint`, `npm run test`, `npm run design:check`, `npm run build`가 통과하는가? (`package.json`에 아직 없는 명령은 건너뛴다)
+10. **검증 명령**: `npm run lint`, `npm run test`, `npm run design:check`, `npm run consistency`, `npm run build`가 통과하는가? `npm run consistency -- --changed`의 경고(화면 간 차이, shared/ui 후보, 파트 범위 등)를 고쳤거나 이유를 PR에 적었는가? (`package.json`에 아직 없는 명령은 건너뛴다)
 
 ## 출력 형식
 | 항목 | 결과 | 비고 |

@@ -12,6 +12,7 @@
 - `docs/API.md`: 쓸 API의 요청·응답. 없거나 다르면 추측해서 만들지 말고 사람에게 알린다. "백엔드 협의 필요"에 적는 일은 공용 영역이라 별도 `feature-shared-*` PR로 한다.
 - `docs/ARCHITECTURE.md` 2~3절: 파일 위치와 이름, 주고받는 값의 모양
 - 본보기 코드: `features/payment`(api, schema, queries, composable, 컴포넌트, MSW 핸들러, 테스트가 다 있다)와 `features/order`(model, 컴포넌트). 견본 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작한다.
+- `npm run consistency:context`: 지금 있는 공용 코드, 다른 파트의 공개 API와 컴포넌트, 화면 기준과 여러 곳에서 쓰는 모양. 새 화면은 이것과 맞춘다.
 - 화면을 만들면 `DESIGN.md`. 필요한 공용 코드(`shared/api`, `shared/lib`, `shared/ui`)가 없으면 feature 안에 만들지 말고 `docs/FOUNDATION.md`를 본다.
 - "미정"에 걸리는 것이 있으면 여기서 멈추고 사람에게 묻는다.
 
@@ -32,7 +33,8 @@
 
 ## 4. 검증
 ```bash
-npm run test && npm run design:check && npm run build   # lint가 생기면 npm run lint도
+npm run test && npm run design:check && npm run consistency && npm run build   # lint가 생기면 npm run lint도
+npm run consistency -- --changed                        # 내 브랜치 변경만 + 파트 범위 (경고도 확인)
 VITE_API_MOCKING=true npm run dev                       # 가짜 응답으로 화면 확인
 ```
 - `docs/workflows/review.md` 체크리스트로 스스로 점검한다 (Claude Code는 `/review`).

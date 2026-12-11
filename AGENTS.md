@@ -37,7 +37,7 @@ Vue 3(`<script setup>`, Composition API, **JavaScript**. TypeScript는 쓰지 �
 ADR에 없는 라이브러리를 추가하지 않는다. 필요하면 ADR 항목을 먼저 추가하는 PR을 연다.
 
 ## 명령어
-> 지금 동작하는 명령은 `dev`, `build`, `test`, `design:*`다. `lint`는 공통 기반 작업(`docs/FOUNDATION.md` 2)에서 추가된다.
+> 지금 동작하는 명령은 `dev`, `build`, `test`, `design:*`, `consistency*`다. `lint`는 공통 기반 작업(`docs/FOUNDATION.md` 2)에서 추가된다.
 
 ```bash
 npm install            # 처음 한 번 (Node 26, .nvmrc)
@@ -49,8 +49,11 @@ npm run test           # Vitest (가짜 응답 MSW, 실제 백엔드 호출 없�
 npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
 npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
 npm run design:check   # tokens.css가 DESIGN.md와 같은지, 화면 코드에 임의값·색 값·style이 없는지 (CI)
+npm run consistency    # 파트끼리 화면·코드가 맞물리는지 (구조, 계약, CRITICAL, DESIGN.md 컴포넌트, 문구). 오류면 실패 (CI)
+npm run consistency -- --changed  # 내 브랜치에서 바뀐 파일만 + 파트 범위
+npm run consistency:context       # 팀 컨텍스트 지도: 지금 있는 공용 코드, 파트별 공개 API, 화면 기준
 ```
-작업을 끝내기 전에 `lint`, `test`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다).
+작업을 끝내기 전에 `lint`, `test`, `consistency`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다).
 
 ## 폴더 구조와 계약 (상세: `docs/ARCHITECTURE.md`)
 ```
@@ -83,7 +86,7 @@ src/
 - CRITICAL: 기능 작업에서 자기 파트 밖의 파일을 고치지 마라. 자기 파트는 그 기능 폴더 `AGENTS.md`의 "고칠 수 있는 파일"(기능 폴더, 그 파트의 페이지, `src/mocks/handlers/<파트>.js`, 라우트·핸들러 등록 한 줄)뿐이다. 이유: 팀원이 각자 다른 파트를 동시에 만든다. 남의 파트나 공용 파일을 같이 고치면 서로 충돌하고 PR이 섞인다.
 
 ## 작업 방식
-1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. 같은 일을 하는 코드가 이미 있으면 재사용한다.
+1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. `npm run consistency:context`로 이미 있는 공용 코드와 다른 파트의 공개 API·화면 모양을 보고, 같은 일을 하는 코드가 있으면 재사용한다.
 2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.js` 시그니처, MSW 핸들러)부터 만든다.
 3. 테스트 → 구현 → 검증(`lint`, `test`, `build`).
 4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 `docs/workflows/review.md`의 디자인 항목으로 스스로 점검한다.
