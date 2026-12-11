@@ -1,0 +1,104 @@
+// 팀 일관성 검사: 파트마다 따로 만든 화면과 코드가 같은 기준(AGENTS.md, docs/ARCHITECTURE.md, DESIGN.md)으로 맞물리는지 본다.
+// 어떤 AI 도구를 쓰든 같은 결과가 나오도록 저장소에 둔다. Claude Code는 .claude/hooks/consistency.mjs가 이것을 부른다.
+//
+//   npm run consistency                  src 전체. 오류가 있으면 실패한다 (CI)
+//   npm run consistency -- --changed     내 브랜치에서 바뀐 파일만 + 파트 범위(브랜치 feature-<파트>-*) 확인
+//   npm run consistency -- src/a.vue     지정한 파일만
+//   npm run consistency:context          팀 컨텍스트 지도 (지금 있는 공용 코드, 파트별 공개 API, 화면 기준)
+//   --json                               결과를 JSON으로
+//
+// 규칙 목록과 이유: scripts/consistency/rules.mjs, 사람용 설명: docs/HARNESS.md 6절.
+import { execFileSync } from 'node:child_process'
+import { relative, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { buildContext } from './consistency/context.mjs'
+import { loadProject } from './consistency/project.mjs'
+import { analyze, checkPartScope, partFromBranch, sortFindings } from './consistency/rules.mjs'
+
+export function git(root, args) {
+  try {
+    return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+
+const lines = (s) => s.split('\n').filter(Boolean)
+
+/** 커밋하지 않은 파일 (새 파일 포함). 지운 파일은 빼고 돌려준다. */
+export function uncommittedFiles(root, { includeDeleted = false } = {}) {
+  return lines(git(root, ['status', '--porcelain=v1', '-uall']))
+    .filter((l) => includeDeleted || !l.slice(0, 2).includes('D'))
+    .map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''))
+}
+
+/** develop에서 갈라진 뒤 이 브랜치에서 바뀐 파일 */
+export function branchFiles(root) {
+  const base = git(root, ['merge-base', 'HEAD', 'origin/develop']) || git(root, ['merge-base', 'HEAD', 'develop'])
+  return base ? lines(git(root, ['diff', '--name-only', '--diff-filter=d', `${base}...HEAD`])) : []
+}
+
+/** .gitignore 대상(개인 설정 등)을 뺀다 */
+export function withoutIgnored(root, files) {
+  if (!files.length) return files
+  const ignored = new Set(lines(git(root, ['check-ignore', '--', ...files])))
+  return files.filter((f) => !ignored.has(f))
+}
+
+export function run({ root, files = null, changed = false }) {
+  const project = loadProject(root)
+  const branch = git(root, ['rev-parse', '--abbrev-ref', 'HEAD'])
+  const part = partFromBranch(branch, project.features)
+  let scope = null
+  let partFindings = []
+  if (changed) {
+    const touched = withoutIgnored(root, [...new Set([...branchFiles(root), ...uncommittedFiles(root)])])
+    scope = new Set(touched)
+    partFindings = checkPartScope(part, touched, project)
+  } else if (files) {
+    scope = new Set(files)
+  }
+  const findings = sortFindings([...analyze(project, { scope }), ...partFindings])
+  return { project, branch, part, findings, scope }
+}
+
+export function formatFindings(findings, { limit = Infinity } = {}) {
+  const errors = findings.filter((f) => f.level === 'error')
+  const warns = findings.filter((f) => f.level === 'warn')
+  const row = (f) => `  ${f.file}:${f.line}  [${f.rule}] ${f.message}${f.fix ? ` → ${f.fix}` : ''}${f.ref ? ` (${f.ref})` : ''}`
+  const out = [`일관성 검사: 오류 ${errors.length}, 경고 ${warns.length}`]
+  let shown = 0
+  const section = (title, list) => {
+    if (!list.length || shown >= limit) return
+    out.push(title)
+    for (const f of list.slice(0, limit - shown)) out.push(row(f))
+    shown += Math.min(list.length, limit - shown)
+  }
+  section('오류: 고친 뒤 끝내요. CI에서도 실패해요.', errors)
+  section('경고: 다른 파트의 화면·코드와 어긋날 수 있어요. 고치거나, 일부러라면 이유를 PR에 적어요.', warns)
+  if (findings.length > shown) out.push(`  … 그 밖에 ${findings.length - shown}건 (npm run consistency)`)
+  return out.join('\n')
+}
+
+function main() {
+  const args = process.argv.slice(2)
+  const root = process.cwd()
+  if (args.includes('--context')) {
+    const { project, branch, part, findings } = run({ root })
+    console.log(buildContext(project, { findings, branch, part }))
+    return
+  }
+  const files = args.filter((a) => !a.startsWith('--')).map((f) => relative(root, resolve(root, f)).split('\\').join('/'))
+  const { findings, project, scope } = run({ root, changed: args.includes('--changed'), files: files.length ? files : null })
+  if (args.includes('--json')) {
+    console.log(JSON.stringify({ findings }, null, 2))
+  } else if (findings.length) {
+    console.log(formatFindings(findings))
+  } else {
+    const count = scope ? scope.size : [...project.files.keys()].filter((f) => /\.(vue|js)$/.test(f)).length
+    console.log(`일관성 검사: 문제 없어요 (파일 ${count}개).`)
+  }
+  if (findings.some((f) => f.level === 'error')) process.exitCode = 1
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main()
