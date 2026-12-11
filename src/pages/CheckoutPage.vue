@@ -1,7 +1,7 @@
 <script setup>
 // 주문창(체크아웃): 주문 내용, 남은 결제 시간, 결제하기. 조합: order, payment
 // 주소: /checkout/:orderNo?expiresAt=<결제 마감 epoch ms> (docs/ARCHITECTURE.md 7절)
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   CHECKOUT_PHASE,
@@ -28,9 +28,15 @@ const now = useServerNow()
 
 const prepared = usePreparedPaymentQuery(orderNo)
 const paymentWindow = usePaymentWindow()
+// 결제창이 성공을 돌려준 뒤 결과 화면으로 넘어가기 전까지 결제 버튼을 다시 누를 수 없게 한다.
+const leaving = ref(false)
 
 const phase = computed(() =>
-  getCheckoutPhase({ expiresAt: expiresAt.value, now: now.value, paying: paymentWindow.opening.value }),
+  getCheckoutPhase({
+    expiresAt: expiresAt.value,
+    now: now.value,
+    paying: paymentWindow.opening.value || leaving.value,
+  }),
 )
 const loadErrorMessage = computed(() =>
   prepared.error.value ? preparePaymentErrorMessage(prepared.error.value) : null,
@@ -47,7 +53,9 @@ async function pay() {
   const redirectUrl = new URL(router.resolve({ name: 'payment-result' }).href, window.location.origin).href
   const result = await paymentWindow.open(prepared.data.value, { redirectUrl })
   if (result?.ok) {
-    router.push({ name: 'payment-result', query: { paymentId: result.paymentId } })
+    // 결과는 서버 확인으로만 정한다 (결제 결과 페이지). 뒤로 가기로 결제한 체크아웃에 돌아오지 않게 replace.
+    leaving.value = true
+    router.replace({ name: 'payment-result', query: { paymentId: result.paymentId } })
   }
 }
 </script>
