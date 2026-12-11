@@ -16,6 +16,7 @@
 ## 자동 장치 (`.claude/settings.json`)
 - PreToolUse hook `.claude/hooks/block-dangerous.sh`: `rm -rf`, `git push --force`, `git reset --hard`, `git clean -f`를 차단한다. 차단되면 다른 방법을 찾고, 꼭 필요하면 사람에게 직접 실행을 요청한다.
 - Stop hook `.claude/hooks/verify.sh`: `src/`가 바뀐 채로 끝내려 하면 `lint`, `test` 중 `package.json`에 있는 것을 실행한다. 실패 내용이 돌아오면 고친 뒤 끝낸다.
+- SessionStart·PostToolUse(Edit|Write)·Stop hook `.claude/hooks/consistency.mjs`: 팀 일관성 검사(`scripts/check-consistency.mjs`, `docs/HARNESS.md` 8절)를 연결한다. 세션 시작 때 팀 컨텍스트 지도가 들어오니 거기 있는 공용 코드·공개 API·화면 모양을 먼저 쓴다. 파일을 고칠 때마다, 끝낼 때 다시 검사한다. 오류가 돌아오면 고치고, 경고(화면 간 차이, shared/ui 후보, 파트 범위 등)는 고치거나 고치지 않은 이유를 사람에게 알린다.
 
 ## 개인 설정
 응답 언어, 모델, 추가 권한 같은 개인 설정은 `.claude/settings.local.json`(커밋 안 됨)이나 `~/.claude/`에 둔다. 저장소의 `.claude/settings.json`은 팀 공용이다.

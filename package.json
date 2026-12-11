@@ -14,7 +14,9 @@
     "test:watch": "vitest",
     "design:lint": "design.md lint DESIGN.md",
     "design:tokens": "node scripts/gen-tokens.mjs",
-    "design:check": "node scripts/gen-tokens.mjs --check && node scripts/check-design-usage.mjs"
+    "design:check": "node scripts/gen-tokens.mjs --check && node scripts/check-design-usage.mjs",
+    "consistency": "node scripts/check-consistency.mjs",
+    "consistency:context": "node scripts/check-consistency.mjs --context"
   },
   "dependencies": {
     "@portone/browser-sdk": "^0.2.1",

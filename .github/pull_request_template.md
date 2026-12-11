@@ -13,7 +13,7 @@
 - [ ] API 변경: zod 스키마와 MSW 핸들러를 함께 고쳤다. `docs/API.md`와 달라졌다면 별도 공용 PR로 고쳤거나 사람에게 알렸다
 - [ ] 팀 컨텍스트: 기능 폴더 `AGENTS.md`(상태, 공개하는 것, 쓰는 API)를 고쳤다. 정한 것은 별도 PR로 `docs/ADR.md`에 적었거나 사람에게 알렸고, `docs/PRD.md` "미정"을 추측으로 채우지 않았다
 - [ ] 새 로직에 테스트를 추가했다
-- [ ] `npm run lint && npm run test && npm run design:check && npm run build` 통과 (`package.json`에 아직 없는 명령은 건너뛴다)
+- [ ] `npm run lint && npm run test && npm run design:check && npm run consistency && npm run build` 통과 (`package.json`에 아직 없는 명령은 건너뛴다)
 - [ ] 하네스 파일(`AGENTS.md`, `DESIGN.md`, `docs/`, `.claude/`)을 바꿨다면 어떤 실수를 막으려는 변경인지 적었다
 
 ## 스크린샷 (UI 변경 시)

@@ -1,0 +1,135 @@
+// 검사에 필요한 저장소 정보를 모은다: 화면 코드, 디자인 토큰, DESIGN.md 컴포넌트 정의, 파트 안내, 라우트.
+// createProject는 파일 내용만 받는 순수 함수라서 테스트에서 가짜 저장소로 쓸 수 있다.
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
+
+const toPosix = (p) => p.split(sep).join('/')
+
+function* walk(dir) {
+  if (!existsSync(dir)) return
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) yield* walk(path)
+    else yield path
+  }
+}
+
+/** 디스크에서 읽어 createProject에 넘긴다. */
+export function loadProject(root) {
+  const read = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : '')
+  const files = new Map()
+  for (const abs of walk(join(root, 'src'))) {
+    const rel = toPosix(relative(root, abs))
+    if (/\.(vue|js|md)$/.test(rel)) files.set(rel, readFileSync(abs, 'utf8'))
+  }
+  return createProject({
+    files,
+    tokensCss: read('src/styles/tokens.css'),
+    mainCss: read('src/styles/main.css'),
+    designMd: read('DESIGN.md'),
+  })
+}
+
+export function createProject({ files, tokensCss = '', mainCss = '', designMd = '' }) {
+  const tokens = readTokens(tokensCss, mainCss)
+  const features = [...new Set([...files.keys()].map((p) => /^src\/features\/([^/]+)\//.exec(p)?.[1]).filter(Boolean))].sort()
+  const featureDocs = new Map(features.map((f) => [f, readFeatureDoc(files.get(`src/features/${f}/AGENTS.md`) ?? '')]))
+  const sharedUi = new Set(
+    [...files.keys()].map((p) => /^src\/shared\/ui\/([A-Z]\w*)\.vue$/.exec(p)?.[1]).filter(Boolean),
+  )
+  return {
+    files,
+    tokens,
+    designComponents: readDesignComponents(designMd, tokens),
+    features,
+    featureDocs,
+    sharedUi,
+    routes: readRoutes(files),
+  }
+}
+
+function readTokens(tokensCss, mainCss) {
+  const names = (css, prefix) =>
+    [...css.matchAll(new RegExp(`^\\s*--${prefix}-([\\w-]+?):`, 'gm'))].map((m) => m[1]).filter((n) => !n.includes('--') && n !== '*')
+  const spacing = new Map()
+  for (const m of tokensCss.matchAll(/^\s*--spacing-([\w-]+):\s*([\d.]+)rem;/gm)) spacing.set(m[1], Number(m[2]) * 16)
+  const radius = new Set(names(tokensCss, 'radius'))
+  if (/^\s*--radius:/m.test(tokensCss)) radius.add('DEFAULT')
+  return {
+    colors: new Set(names(tokensCss, 'color')),
+    typography: new Set(names(tokensCss, 'font')),
+    spacing,
+    radius,
+    shadows: new Set(names(mainCss, 'shadow')),
+    containers: new Set(names(mainCss, 'container')),
+  }
+}
+
+/**
+ * DESIGN.md front matter의 components를 화면 코드 클래스로 바꾼다.
+ * 예: button-primary → { bg: 'bg-primary-container', font: 'label-numeric', rounded: 'rounded-md', height: 'h-14' }
+ */
+export function readDesignComponents(designMd, tokens) {
+  const front = /^---\n([\s\S]*?)\n---/.exec(designMd)?.[1] ?? ''
+  const lines = front.split('\n')
+  const start = lines.findIndex((l) => /^components:\s*$/.test(l))
+  const components = new Map()
+  if (start === -1) return components
+  let current = null
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break
+    const name = /^ {2}([\w-]+):\s*$/.exec(line)
+    if (name) {
+      current = { name: name[1], raw: {} }
+      components.set(current.name, current)
+      continue
+    }
+    const kv = /^ {4}(\w+):\s*['"]?(.*?)['"]?\s*$/.exec(line)
+    if (kv && current) current.raw[kv[1]] = kv[2]
+  }
+  const ref = (v, group) => new RegExp(`^\\{${group}\\.([\\w-]+)\\}$`).exec(v ?? '')?.[1] ?? null
+  for (const c of components.values()) {
+    const bg = ref(c.raw.backgroundColor, 'colors')
+    const text = ref(c.raw.textColor, 'colors')
+    const rounded = ref(c.raw.rounded, 'rounded')
+    const px = (v) => (/^(\d+)px$/.exec(v ?? '') ? Number(/^(\d+)px$/.exec(v)[1]) : null)
+    const height = px(c.raw.height)
+    const padding = px(c.raw.padding)
+    const spacingName = padding == null ? null : [...tokens.spacing].find(([, v]) => v === padding)?.[0]
+    c.classes = {
+      bg: bg && `bg-${bg}`,
+      text: text && `text-${text}`,
+      font: ref(c.raw.typography, 'typography'),
+      rounded: rounded && (rounded === 'DEFAULT' ? 'rounded' : `rounded-${rounded}`),
+      height: height && height % 4 === 0 ? `h-${height / 4}` : null,
+      padding: spacingName ? `p-${spacingName}` : null,
+    }
+  }
+  return components
+}
+
+/** 파트 안내(AGENTS.md)의 표에서 담당자, 상태, 고칠 수 있는 파일을 읽는다. */
+function readFeatureDoc(text) {
+  const row = (label) => new RegExp(`^\\|\\s*${label}\\s*\\|(.*)\\|\\s*$`, 'm').exec(text)?.[1].trim() ?? ''
+  const editable = row('고칠 수 있는 파일')
+  return {
+    text,
+    owner: row('담당자'),
+    status: row('상태'),
+    pages: [...editable.matchAll(/`(src\/pages\/[\w-]+\.vue)`/g)].map((m) => m[1]),
+  }
+}
+
+function readRoutes(files) {
+  const routes = []
+  for (const [file, dev] of [
+    ['src/app/router/routes.js', false],
+    ['src/app/router/dev-routes.js', true],
+  ]) {
+    const text = files.get(file) ?? ''
+    for (const m of text.matchAll(/path:\s*'([^']+)'\s*,\s*name:\s*'([^']+)'[\s\S]*?@\/pages\/([\w-]+)\.vue/g)) {
+      routes.push({ path: m[1], name: m[2], page: m[3], dev })
+    }
+  }
+  return routes
+}

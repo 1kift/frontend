@@ -14,7 +14,7 @@
 | 기능 안내 | `src/features/<feature>/AGENTS.md` (+ Claude Code용 `CLAUDE.md`: `@AGENTS.md` 한 줄) | 그 폴더에서 일하는 AI 도구, 사람 | O |
 | 견본 코드 | 지금은 `features/payment`·`features/order`, 나중에 `features/auth` (auth 담당자의 첫 작업) | AI가 따라 할 실제 예시 | O |
 | Claude Code 어댑터 | `CLAUDE.md`, `.claude/settings.json`, `.claude/hooks/`, `.claude/skills/` | Claude Code | O |
-| 강제 장치 | `.github/workflows/`, (공통 기반 작업 이후) ESLint, lefthook | 도구와 무관 | O |
+| 강제 장치 | `.github/workflows/`, `scripts/check-consistency.mjs`(일관성 검사, 8절), (공통 기반 작업 이후) ESLint, lefthook | 도구와 무관 | O |
 | 개인 설정 | `.claude/settings.local.json`, `~/.claude/`, `~/.codex/` 등 | 본인만 | X |
 
 원칙:
@@ -108,6 +108,7 @@
 | `.claude/settings.json` `permissions` | 자주 쓰는 안전한 명령(`npm run`, `git status` 등)은 묻지 않고, 위험한 명령(`rm -rf`, `git push --force`, `git reset --hard`, `git clean -f`)은 거부 |
 | `.claude/hooks/block-dangerous.sh` (PreToolUse) | Bash 명령에 위험 패턴이 있으면 exit 2로 차단. `bash -c "..."`처럼 권한 규칙을 우회하는 형태도 잡는다 |
 | `.claude/hooks/verify.sh` (Stop) | `src/`가 바뀐 상태로 작업을 끝내려 하면 `lint`, `test` 중 `package.json`에 있는 것을 돌리고, 실패하면 Claude에게 고치라고 한 번 돌려보낸다 (무한 반복 방지로 두 번째에는 통과). `package.json`이나 `node_modules`가 없으면 건너뛴다 |
+| `.claude/hooks/consistency.mjs` (SessionStart, PostToolUse, Stop) | 일관성 검사(8절)를 Claude가 일하는 자리에 연결한다. 세션 시작 때 팀 컨텍스트 지도를 넣는다. Edit·Write 뒤에 그 파일을 검사해 오류면 고치라고 돌려보내고, 경고는 참고로 붙인다. 지금 브랜치의 파트 밖 파일이면 세션마다 파일당 한 번 알린다. 끝낼 때 커밋 안 한 `src/` 변경을 다른 화면과 비교해, 오류면 한 번 돌려보내고 경고는 사람에게 보여 준다. 검사 장치가 없는 브랜치에서는 건너뛴다 |
 | `.claude/skills/review` | `/review`: 리뷰 체크리스트 (`docs/workflows/review.md`) |
 | `.claude/skills/new-feature`, `sync-api`, `design-sync` | `/new-feature`, `/sync-api`, `/design-sync`: `docs/workflows/`의 같은 이름 문서를 따르게 하는 얇은 연결. 절차는 문서에만 쓴다 |
 
@@ -119,3 +120,24 @@
 - 백엔드 PR이 머지되면 `docs/workflows/sync-api.md`로 문서를 맞춘다 (Claude Code는 `/sync-api`). 새 기능을 시작하기 전에도 한 번 맞춘다.
 - 백엔드에 없거나 다른 API는 `docs/API.md`의 "백엔드 협의 필요" 표에 추가하고 백엔드 팀에 공유한다. 추측해서 프론트 코드에 박지 않는다.
 - 백엔드 저장소에도 같은 하네스 패턴(AGENTS.md 단일 원본)을 적용하는 것은 후속 과제다.
+
+## 8. 일관성 검사 (파트끼리 맞물리는지)
+
+각자 다른 파트를 만들어도 한 서비스처럼 보이고 서로 맞물려야 한다. `scripts/check-consistency.mjs`가 그것을 코드에서 확인한다. 어떤 도구를 쓰든 `npm run consistency`로 돌릴 수 있고, CI가 오류를 막는다. Claude Code에서는 hook(6절)이 일하는 그 자리에서 알려 준다.
+
+| 묶음 | 보는 것 | 수준 |
+|---|---|---|
+| 구조 | feature 템플릿의 위치·이름, 페이지 이름, 의존 방향, 다른 feature는 `index.js`로만, 표시 컴포넌트에서 query·pinia·api 금지, SDK 위치 | 오류 |
+| 계약 | props 객체 문법(type + required/default), 쓴 emit은 모두 선언, `index.js`에서 `*.api.js` 공개 금지 | 오류 |
+| 계약 | 공통 이름(`isLoading` → `loading`, `on-submit` → `submit` 등), 쿼리 키 첫 칸 = 파트 이름, 공개한 이름이 파트 `AGENTS.md`에 있는지 | 경고 |
+| CRITICAL | `Date.now()`·`new Date()`, `fetch`, `import.meta.env`, `v-html`의 위치 | 오류 |
+| 디자인 토큰 | 숫자 간격(`p-4`), Tailwind 기본 색·글자 크기·모서리(꺼져 있어서 만들어지지 않는 클래스), 없는 토큰 이름, `font-`·`text-` 글자 토큰 짝 | 오류 |
+| 디자인 토큰 | 굵기·줄 간격·기본 그림자로 글자 토큰이나 DESIGN.md를 덮어쓰기 | 경고 |
+| 화면 사이 | DESIGN.md `components`(버튼, 카드, 오류 안내, 배지)와 다른 글자·모서리·높이, 같은 컴포넌트를 화면마다 다른 모양으로 그리기, shared/ui 후보(여러 파일에서 같은 모양), 페이지 틀(`<main>` 폭·여백, h1 하나), 화면마다 주 버튼 하나 | 경고 |
+| 문구 | 합쇼체(~니다), `₩`·쉼표 없는 금액·`EA`·영어 대문자 라벨, 금액을 글자로 박기 | 경고 |
+| 파트 범위 | 브랜치 `feature-<파트>-*`에서 파트 밖 파일, `feature-shared-*`에서 기능 코드 (Claude hook과 `--changed`에서만) | 경고 |
+
+- 오류는 문서에 정해진 규칙을 확실히 어긴 것이라 CI가 실패한다. 경고는 화면끼리 어긋날 가능성이 큰 것이라 CI는 통과한다. 고치거나, 일부러라면 PR에 이유를 적는다.
+- 화면 기준은 DESIGN.md front matter의 `components`에서 읽는다. DESIGN.md가 바뀌면(`docs/workflows/design-sync.md`) 검사 기준도 함께 바뀐다.
+- 팀 컨텍스트 지도(`npm run consistency:context`): 지금 있는 공용 코드, 파트별 공개 API와 컴포넌트 props·emits, 페이지와 조합한 파트, 화면 기준, 여러 곳에서 따로 그리는 같은 모양을 코드에서 뽑아 보여 준다. 다른 파트가 이미 만든 것을 알고 시작하게 하려는 것이다. Claude Code는 세션 시작 때 자동으로 받고, Codex·Cursor에서는 작업 전에 이 명령을 실행하게 한다.
+- 규칙을 바꾸려면 `scripts/consistency/rules.mjs`와 옆의 테스트(`rules.test.js`)를 함께 고치는 `feature-shared-*` PR을 연다. 경고가 반복해서 무시되면 오류로 올리고(3절), 같은 규칙을 ESLint가 맡게 되면(`docs/FOUNDATION.md` 2) 여기서 지운다.
