@@ -39,7 +39,7 @@ app → pages → features → shared
 - 지금은 일관성 검사(`npm run consistency`, `docs/HARNESS.md` 8절)가 CI에서 막는다. 공통 기반 작업에서 ESLint가 맡게 되면 옮긴다 (`docs/FOUNDATION.md` 2). 문서와 검사가 다르면 검사를 문서에 맞게 고친다.
 
 ## 2. feature 파일 템플릿 (모든 feature가 같은 모양)
-새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에는 `features/payment`(api·composable·컴포넌트·MSW·테스트)와 `features/order`(model·컴포넌트)를 본보기로 따른다. 견본이 나오면 모양을 맞춘다. 시작 순서는 new-feature 스킬(`.agents/skills/new-feature/SKILL.md`).
+새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에는 `features/payment`(api·composable·컴포넌트·MSW·테스트)와 `features/order`(model·컴포넌트)를 본보기로 따른다. 견본이 나오면 모양을 맞춘다. 본보기 feature는 이 문장에만 적고 다른 문서는 여기를 가리킨다. 시작 순서는 new-feature 스킬(`.agents/skills/new-feature/SKILL.md`).
 
 ```
 features/<feature>/
@@ -54,12 +54,16 @@ features/<feature>/
 ├── components/
 │   └── <Feature><Name>.vue     # 표시 컴포넌트. feature 이름을 접두사로 (EventCard, EventCountdown)
 ├── index.js                    # 공개 API. 바깥은 이것만 쓴다
-├── AGENTS.md                   # 이 기능의 사정: 담당, 상태, 공개하는 것, 쓰는 API, 주의할 점 (필수)
+├── AGENTS.md                   # 이 기능의 사정: 고칠 수 있는 파일, 상태, 공개하는 것, 쓰는 API, 주의할 점 (필수)
 └── CLAUDE.md                   # `@AGENTS.md` 한 줄. Claude Code가 기능 안내를 불러오게 한다 (필수)
 ```
 - 테스트: 대상 파일 옆 `<파일명>.test.js`.
 - MSW 핸들러: `src/mocks/handlers/<feature>.js`.
 - 파일 이름: `.vue`는 PascalCase, `.js`는 위 규칙(`<feature>.<역할>.js`, `use<Name>.js`).
+- 기능 폴더 `AGENTS.md`: 맨 위 표에 `고칠 수 있는 파일`, `상태`, `쓰는 곳`, `쓰는 백엔드 API`, `가짜 응답`을 두고, 그 아래 `## 공개하는 것`(공개 API가 있으면), `## 주의할 점`을 둔다.
+  - "고칠 수 있는 파일"에는 이 파트의 페이지와 예외만 적는다. 기능 폴더, `src/mocks/handlers/<feature>.js`, 등록 줄은 모든 파트가 같아서 루트 `AGENTS.md` "작업 분담"에만 있다. 훅과 일관성 검사가 이 항목에서 페이지를 읽는다.
+  - 담당자는 적지 않는다. `docs/HARNESS.md` 5절 분담 표가 원본이다.
+  - "공개하는 것" 표에는 `index.js` export를 하나씩 적는다. 일관성 검사가 양쪽이 맞는지 본다.
 
 ### 레이어별 역할
 | 위치 | 하는 일 | 하지 않는 일 |

@@ -33,7 +33,7 @@
 **트레이드오프**: 라이브러리가 하나 늘고, 팀원이 두 도구의 경계를 알아야 한다.
 
 ### ADR-005: 스타일은 Tailwind CSS v4, 토큰은 DESIGN.md에서 생성한다
-**상태**: 확정
+**상태**: 확정 (디자인 원본을 Stitch로 둔 부분은 ADR-016이 대체)
 **결정**: 디자인 원본은 Google Stitch 프로젝트이고, 저장소의 기준은 Stitch 형식의 `DESIGN.md`(`@google/design.md` 스펙)다. `npx @google/design.md export --format css-tailwind DESIGN.md`로 `src/styles/tokens.css`를 생성해 Tailwind v4 `@theme`로 쓴다. CI에서 재생성 결과가 커밋본과 같은지 검사한다.
 **이유**: 사람, 디자인 도구, AI가 같은 파일 하나를 본다. 색과 간격 값을 코드에 직접 쓰지 않게 막을 수 있다.
 **트레이드오프**: DESIGN.md 스펙이 alpha라 형식이 바뀔 수 있다. CLI 버전을 고정해서 쓴다.
@@ -69,7 +69,7 @@
 **트레이드오프**: Conventional Commits 기반 도구(자동 changelog 등)를 그대로 쓸 수 없다. 공통 기반 작업(`docs/FOUNDATION.md`)에서 commit-msg 훅으로 형식만 검사한다.
 
 ### ADR-011: Stitch에서는 시각 디자인만 가져온다
-**상태**: 확정
+**상태**: 확정 (반영 절차와 트레이드오프는 ADR-016이 대체)
 **결정**: Stitch 프로젝트에서는 색, 글꼴, 글자 크기, 모서리, 간격, 그림자 같은 시각 요소만 `DESIGN.md`로 가져온다. 상품 컨셉(럭키박스 등), 화면 구성, 영어 문구는 가져오지 않는다. Stitch의 설명 글과 Stitch 화면 코드가 다르면 화면 코드(실제로 그려진 값)를 따른다. 글자 대비, 버튼 상태, 모서리를 어디에 쓰는지 같은 세부는 `DESIGN.md`의 Kift 절에서 정한다. 반영 절차는 design-sync 스킬(`.agents/skills/design-sync/SKILL.md`).
 **이유**: Stitch 화면은 랜덤 상품(럭키박스) 컨셉이라 `docs/PRD.md`의 정해진 기프티콘 판매와 다르다. 설명 글은 화면을 요약한 글이라 실제 값과 어긋날 수 있다.
 **트레이드오프**: Stitch에서 바꾼 것이 저장소에 자동으로 들어오지 않는다. 사람이 절차대로 옮겨야 한다.
@@ -97,3 +97,9 @@
 **결정**: 개발 모드(`import.meta.env.DEV`)이고 가짜 응답이 꺼져 있을 때만, `src/app/main.js`가 `sessionStorage`의 `kift.dev.accessToken`을 요청에 싣는다. 토큰은 사람이 curl로 로그인해서 받아 브라우저 콘솔에 넣는다 (README "실제 백엔드로 확인하기"). 개발 모드에서만 쓰는 화면은 `src/app/router/dev-routes.js`에 등록하고, `main.js`가 개발 모드에서만 불러온다. 둘 다 `import.meta.env.DEV` 조건이라 배포 빌드에 들어가지 않는다.
 **이유**: auth 파트(로그인 화면, 토큰 보관)가 아직 없어서, 로그인이 필요한 주문·결제 API를 실제 백엔드로 확인할 수 없다. 이벤트 상세(event 파트)가 없어도 구매 버튼을 눌러 볼 곳이 필요하다.
 **트레이드오프**: `setAuthTokenProvider`에는 하나만 등록되므로 auth가 머지되면 이 코드를 반드시 지운다 (`docs/FOUNDATION.md` 8). 토큰은 10분이면 만료되어 다시 넣어야 한다. 토큰을 `VITE_` 변수나 파일에 두지 않는다.
+
+### ADR-016: Stitch에서 더 가져오지 않는다. 디자인 원본은 저장소의 DESIGN.md 하나다
+**상태**: 제안
+**결정**: 2026-12-04에 Stitch에서 한 번 가져온 뒤로 Stitch에서 다시 가져오지 않는다. 디자인을 바꿀 때는 저장소의 `DESIGN.md`를 PR로 직접 고친다. 그래서 design-sync 스킬을 지운다. ADR-005의 "디자인 원본은 Google Stitch 프로젝트" 부분과 ADR-011의 반영 절차·트레이드오프를 대체한다. `DESIGN.md`에 남은 Stitch 원문(영어 설명, 럭키박스 컨셉)은 계속 참고용이고 그대로 만들지 않는다 (ADR-011의 나머지는 유지).
+**이유**: 가져온 뒤 `DESIGN.md`는 저장소에서만 바뀌었고(`max-w-page`, Tailwind 연결), Stitch를 고치는 사람이 없다. 쓰지 않는 절차를 남겨 두면 AI가 Stitch 파일로 `DESIGN.md`를 덮어써 Kift가 추가한 `components`와 절을 지울 수 있다.
+**트레이드오프**: Stitch에서 새로 디자인하더라도 저장소에 옮기는 절차가 없다. 다시 필요해지면 이 ADR을 대체하는 ADR을 먼저 연다.

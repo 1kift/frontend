@@ -67,4 +67,4 @@
 
 ## 끝난 뒤
 - `AGENTS.md` "명령어"의 "`lint`는 공통 기반 작업에서 추가된다" 안내를 지운다.
-- 이 파일을 지우고, `docs/HARNESS.md` 1절과 `AGENTS.md` 문서 지도에서 뺀다. `harness.yml`의 필수 파일 목록에서도 뺀다.
+- 이 파일을 지우고, `docs/HARNESS.md` 1절과 `AGENTS.md` 문서 지도에서 뺀다. `scripts/consistency/docs.mjs`의 필수 문서 목록(`REQUIRED_FILES`)에서도 뺀다.

@@ -108,13 +108,12 @@ export function readDesignComponents(designMd, tokens) {
   return components
 }
 
-/** 파트 안내(AGENTS.md)의 표에서 담당자, 상태, 고칠 수 있는 파일을 읽는다. */
+/** 파트 안내(AGENTS.md)의 표에서 상태와 고칠 수 있는 파일(페이지)을 읽는다. 담당자는 docs/HARNESS.md 5절 분담 표가 원본이다. */
 function readFeatureDoc(text) {
   const row = (label) => new RegExp(`^\\|\\s*${label}\\s*\\|(.*)\\|\\s*$`, 'm').exec(text)?.[1].trim() ?? ''
   const editable = row('고칠 수 있는 파일')
   return {
     text,
-    owner: row('담당자'),
     status: row('상태'),
     pages: [...editable.matchAll(/`(src\/pages\/[\w-]+\.vue)`/g)].map((m) => m[1]),
   }

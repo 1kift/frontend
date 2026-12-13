@@ -39,7 +39,7 @@ const REF = {
   part: 'AGENTS.md CRITICAL, docs/HARNESS.md 5절',
 }
 
-const REGISTRATION_FILES = new Set(['src/app/router/routes.js', 'src/app/router/dev-routes.js', 'src/mocks/handlers/index.js'])
+export const REGISTRATION_FILES = new Set(['src/app/router/routes.js', 'src/app/router/dev-routes.js', 'src/mocks/handlers/index.js'])
 const BUTTON_TAGS = new Set(['button', 'a', 'RouterLink', 'router-link'])
 const PAGE_CONTAINER = ['mx-auto', 'max-w-page', 'px-margin', 'md:px-margin-desktop']
 const SHARED_UI_OF = (component) =>
@@ -607,7 +607,7 @@ function checkPages(infos, project, instances, inScope, add) {
         if (missing.length) pageAdd(root.index, 'warn', '페이지 틀', `다른 화면과 폭·여백이 달라요. 빠진 클래스: ${missing.join(' ')}`, PAGE_CONTAINER.join(' '), REF.layout)
       }
       const h1 = info.elements.filter((e) => e.tag === 'h1')
-      if (h1.length !== 1) pageAdd(h1[1]?.index ?? root.index, 'warn', '페이지 틀', `h1이 ${h1.length}개예요. 화면마다 하나 (보이지 않게 하려면 sr-only).`, null, '.agents/skills/review 6')
+      if (h1.length !== 1) pageAdd(h1[1]?.index ?? root.index, 'warn', '페이지 틀', `h1이 ${h1.length}개예요. 화면마다 하나 (보이지 않게 하려면 sr-only).`, null, '.agents/skills/kift-review 6')
     }
     let count = 0
     let conditional = false
@@ -658,7 +658,27 @@ function checkFeatureDocs(infos, project, inScope, add) {
         add(index.file, e.index, 'warn', '기능 안내 동기화', `${e.name}를 공개했는데 ${docFile} "공개하는 것"에 없어요.`, '같은 PR에서 AGENTS.md 표에 한 줄 추가', REF.featureDoc, index)
       }
     }
+    // 반대로, 문서에만 남은 이름: 지우거나 바꾼 공개 API를 다른 파트의 AI가 계속 쓰게 된다.
+    const exported = new Set(index.exports.map((e) => e.name))
+    for (const { name, line } of documentedExports(doc)) {
+      if (!exported.has(name)) {
+        add(docFile, line, 'warn', '기능 안내 동기화', `${name}는 "공개하는 것"에 있는데 index.js가 내보내지 않아요.`, '같은 PR에서 AGENTS.md 표에서 빼거나 이름을 고쳐요', REF.featureDoc)
+      }
+    }
   }
+}
+
+/** 파트 안내 "## 공개하는 것" 표 첫 칸의 이름들 (`useOrder()`, `ORDER_PHASE` → useOrder, ORDER_PHASE) */
+function documentedExports(doc) {
+  const out = []
+  let inSection = false
+  doc.split(/\r?\n/).forEach((text, i) => {
+    if (/^##\s/.test(text)) inSection = /^##\s+공개하는 것/.test(text)
+    const cell = inSection ? /^\|([^|]*)\|/.exec(text)?.[1] : null
+    if (!cell) return
+    for (const m of cell.matchAll(/`([A-Za-z_$][\w$]*)/g)) out.push({ name: m[1], line: i + 1 })
+  })
+  return out
 }
 
 // ── 파트 범위: 브랜치 이름(feature-<파트>-*)으로 파트를 알고, 그 밖의 파일을 고치면 알린다

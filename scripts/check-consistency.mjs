@@ -5,13 +5,15 @@
 //   npm run consistency -- --changed     내 브랜치에서 바뀐 파일만 + 파트 범위(브랜치 feature-<파트>-*) 확인
 //   npm run consistency -- src/a.vue     지정한 파일만
 //   npm run consistency:context          팀 컨텍스트 지도 (지금 있는 공용 코드, 파트별 공개 API, 화면 기준)
+//   npm run consistency -- --docs        하네스 문서 검사 (문서 속 경로, 스킬 이름, 절·ADR·협의 번호, npm 명령)
 //   --json                               결과를 JSON으로
 //
-// 규칙 목록과 이유: scripts/consistency/rules.mjs, 사람용 설명: docs/HARNESS.md 8절.
+// 규칙 목록과 이유: scripts/consistency/rules.mjs, docs.mjs. 사람용 설명: docs/HARNESS.md 8절.
 import { execFileSync } from 'node:child_process'
 import { relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { buildContext } from './consistency/context.mjs'
+import { checkDocs, loadDocs } from './consistency/docs.mjs'
 import { loadProject } from './consistency/project.mjs'
 import { analyze, checkPartScope, partFromBranch, sortFindings } from './consistency/rules.mjs'
 
@@ -64,11 +66,13 @@ export function run({ root, files = null, changed = false }) {
   return { project, branch, part, findings, scope }
 }
 
-export function formatFindings(findings, { limit = Infinity } = {}) {
+const WARN_NOTE = '경고: 다른 파트의 화면·코드와 어긋날 수 있어요. 고치거나, 일부러라면 이유를 PR에 적어요.'
+
+export function formatFindings(findings, { limit = Infinity, title = '일관성 검사', command = 'npm run consistency', warnNote = WARN_NOTE } = {}) {
   const errors = findings.filter((f) => f.level === 'error')
   const warns = findings.filter((f) => f.level === 'warn')
   const row = (f) => `  ${f.file}:${f.line}  [${f.rule}] ${f.message}${f.fix ? ` → ${f.fix}` : ''}${f.ref ? ` (${f.ref})` : ''}`
-  const out = [`일관성 검사: 오류 ${errors.length}, 경고 ${warns.length}`]
+  const out = [`${title}: 오류 ${errors.length}, 경고 ${warns.length}`]
   let shown = 0
   const section = (title, list) => {
     if (!list.length || shown >= limit) return
@@ -77,14 +81,28 @@ export function formatFindings(findings, { limit = Infinity } = {}) {
     shown += Math.min(list.length, limit - shown)
   }
   section('오류: 고친 뒤 끝내요. CI에서도 실패해요.', errors)
-  section('경고: 다른 파트의 화면·코드와 어긋날 수 있어요. 고치거나, 일부러라면 이유를 PR에 적어요.', warns)
-  if (findings.length > shown) out.push(`  … 그 밖에 ${findings.length - shown}건 (npm run consistency)`)
+  section(warnNote, warns)
+  if (findings.length > shown) out.push(`  … 그 밖에 ${findings.length - shown}건 (${command})`)
   return out.join('\n')
 }
 
 function main() {
   const args = process.argv.slice(2)
   const root = process.cwd()
+  if (args.includes('--docs')) {
+    const input = loadDocs(root)
+    const findings = checkDocs(input)
+    if (args.includes('--json')) console.log(JSON.stringify({ findings }, null, 2))
+    else if (findings.length) {
+      console.log(formatFindings(findings, {
+        title: '문서 검사',
+        command: 'npm run consistency -- --docs',
+        warnNote: '경고: 기능 폴더 안내나 src 아래 경로예요. 하네스 CI는 막지 않아요. 파트 담당자에게 알리거나 고쳐요.',
+      }))
+    } else console.log(`문서 검사: 문제 없어요 (문서 ${input.docs.size}개).`)
+    if (findings.some((f) => f.level === 'error')) process.exitCode = 1
+    return
+  }
   if (args.includes('--context')) {
     const { project, branch, part, findings } = run({ root })
     console.log(buildContext(project, { findings, branch, part }))

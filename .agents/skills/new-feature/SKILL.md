@@ -5,36 +5,35 @@ description: 새 feature(event, order, payment, product, auth, chat 등)를 시�
 
 # 새 기능(feature) 만들기
 
-대상 feature는 요청에 적힌 이름이다. 없으면 어느 파트인지 사람에게 묻는다 (`AGENTS.md` "시작할 때").
 순서를 건너뛰지 않는다. 특히 계약(2단계) 없이 화면부터 만들지 않는다.
 
 ## 0. 시작 전 확인
-- `docs/HARNESS.md` 5절 분담 표에서 이 feature의 담당이 나인지 본다. 남의 feature면 멈추고 사람에게 묻는다.
-- 브랜치: `develop`에서 `feature-<feature>-<작업>` (예: `feature-event-countdown`).
+- `AGENTS.md` "시작할 때"로 확인한 담당 파트가 이 feature인가? 아니면 편집하지 않고 `docs/HARNESS.md` 5절 분담 표의 담당자를 안내한다. 맡은 파트가 여럿이고 대상이 불분명하면 묻는다.
+- 브랜치: `develop`에서 `feature-<feature>-<작업>` (예: `feature-event-countdown`). 이름 규칙은 `AGENTS.md` "git 규칙".
 
 ## 1. 읽기
-- `src/features/<feature>/AGENTS.md`: 담당, 상태, 쓰는 API, 주의할 점
+- `src/features/<feature>/AGENTS.md`: 고칠 수 있는 파일, 상태, 쓰는 API, 주의할 점
 - `docs/PRD.md`: 이 기능이 들어가는 사용자 흐름과 "미정"
 - `docs/API.md`: 쓸 API의 요청·응답. 없거나 다르면 추측해서 만들지 말고 사람에게 알린다. "백엔드 협의 필요"에 적는 일은 공용 영역이라 별도 `feature-shared-*` PR로 한다.
 - `docs/ARCHITECTURE.md` 2~3절: 파일 위치와 이름, 주고받는 값의 모양
-- 본보기 코드: `features/payment`(api, schema, queries, composable, 컴포넌트, MSW 핸들러, 테스트가 다 있다)와 `features/order`(model, 컴포넌트). 견본 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작한다.
+- 본보기 코드: `docs/ARCHITECTURE.md` 2절에 적힌 feature. 만들 파일과 같은 역할의 파일을 열어 모양을 따른다.
 - `npm run consistency:context`: 지금 있는 공용 코드, 다른 파트의 공개 API와 컴포넌트, 화면 기준과 여러 곳에서 쓰는 모양. 새 화면은 이것과 맞춘다.
 - 화면을 만들면 `DESIGN.md`. 필요한 공용 코드(`shared/api`, `shared/lib`, `shared/ui`)가 없으면 feature 안에 만들지 말고 `docs/FOUNDATION.md`를 본다.
 - "미정"에 걸리는 것이 있으면 여기서 멈추고 사람에게 묻는다.
 
 ## 2. 계약 먼저 (첫 PR)
 다른 담당자가 이것만 보고 이어서 만들 수 있어야 한다.
-1. `api/<feature>.schema.js`: 백엔드 응답 zod 스키마와 도메인 타입 변환 (금액 원 단위 숫자, 시각 epoch ms, ID 문자열). 변환 테스트 `<feature>.schema.test.js`를 먼저 쓴다.
+1. `api/<feature>.schema.js`: 백엔드 응답 zod 스키마와 도메인 타입 변환 (`docs/ARCHITECTURE.md` 3-1). 변환 테스트 `<feature>.schema.test.js`를 먼저 쓴다.
 2. `index.js`: 바깥에 공개할 이름과 인자. 아직 구현이 없으면 주석으로 시그니처를 적는다.
 3. `src/mocks/handlers/<feature>.js`: `docs/API.md`와 같은 모양의 가짜 응답. 실패 경우(404, 409 등)도 하나 이상. `src/mocks/handlers/index.js`에 등록한다.
-4. `src/features/<feature>/AGENTS.md`: 상태, 공개하는 것, 쓰는 API를 고친다.
+4. `src/features/<feature>/AGENTS.md`: 상태, 공개하는 것, 쓰는 API를 고친다. 항목은 `docs/ARCHITECTURE.md` 2절.
 5. PR을 올리고, 이 feature를 쓰는 담당자에게 리뷰를 받는다.
 
 ## 3. 구현 (테스트 → 구현)
 1. `model/<feature>.model.js`: 순수 함수. 시각은 `now` 인자로 받는다. 테스트를 먼저 쓴다.
 2. `api/<feature>.api.js`, `api/<feature>.queries.js`: `shared/api/http.js`의 `request`만 쓴다. 자동 재시도는 GET에만.
 3. `composables/use<Name>.js`: 화면 로직. 테스트를 먼저 쓴다.
-4. `components/<Feature><Name>.vue`: props로 받고 emits로 알린다 (공통 이름 `loading`, `disabled`, `errorMessage`, `now`, `submit`, `select`, `retry`, `close`). `shared/ui`가 있으면 그것을 쓴다.
+4. `components/<Feature><Name>.vue`: props로 받고 emits로 알린다. 이름은 `docs/ARCHITECTURE.md` 3-3의 공통 이름을 쓴다. `shared/ui`가 있으면 그것을 쓴다.
 5. `pages/<Name>Page.vue`: features를 조합만 한다. 이 파트의 페이지만 고치고, 새 페이지는 파트 `AGENTS.md`의 "고칠 수 있는 파일"에 추가한다. 라우트 등록 한 줄은 기능 PR에 넣는다.
 
 ## 4. 검증
@@ -43,7 +42,7 @@ description: 새 feature(event, order, payment, product, auth, chat 등)를 시�
   npm run consistency -- --changed     # 내 브랜치 변경만 + 파트 범위 (경고도 확인)
   VITE_API_MOCKING=true npm run dev    # 가짜 응답으로 화면 확인
   ```
-- review 스킬(`.agents/skills/review/SKILL.md`)의 체크리스트로 스스로 점검한다.
+- kift-review 스킬(`.agents/skills/kift-review/SKILL.md`)의 체크리스트로 스스로 점검한다.
 - 화면이면 스크린샷을 찍는다 (데스크톱, 모바일, 오류 상태).
 
 ## 5. PR

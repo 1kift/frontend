@@ -7,27 +7,25 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
 
 팀원이 각자 다른 화면(feature)을 나눠 만든다. 그래서 **파일 구성, 주고받는 값의 모양(계약), 화면 디자인**을 모두 같은 기준(`docs/ARCHITECTURE.md`, `DESIGN.md`)에 맞춘다.
 
-## 시작할 때: 어느 파트인지 먼저 묻는다
-사람이 코드나 문서를 바꾸는 작업을 처음 요청하면, 파일을 고치기 전에 **"어느 파트를 지금 만드실 건가요?"**라고 묻는다. 이유: 팀원이 각자 다른 파트를 동시에 만든다. 파트를 모른 채 시작하면 남의 feature나 공용 영역을 고치게 되고 PR이 섞인다.
-- 보기: `event`, `order`, `payment`, `auth`, `product`, `chat`, 공용 영역(`shared/`, `app/`, `DESIGN.md`, `docs/`, 하네스).
-- 묻지 않는 경우: 요청에 파트가 이미 있을 때(예: "event 카운트다운 만들어 줘"), 질문이나 설명만 요청했을 때, 같은 대화에서 이미 답을 들었을 때.
-- 답을 들은 뒤:
-  1. `src/features/<파트>/AGENTS.md`를 읽는다. 공용 영역이면 `docs/HARNESS.md` 5절을 읽는다.
-  2. `docs/HARNESS.md` 5절 분담 표에서 담당을 확인한다. 다른 사람이 맡은 파트면 그 사실을 알리고 계속할지 묻는다.
-  3. 지금 브랜치가 `feature-<파트>-<작업>`(공용 영역은 `feature-shared-<작업>`)이 아니면, `develop`에서 새 브랜치를 만들자고 제안한다.
-  4. 그 파트 `AGENTS.md`의 "고칠 수 있는 파일" 밖은 고치지 않는다 (CRITICAL). 공용 영역을 바꿔야 하면 멈추고 사람에게 알린 뒤 `feature-shared-*` 별도 브랜치로 하고, 다른 파트는 그 담당자에게 요청한다. 공용 영역을 골랐다면 `src/features/`의 코드는 고치지 않는다.
+## 시작할 때: 이름으로 담당 범위를 먼저 확인한다
+새 세션에서 이 파일과 `docs/HARNESS.md` 5절 분담 표를 먼저 읽는다. 이름이나 역할을 아직 받지 않았다면 **"이름이 어떻게 되세요? 본인 이름을 한 줄로 입력해 주세요. 하네스 작업은 이름 대신 harness를 입력해 주세요."**라고 묻는다. 요청에 파트가 있어도 이름을 추측하지 않는다.
+1. 사용자가 직접 입력한 이름을 분담 표에서 찾는다. `harness`만 입력하면 하네스 전용 역할이다. 미입력·미등록 상태에서는 읽기와 설명만 한다. 확인한 이름이나 역할은 새 세션에서만 바꾼다.
+2. 담당 파트를 알려 주고, 작업 대상이 불분명할 때만 그중 어느 파트인지 묻는다. 다른 사람의 파트라면 편집을 중단하고 해당 담당자를 안내한다. 일반 공용 영역과 하네스의 편집 권한은 아래 "작업 분담"을 따른다.
+3. 기능 작업은 `src/features/<파트>/AGENTS.md`의 "고칠 수 있는 파일"을 읽는다. 분담 표가 담당자 원본이다. 여러 파트를 맡아도 한 브랜치에서는 한 파트만 고친다.
+4. `feature-<파트>-<작업>`, `fix-<파트>-<작업>` 또는 공용 `feature-shared-<작업>` 브랜치에서만 편집한다. 브랜치가 다르면 `develop`에서 알맞은 브랜치를 만들자고 제안한다. 공용 변경은 별도 PR로 한다.
+5. 파일 수정은 편집 전 검사 대상 도구를 쓴다. 셸이나 다른 도구로 차단된 편집을 우회하지 않는다. 훅을 지원하지 않는 환경에서도 같은 범위를 지킨다.
 
 ## 문서 지도 (작업 전에 해당 문서를 먼저 읽는다)
 | 할 일 | 읽을 문서 |
 |---|---|
 | 기능의 목적, 사용자 흐름, 범위, **아직 안 정한 것("미정")** | `docs/PRD.md` |
-| 작업할 기능 폴더의 사정 (담당, 상태, 공개하는 것, 쓰는 API, 주의할 점) | `src/features/<feature>/AGENTS.md` |
+| 작업할 기능 폴더의 사정 (고칠 수 있는 파일, 상태, 공개하는 것, 쓰는 API, 주의할 점) | `src/features/<feature>/AGENTS.md` |
 | 파일을 어디에 어떤 이름으로 둘지, 주고받는 값(타입·props·emits)의 모양 | `docs/ARCHITECTURE.md` |
 | 기술 선택과 팀이 정한 것, 그 이유 (라이브러리 추가·교체 전에도) | `docs/ADR.md` |
 | 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
 | 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` |
 | 공통 기반 작업(lint, 토큰, shared/api·lib·ui, 견본 feature)의 목록과 진행 상황 | `docs/FOUNDATION.md` |
-| 새 기능 시작, 코드 리뷰, 백엔드 변경 반영, Stitch 디자인 반영 | 스킬 `.agents/skills/`의 `new-feature`, `review`, `sync-api`, `design-sync` (도구마다 부르는 법: `docs/HARNESS.md` 2절) |
+| 새 기능 시작, 코드 리뷰, 백엔드 변경 반영 | 스킬 `.agents/skills/`의 `new-feature`, `kift-review`, `sync-api` (도구마다 부르는 법: `docs/HARNESS.md` 2절) |
 | 담당자, 하네스 구성(무엇이 공용이고 무엇이 도구 전용인지), 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
 
 ## 기술 스택
@@ -51,6 +49,7 @@ npm run design:check   # tokens.css가 DESIGN.md와 같은지, 화면 코드에 
 npm run consistency    # 파트끼리 화면·코드가 맞물리는지 (구조, 계약, CRITICAL, DESIGN.md 컴포넌트, 문구). 오류면 실패 (CI)
 npm run consistency -- --changed  # 내 브랜치에서 바뀐 파일만 + 파트 범위
 npm run consistency:context       # 팀 컨텍스트 지도: 지금 있는 공용 코드, 파트별 공개 API, 화면 기준
+npm run consistency -- --docs     # 문서 속 경로·스킬 이름·절 번호가 실제와 맞는지 (하네스 CI)
 ```
 **끝내기 전 명령**: 작업을 끝내기 전에 `lint`, `test`, `design:check`, `consistency`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다). 검증 명령 목록은 여기에만 쓴다. 스킬과 PR 템플릿은 이 줄을 가리킨다.
 
@@ -67,7 +66,7 @@ src/
 - 의존 방향은 `app → pages → features → shared` 한 방향뿐이다. 거꾸로 import하지 않는다.
 - 다른 feature는 그 feature의 `index.js`로만 import한다. 내부 파일을 직접 import하지 않는다.
 - 테스트는 대상 파일 옆에 `*.test.js`로 둔다.
-- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓰고, 폴더마다 `AGENTS.md`(그 기능의 사정)를 둔다. 견본 `features/auth`가 나오기 전에는 `features/payment`, `features/order`를 본보기로 따른다.
+- 새 feature는 `ARCHITECTURE.md` 2절 템플릿의 위치·이름을 그대로 쓰고, 폴더마다 `AGENTS.md`(그 기능의 사정)를 둔다. 따라 쓸 본보기 feature도 그 절에 있다.
 - 바깥으로 내보내는 값은 schema에서 변환한 모양(도메인 타입)만: 금액은 원 단위 숫자, 시각은 epoch ms 숫자, ID는 문자열. 백엔드 응답 원형은 `<feature>.schema.js` 밖으로 내보내지 않는다.
 - 표시 컴포넌트는 props로 받고 emits로 알린다. 공통 이름(`loading`, `disabled`, `errorMessage`, `now`, `modelValue` / `submit`, `select`, `retry`, `close`)을 쓴다.
 - props는 객체 문법으로 모든 prop에 `type`과 `required`(또는 `default`)를 적고, emits는 `defineEmits([...])`에 모두 적는다. 이것이 주고받는 값의 약속이다.
@@ -86,9 +85,9 @@ src/
 
 ## 작업 방식
 1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. 세션 시작 훅이 전달한 팀 컨텍스트(없으면 `npm run consistency:context`)로 공용 코드와 다른 파트의 공개 API·화면 모양을 보고, 같은 일을 하는 코드가 있으면 재사용한다.
-2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.js` 시그니처, MSW 핸들러)부터 만든다.
+2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약부터 만든다 (`ARCHITECTURE.md` 3-5, new-feature 스킬).
 3. 테스트 → 구현 → 검증("명령어"의 끝내기 전 명령).
-4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 review 스킬(`.agents/skills/review/SKILL.md`)의 디자인 항목으로 스스로 점검한다.
+4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 kift-review 스킬(`.agents/skills/kift-review/SKILL.md`)의 디자인 항목으로 스스로 점검한다.
 5. 백엔드 API가 문서(`docs/API.md`)와 다르거나 없으면 추측해서 만들지 말고 사람에게 알린다. `docs/API.md`의 "백엔드 협의 필요"에 적는 일은 공용 영역이라 별도 PR로 한다.
 6. `docs/PRD.md` "미정"에 있는 것은 추측해서 채우지 말고 사람에게 묻는다. 정한 것은 `docs/ADR.md`에(공용 영역이라 별도 PR), 기능의 사정이 바뀌면 그 폴더의 `AGENTS.md`에(기능 PR에 포함) 적는다. 대화나 개인 AI 메모리에만 두지 않는다. 이유: 다른 팀원의 AI는 그것을 볼 수 없다.
 
@@ -98,9 +97,10 @@ src/
 ## 작업 분담 (상세: `docs/HARNESS.md` 5절)
 | 무엇 | 누가, 어떻게 |
 |---|---|
-| **자기 파트**: `src/features/<내 파트>/`, 내 파트의 페이지(`src/pages/`), `src/mocks/handlers/<내 파트>.js`, `src/app/router/routes.js`·`dev-routes.js`·`src/mocks/handlers/index.js`에서 내 것을 등록하는 줄 | 그 파트 담당자가 기능 PR(`feature-<파트>-*`, `fix-<파트>-*`)에서 고친다. 파트별 정확한 목록은 그 폴더 `AGENTS.md`의 "고칠 수 있는 파일" |
+| **자기 파트**: `src/features/<내 파트>/`, 내 파트의 페이지(`src/pages/`), `src/mocks/handlers/<내 파트>.js`, `src/app/router/routes.js`·`dev-routes.js`·`src/mocks/handlers/index.js`에서 내 것을 등록하는 줄 | 그 파트 담당자가 기능 PR(`feature-<파트>-*`, `fix-<파트>-*`)에서 고친다. 파트마다 다른 페이지와 예외는 그 폴더 `AGENTS.md`의 "고칠 수 있는 파일" |
 | **다른 파트** | 고치지 않는다. 그 담당자에게 요청한다 |
-| **공용 영역**: 위 두 칸이 아닌 모든 파일 (`src/shared/`, `src/app/`, `src/styles/`, `DESIGN.md`, `AGENTS.md`, `docs/`, `.claude/`, `.github/`, `scripts/`, `package.json` 등) | 누구나 고칠 수 있다. 단 기능 PR에 섞지 않고 `develop`에서 만든 `feature-shared-*` 별도 PR로만 |
+| **하네스**: 루트 `AGENTS.md`, `CLAUDE.md`, `DESIGN.md`, `docs/`, `.agents/`, `.claude/`, `.codex/`, `.github/`, `scripts/hooks/`, `scripts/consistency/`, `scripts/`의 일관성·디자인 검사와 토큰 생성 스크립트 및 해당 테스트 | `harness` 역할만 `feature-shared-*`에서 편집한다. 이 역할은 기능·일반 공용 파일을 고칠 수 없다. 디자인 토큰은 생성 명령으로만 갱신한다 |
+| **일반 공용 영역**: 위에 해당하지 않는 파일 (`src/shared/`, `src/app/`, `src/styles/main.css`, `package.json` 등) | 분담 표에 이름이 등록된 팀원 모두 `develop`에서 만든 `feature-shared-*` 별도 PR에서 고친다 |
 
 - 기능 작업 중에 공용 영역(API 문서, ADR, "미정", 공용 코드, 디자인)을 바꿔야 하면 그 자리에서 고치지 말고, 사람에게 알린 뒤 별도 PR로 한다.
 - 필요한 공용 코드(`shared/api`, `shared/lib`, `shared/ui`)가 아직 없으면 feature 안에 임시로 만들지 않는다. `docs/FOUNDATION.md`에 정해진 이름으로 `feature-shared-*` PR을 열거나 사람에게 알린다.
@@ -109,7 +109,7 @@ src/
 ## git 규칙 (백엔드 저장소와 같음)
 - 브랜치: `feature-<feature>-<작업>`, `fix-<feature>-<작업>` (공용 영역은 `feature-shared-<작업>`). `develop`에서 분기하고 PR로 `develop`에 머지한다. `main`은 배포용이다.
 - 커밋 메시지: `[타입] 한국어 설명`. 타입은 `feat`, `fix`, `refactor`, `docs`, `test`, `chore` 중 하나. 예: `[feat] 이벤트 카운트다운 추가`
-- PR은 `.github/pull_request_template.md`를 채운다. 하네스 파일(이 파일, `CLAUDE.md`, `DESIGN.md`, `docs/`, `.agents/`, `.claude/`, `.codex/hooks.json`, `scripts/hooks/`)을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
+- PR은 `.github/pull_request_template.md`를 채운다. "작업 분담"의 하네스 파일을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
 
 ## 하지 않는 것
 - `git push --force`, `git reset --hard`, `git clean -f`, `rm -rf`를 실행하지 않는다.
