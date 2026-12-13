@@ -1,6 +1,6 @@
 # 아키텍처
 
-> 상태: 제안. 아래 1절의 폴더 뼈대와 라우트는 있고, 각 feature의 내용은 아직 없다. 이 문서가 폴더 구조, 파일 구성, 그리고 각 부분이 **무엇을 주고받는지(계약)**의 기준이다.
+> 상태: 확정 (ADR-003). 이 문서가 폴더 구조, 파일 구성, 그리고 각 부분이 **무엇을 주고받는지(계약)**의 기준이다.
 > 팀원이 각자 다른 화면(feature)을 동시에 만든다. 누가 어떤 도구로 만들어도 같은 모양으로 나오고 서로 맞물리게 하는 것이 이 문서의 목적이다.
 
 ## 1. 전체 구조
@@ -28,7 +28,7 @@ src/
     ├── tokens.css              # DESIGN.md에서 생성. 손으로 고치지 않는다
     └── main.css
 ```
-- 아직 파일이 없는 폴더(`shared/api`, `shared/ui`, `shared/lib`, `mocks/handlers`, `styles`)에는 `.gitkeep`을 두었다. 첫 파일을 넣을 때 지운다.
+- 아직 파일이 없는 폴더(지금은 `shared/ui`)에는 `.gitkeep`을 둔다. 첫 파일을 넣을 때 지운다.
 
 ### 의존 방향
 ```
@@ -36,16 +36,16 @@ app → pages → features → shared
 ```
 - 반대 방향 import 금지. `shared`는 `features`를 모른다.
 - 다른 feature는 그 feature의 `index.js`로만 import한다.
-- 공통 기반 작업에서 ESLint로 강제한다 (`docs/FOUNDATION.md`). 문서와 lint가 다르면 lint를 문서에 맞게 고친다.
+- 지금은 일관성 검사(`npm run consistency`, `docs/HARNESS.md` 8절)가 CI에서 막는다. 공통 기반 작업에서 ESLint가 맡게 되면 옮긴다 (`docs/FOUNDATION.md` 2). 문서와 검사가 다르면 검사를 문서에 맞게 고친다.
 
 ## 2. feature 파일 템플릿 (모든 feature가 같은 모양)
-새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에는 `features/payment`(api·composable·컴포넌트·MSW·테스트)와 `features/order`(model·컴포넌트)를 본보기로 따른다. 견본이 나오면 모양을 맞춘다. 시작 순서는 `docs/workflows/new-feature.md`.
+새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에는 `features/payment`(api·composable·컴포넌트·MSW·테스트)와 `features/order`(model·컴포넌트)를 본보기로 따른다. 견본이 나오면 모양을 맞춘다. 시작 순서는 new-feature 스킬(`.agents/skills/new-feature/SKILL.md`).
 
 ```
 features/<feature>/
 ├── api/
 │   ├── <feature>.schema.js     # zod 스키마 + 도메인 타입 (백엔드 응답 → 도메인 타입 변환 포함)
-│   ├── <feature>.api.js        # 엔드포인트 호출 함수 (shared/api/http.ts만 사용)
+│   ├── <feature>.api.js        # 엔드포인트 호출 함수 (shared/api/http.js만 사용)
 │   └── <feature>.queries.js    # vue-query 훅과 쿼리 키 (use<Name>Query, use<Name>Mutation)
 ├── model/
 │   └── <feature>.model.js      # 순수 함수와 상수 (시각은 now 인자로)
@@ -157,16 +157,15 @@ const emit = defineEmits(['submit'])
 - 개발 서버는 Vite 프록시로 `/api`를 `localhost:8080`에 넘긴다.
 
 ## 7. 결제 흐름
+화면이 어떤 순서로 이어지는지만 적는다. 요청·응답 모양, PortOne 인자 변환, 백엔드와 협의 중인 것은 `docs/API.md`가 원본이다 ("엔드포인트", "결제 요청 값 변환", 협의 3·6·12·14).
 ```
-구매 버튼 → POST /orders {eventId, productId} → { orderNo }
+구매 버튼 → POST /orders → orderNo
          → /checkout/:orderNo?expiresAt=<결제 마감 epoch ms>
-         → POST /payments {orderNo} → { paymentId, totalAmount, storeId, channelKey, buyer, ... }
-           (buyer = 구매자 { name, phone, email }, KG이니시스 필수, API 협의 14)
-         → PortOne.requestPayment({ ...응답 값 그대로, currency: "KRW", payMethod: "CARD", redirectUrl, customer })
-         → PC: 응답으로 결과 / 모바일: redirectUrl?paymentId=…(&code=…)로 이동
-         → /payments/result?paymentId=… → POST /payments/complete {paymentId} (서버가 PortOne에 확인) → { status } → 결과 화면
+         → POST /payments → 결제 준비 값
+         → PortOne.requestPayment(결제 준비 값 그대로 + redirectUrl)
+         → PC: 응답으로 결과 / 모바일: redirectUrl?paymentId=…로 이동
+         → /payments/result?paymentId=… → POST /payments/complete (서버가 PortOne에 확인) → 결과 화면
 ```
-- 주문 요청은 지금 백엔드 모양(숫자 `eventId`·`productId`)을 쓴다. 이벤트 화면에 붙이기 전에 백엔드와 ID를 맞춰야 한다 (`docs/API.md` 협의 필요 3).
 - PortOne SDK는 `features/payment` 안에서만 import한다.
 - 주문 만료(생성 후 1분) 이후에는 결제 요청을 보내지 않는다.
 - 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 주문 응답의 `expiredAt`을, 없으면 `serverNow() + 1분`을 넘긴다 (`docs/API.md` 협의 필요 12, ADR-013).

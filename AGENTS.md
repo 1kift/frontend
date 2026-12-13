@@ -27,9 +27,8 @@ Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프�
 | 백엔드 API 호출, 응답·에러 형식 | `docs/API.md` |
 | 화면, 컴포넌트, 스타일, 문구 | `DESIGN.md` |
 | 공통 기반 작업(lint, 토큰, shared/api·lib·ui, 견본 feature)의 목록과 진행 상황 | `docs/FOUNDATION.md` |
-| 새 기능 시작, 백엔드 변경 반영, Stitch 디자인 반영 | `docs/workflows/new-feature.md`, `sync-api.md`, `design-sync.md` |
-| 코드 리뷰 | `docs/workflows/review.md` |
-| 작업 분담, 공용 영역 변경, 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
+| 새 기능 시작, 코드 리뷰, 백엔드 변경 반영, Stitch 디자인 반영 | 스킬 `.agents/skills/`의 `new-feature`, `review`, `sync-api`, `design-sync` (도구마다 부르는 법: `docs/HARNESS.md` 2절) |
+| 담당자, 하네스 구성(무엇이 공용이고 무엇이 도구 전용인지), 하네스 자체를 바꿀 때 | `docs/HARNESS.md` |
 
 ## 기술 스택
 Vue 3(`<script setup>`, Composition API, **JavaScript**. TypeScript는 쓰지 않는다), Vite, Vue Router, Pinia, @tanstack/vue-query, zod, Tailwind CSS v4(토큰은 `DESIGN.md`에서 생성), Vitest + Vue Test Utils + MSW, @portone/browser-sdk(V2), @stomp/stompjs. 패키지 매니저는 npm. 결정 이유와 상태는 `docs/ADR.md`.
@@ -53,7 +52,7 @@ npm run consistency    # 파트끼리 화면·코드가 맞물리는지 (구조,
 npm run consistency -- --changed  # 내 브랜치에서 바뀐 파일만 + 파트 범위
 npm run consistency:context       # 팀 컨텍스트 지도: 지금 있는 공용 코드, 파트별 공개 API, 화면 기준
 ```
-작업을 끝내기 전에 `lint`, `test`, `consistency`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다).
+**끝내기 전 명령**: 작업을 끝내기 전에 `lint`, `test`, `design:check`, `consistency`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다). 검증 명령 목록은 여기에만 쓴다. 스킬과 PR 템플릿은 이 줄을 가리킨다.
 
 ## 폴더 구조와 계약 (상세: `docs/ARCHITECTURE.md`)
 ```
@@ -88,8 +87,8 @@ src/
 ## 작업 방식
 1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. `npm run consistency:context`로 이미 있는 공용 코드와 다른 파트의 공개 API·화면 모양을 보고, 같은 일을 하는 코드가 있으면 재사용한다.
 2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.js` 시그니처, MSW 핸들러)부터 만든다.
-3. 테스트 → 구현 → 검증(`lint`, `test`, `build`).
-4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 `docs/workflows/review.md`의 디자인 항목으로 스스로 점검한다.
+3. 테스트 → 구현 → 검증("명령어"의 끝내기 전 명령).
+4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 review 스킬(`.agents/skills/review/SKILL.md`)의 디자인 항목으로 스스로 점검한다.
 5. 백엔드 API가 문서(`docs/API.md`)와 다르거나 없으면 추측해서 만들지 말고 사람에게 알린다. `docs/API.md`의 "백엔드 협의 필요"에 적는 일은 공용 영역이라 별도 PR로 한다.
 6. `docs/PRD.md` "미정"에 있는 것은 추측해서 채우지 말고 사람에게 묻는다. 정한 것은 `docs/ADR.md`에(공용 영역이라 별도 PR), 기능의 사정이 바뀌면 그 폴더의 `AGENTS.md`에(기능 PR에 포함) 적는다. 대화나 개인 AI 메모리에만 두지 않는다. 이유: 다른 팀원의 AI는 그것을 볼 수 없다.
 
@@ -110,7 +109,7 @@ src/
 ## git 규칙 (백엔드 저장소와 같음)
 - 브랜치: `feature-<feature>-<작업>`, `fix-<feature>-<작업>` (공용 영역은 `feature-shared-<작업>`). `develop`에서 분기하고 PR로 `develop`에 머지한다. `main`은 배포용이다.
 - 커밋 메시지: `[타입] 한국어 설명`. 타입은 `feat`, `fix`, `refactor`, `docs`, `test`, `chore` 중 하나. 예: `[feat] 이벤트 카운트다운 추가`
-- PR은 `.github/pull_request_template.md`를 채운다. 하네스 파일(이 파일, `DESIGN.md`, `docs/`, `.claude/`)을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
+- PR은 `.github/pull_request_template.md`를 채운다. 하네스 파일(이 파일, `DESIGN.md`, `docs/`, `.agents/`, `.claude/`)을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
 
 ## 하지 않는 것
 - `git push --force`, `git reset --hard`, `git clean -f`, `rm -rf`를 실행하지 않는다.

@@ -607,7 +607,7 @@ function checkPages(infos, project, instances, inScope, add) {
         if (missing.length) pageAdd(root.index, 'warn', '페이지 틀', `다른 화면과 폭·여백이 달라요. 빠진 클래스: ${missing.join(' ')}`, PAGE_CONTAINER.join(' '), REF.layout)
       }
       const h1 = info.elements.filter((e) => e.tag === 'h1')
-      if (h1.length !== 1) pageAdd(h1[1]?.index ?? root.index, 'warn', '페이지 틀', `h1이 ${h1.length}개예요. 화면마다 하나 (보이지 않게 하려면 sr-only).`, null, 'docs/workflows/review.md 6')
+      if (h1.length !== 1) pageAdd(h1[1]?.index ?? root.index, 'warn', '페이지 틀', `h1이 ${h1.length}개예요. 화면마다 하나 (보이지 않게 하려면 sr-only).`, null, '.agents/skills/review 6')
     }
     let count = 0
     let conditional = false

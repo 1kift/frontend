@@ -1,6 +1,12 @@
-# 워크플로우: 새 기능(feature) 만들기
+---
+name: new-feature
+description: 새 feature(event, order, payment, product, auth, chat 등)를 시작하거나 기능 폴더에 새 화면·계약을 처음 만들 때 사용한다. 계약(schema, index.js, MSW) → 테스트 → 구현 → 검증 순서를 따른다.
+---
 
-어떤 AI 도구에서든 "docs/workflows/new-feature.md대로 event 기능 시작해 줘"처럼 쓴다. Claude Code에서는 `/new-feature <feature>`. 순서를 건너뛰지 않는다. 특히 계약(2단계) 없이 화면부터 만들지 않는다.
+# 새 기능(feature) 만들기
+
+대상 feature는 요청에 적힌 이름이다. 없으면 어느 파트인지 사람에게 묻는다 (`AGENTS.md` "시작할 때").
+순서를 건너뛰지 않는다. 특히 계약(2단계) 없이 화면부터 만들지 않는다.
 
 ## 0. 시작 전 확인
 - `docs/HARNESS.md` 5절 분담 표에서 이 feature의 담당이 나인지 본다. 남의 feature면 멈추고 사람에게 묻는다.
@@ -32,12 +38,12 @@
 5. `pages/<Name>Page.vue`: features를 조합만 한다. 이 파트의 페이지만 고치고, 새 페이지는 파트 `AGENTS.md`의 "고칠 수 있는 파일"에 추가한다. 라우트 등록 한 줄은 기능 PR에 넣는다.
 
 ## 4. 검증
-```bash
-npm run test && npm run design:check && npm run consistency && npm run build   # lint가 생기면 npm run lint도
-npm run consistency -- --changed                        # 내 브랜치 변경만 + 파트 범위 (경고도 확인)
-VITE_API_MOCKING=true npm run dev                       # 가짜 응답으로 화면 확인
-```
-- `docs/workflows/review.md` 체크리스트로 스스로 점검한다 (Claude Code는 `/review`).
+- `AGENTS.md` "명령어"의 끝내기 전 명령을 모두 돌린다. 그리고:
+  ```bash
+  npm run consistency -- --changed     # 내 브랜치 변경만 + 파트 범위 (경고도 확인)
+  VITE_API_MOCKING=true npm run dev    # 가짜 응답으로 화면 확인
+  ```
+- review 스킬(`.agents/skills/review/SKILL.md`)의 체크리스트로 스스로 점검한다.
 - 화면이면 스크린샷을 찍는다 (데스크톱, 모바일, 오류 상태).
 
 ## 5. PR

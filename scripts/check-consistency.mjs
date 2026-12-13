@@ -7,7 +7,7 @@
 //   npm run consistency:context          팀 컨텍스트 지도 (지금 있는 공용 코드, 파트별 공개 API, 화면 기준)
 //   --json                               결과를 JSON으로
 //
-// 규칙 목록과 이유: scripts/consistency/rules.mjs, 사람용 설명: docs/HARNESS.md 6절.
+// 규칙 목록과 이유: scripts/consistency/rules.mjs, 사람용 설명: docs/HARNESS.md 8절.
 import { execFileSync } from 'node:child_process'
 import { relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'

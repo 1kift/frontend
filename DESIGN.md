@@ -305,6 +305,10 @@ Stitch 화면 코드는 위 토큰과 다른 모서리 표를 썼다 (화면의 
 
 ## Components
 
+<!-- Kift 추가 -->
+
+> 아래 1~5는 Stitch 원문(럭키박스 컨셉)이라 참고용이다. 이대로 만들지 않는다 (ADR-011). 화면은 아래 "Kift 컴포넌트"와 front matter의 `components`를 따른다. 1~5에 적힌 hex·px 값은 토큰이 아니므로 코드에 쓰지 않는다.
+
 ### 1. CTA Primary ("Open ₩1,000 Box")
 - **Base:** Height 56px, background `#FF4B26`, text `#FFFFFF`, bold `label-numeric` sizing.
 - **Accents:** 2px solid `#FFD200` inner rim glow. Micro-spring scale (`transform: scale(0.97)`) on click/tap.
