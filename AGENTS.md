@@ -1,6 +1,6 @@
 # AGENTS.md: Kift 프론트엔드
 
-이 파일은 모든 AI 코딩 도구(Claude Code, Codex, Cursor 등)와 사람이 함께 따르는 **팀 규칙의 단일 원본**이다. 도구별 설정 파일(`CLAUDE.md`, `.claude/`)은 이 파일을 참조만 하고 규칙을 따로 쓰지 않는다. 규칙을 바꾸려면 이 파일을 PR로 바꾼다 (절차: `docs/HARNESS.md`).
+이 파일은 Claude Code, Codex와 사람이 함께 따르는 **팀 규칙의 단일 원본**이다. 도구별 설정에는 규칙을 복사하지 않고 공용 훅(`scripts/hooks/`)을 연결한다. 규칙을 바꾸려면 이 파일을 PR로 바꾼다 (절차: `docs/HARNESS.md`).
 
 ## 프로젝트
 Kift("천원의 행복"): 정해진 시각에 열리는 이벤트에서 기프티콘을 1,000원에 한정 수량으로 판매하는 서비스의 웹 프론트엔드. 백엔드는 별도 저장소(`1kift/backend`, Spring)이고, 이 저장소는 화면만 맡는다.
@@ -85,7 +85,7 @@ src/
 - CRITICAL: 기능 작업에서 자기 파트 밖의 파일을 고치지 마라. 자기 파트는 그 기능 폴더 `AGENTS.md`의 "고칠 수 있는 파일"(기능 폴더, 그 파트의 페이지, `src/mocks/handlers/<파트>.js`, 라우트·핸들러 등록 한 줄)뿐이다. 이유: 팀원이 각자 다른 파트를 동시에 만든다. 남의 파트나 공용 파일을 같이 고치면 서로 충돌하고 PR이 섞인다.
 
 ## 작업 방식
-1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. `npm run consistency:context`로 이미 있는 공용 코드와 다른 파트의 공개 API·화면 모양을 보고, 같은 일을 하는 코드가 있으면 재사용한다.
+1. 탐색: 작업할 파트("시작할 때")의 기능 폴더 `AGENTS.md`, 문서 지도의 관련 문서, 기존 코드를 먼저 읽는다. 세션 시작 훅이 전달한 팀 컨텍스트(없으면 `npm run consistency:context`)로 공용 코드와 다른 파트의 공개 API·화면 모양을 보고, 같은 일을 하는 코드가 있으면 재사용한다.
 2. 계획: 여러 파일이나 여러 레이어를 건드리면 바꿀 파일 목록을 먼저 정리한다. 새 feature는 계약(schema, `index.js` 시그니처, MSW 핸들러)부터 만든다.
 3. 테스트 → 구현 → 검증("명령어"의 끝내기 전 명령).
 4. UI 작업은 `DESIGN.md`를 읽고 시작하고, 끝나면 review 스킬(`.agents/skills/review/SKILL.md`)의 디자인 항목으로 스스로 점검한다.
@@ -109,7 +109,7 @@ src/
 ## git 규칙 (백엔드 저장소와 같음)
 - 브랜치: `feature-<feature>-<작업>`, `fix-<feature>-<작업>` (공용 영역은 `feature-shared-<작업>`). `develop`에서 분기하고 PR로 `develop`에 머지한다. `main`은 배포용이다.
 - 커밋 메시지: `[타입] 한국어 설명`. 타입은 `feat`, `fix`, `refactor`, `docs`, `test`, `chore` 중 하나. 예: `[feat] 이벤트 카운트다운 추가`
-- PR은 `.github/pull_request_template.md`를 채운다. 하네스 파일(이 파일, `DESIGN.md`, `docs/`, `.agents/`, `.claude/`)을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
+- PR은 `.github/pull_request_template.md`를 채운다. 하네스 파일(이 파일, `CLAUDE.md`, `DESIGN.md`, `docs/`, `.agents/`, `.claude/`, `.codex/hooks.json`, `scripts/hooks/`)을 바꾸는 PR은 `.github/CODEOWNERS` 담당자 리뷰를 받는다.
 
 ## 하지 않는 것
 - `git push --force`, `git reset --hard`, `git clean -f`, `rm -rf`를 실행하지 않는다.

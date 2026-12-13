@@ -1,22 +1,23 @@
 # 하네스 운영 가이드 (사람용)
 
+[훅과 스킬을 설명하는 HTML 가이드](./kift-harness.html)를 브라우저로 열면 파일 편집부터 PR 검사까지 직접 실험해 볼 수 있다. 모의 실험에는 도입 예정인 Git 훅도 포함한다.
+
 이 저장소의 "하네스"는 AI 코딩 도구와 사람이 같은 규칙으로 일하게 만드는 파일과 장치의 묶음이다. 목적은 팀원이 각자 다른 화면을 만들어도 **폴더 구조, 주고받는 데이터·props 모양, 화면 디자인**이 하나로 맞춰지게 하는 것이다. 이 문서는 그 구성(무엇이 공용이고 무엇이 도구 전용인지), 도구별 연결 방법, 작업 분담, 규칙을 바꾸는 절차를 설명한다.
 
 ## 1. 구성
 
-하네스는 여섯 묶음이다. 칸마다 원본 파일을 적고, 그 파일이 모든 도구에 걸리는지(공용) Claude Code에만 걸리는지 나눈다.
+하네스는 여섯 묶음이다. 각 묶음의 공용 파일과 도구별 연결 설정을 나눠 적는다.
 
-| 묶음 | 하는 일 | 공용 (모든 AI 도구와 사람) | Claude Code 전용 |
+| 묶음 | 하는 일 | 공용 (모든 AI 도구와 사람) | 도구별 연결 |
 |---|---|---|---|
 | Context | 프로젝트 배경, 요구사항, 정한 것 | `docs/PRD.md`(목적, 흐름, 미정), `docs/API.md`(백엔드 계약), `docs/ADR.md`(정한 것과 이유), `src/features/<파트>/AGENTS.md`(기능 안내), `README.md` | `src/features/<파트>/CLAUDE.md` (`@AGENTS.md` 한 줄. 기능 안내를 불러오는 연결) |
 | Rules | 아키텍처, 코딩 규칙, 협업 규칙 | `AGENTS.md`(팀 규칙 원본), `docs/ARCHITECTURE.md`(폴더와 계약), 이 문서(담당, 규칙 바꾸는 절차) | `CLAUDE.md` (`@AGENTS.md`와 Claude 장치 안내) |
 | Design System | 디자인과 공통 컴포넌트 | `DESIGN.md`, `src/styles/tokens.css`(생성물), `scripts/gen-tokens.mjs`, `src/shared/ui/`(아직 비어 있음, `docs/FOUNDATION.md` 6) | 없음 |
 | Skills | 반복 작업 절차 | `.agents/skills/<이름>/SKILL.md`: `review`, `new-feature`, `sync-api`, `design-sync` | `.claude/skills` (`.agents/skills`를 가리키는 링크) |
 | Tools | 개발 도구 | `vite.config.js`(프록시, 가짜 응답), `src/mocks/`, `.env.example`, `.nvmrc`, `.editorconfig`, `.vscode/extensions.json` | `.claude/settings.json`의 `permissions` (묻지 않고 실행할 명령, 거부할 명령) |
-| Validation | 테스트와 자동 검증 | `.github/workflows/`(CI), `scripts/check-consistency.mjs`(8절), `scripts/check-design-usage.mjs`, `vitest.setup.js`, PR 템플릿, `.github/CODEOWNERS`, (공통 기반 이후) ESLint, lefthook | `.claude/hooks/` (일하는 자리에서 먼저 알려 주는 빠른 피드백) |
+| Validation | 테스트와 자동 검증 | `scripts/hooks/`(6절), `.github/workflows/`(CI), `scripts/check-consistency.mjs`(8절), `scripts/check-design-usage.mjs`, `vitest.setup.js`, PR 템플릿, `.github/CODEOWNERS`, (공통 기반 이후) ESLint, lefthook | `.claude/settings.json`, `.codex/hooks.json` |
 
-- **Codex 전용 파일은 없다.** Codex는 루트 `AGENTS.md`와 `.agents/skills/`를 그대로 읽는다. Cursor도 같다.
-- **모든 팀원에게 걸리는 검사는 Validation의 공용 칸뿐이다.** Claude hook은 Claude 사용자에게만 걸린다. 그래서 꼭 지켜야 하는 규칙은 CI가 도는 검사(8절, `design:check`)에 둔다.
+- Claude Code와 Codex가 같은 검사 함수를 쓴다. 도구가 훅을 지원하지 않거나 훅이 꺼져 있어도 PR에는 CI 검사가 적용된다.
 - 견본 코드: 지금은 `features/payment`·`features/order`, 나중에 `features/auth`(auth 담당자의 첫 작업). AI는 문서보다 저장소의 코드를 따라 쓴다 (원칙 4).
 - 브라우저로 화면을 확인하는 AI 도구(MCP 등)는 아직 정하지 않았다. 도구마다 설정 파일이 달라서(Claude Code는 `.mcp.json`) 정하면 이 표의 Tools 칸에 적는다.
 - `docs/FOUNDATION.md`는 하네스가 아니라 공통 기반 작업의 할 일 목록이다. 다 끝나면 지운다.
@@ -24,7 +25,7 @@
 
 원칙:
 1. **규칙은 `AGENTS.md`, 작업 절차는 `.agents/skills/` 한 곳에만 쓴다.** `CLAUDE.md`나 다른 도구 설정에 복사하지 않는다. 복사본은 반드시 어긋난다.
-2. **기계로 검사할 수 있는 규칙은 장치로 강제한다.** 문서는 이유를 설명하고, lint·git hook·CI가 막는다. 팀원마다 AI 도구가 달라서 Claude hooks는 Claude 사용자에게만 걸린다. 최종 방어선은 git hook과 CI다.
+2. **기계로 검사할 수 있는 규칙은 장치로 강제한다.** 문서는 이유를 설명하고, 훅은 작업 중에 알려 준다. 모든 PR에서 강제할 검사는 CI에 둔다.
 3. **AGENTS.md는 150줄 이하로 유지한다.** 모든 작업에 적용되는 규칙만 둔다. 특정 작업에만 필요한 내용은 `docs/`로 옮기고 문서 지도에 연결한다.
 4. **문서보다 견본 코드가 강하다.** AI는 저장소에 있는 코드를 따라 쓴다. 그래서 `shared/ui`와 견본 feature(`features/auth`)를 되도록 일찍 만들고, 견본이 생긴 뒤에는 새 feature를 견본을 복사해서 시작한다.
 5. **개인 취향은 개인 설정에 둔다.** 응답 언어, 모델, 상태 표시줄 같은 것은 커밋하지 않는다.
@@ -37,23 +38,22 @@
    | 검증 명령 | `AGENTS.md` "명령어"의 끝내기 전 명령 |
    | 자기 파트와 공용 영역의 경계 | `AGENTS.md` "작업 분담" (파트별 파일 목록은 그 기능 폴더 `AGENTS.md`의 "고칠 수 있는 파일") |
    | 파트 담당자 | 이 문서 5절 분담 표 |
-   | Claude Code 장치(권한, hook)의 동작 | `CLAUDE.md` "자동 장치" |
+   | 공용 훅의 동작과 도구별 연결 | 이 문서 6절 |
    | 작업 절차 | `.agents/skills/` |
 
 ## 2. 도구별 연결
 
 | 도구 | 규칙(`AGENTS.md`)을 읽는 방법 | 스킬을 읽는 방법 | 추가로 할 일 |
 |---|---|---|---|
-| Claude Code | `CLAUDE.md`가 `@AGENTS.md`를 불러온다 (CLAUDE.md가 있으면 AGENTS.md를 따로 읽지 않아서 import가 필요하다) | `.claude/skills` 링크를 거쳐 `.agents/skills`를 읽는다. `/review`처럼 부른다 | 없음. `.claude/settings.json`의 권한과 hook이 자동으로 걸린다 |
-| Codex | 저장소 루트의 `AGENTS.md`를 자동으로 읽는다 | `.agents/skills`를 자동으로 읽는다. 설명을 보고 고르거나, "review 스킬로 리뷰해 줘"처럼 이름으로 부른다 | 없음 |
-| Cursor | 저장소 루트의 `AGENTS.md`를 읽는다 | `.agents/skills`(와 `.claude/skills`)를 읽는다. 채팅에서 `/`로 부른다 | 없음. `.cursor/rules`에 규칙을 복사하지 않는다 |
+| Claude Code | `CLAUDE.md`가 `@AGENTS.md`를 불러온다 | `.claude/skills` 링크를 거쳐 `.agents/skills`를 읽는다. `/review`처럼 부른다 | `.claude/settings.json`의 프로젝트 권한과 훅을 확인한다 |
+| Codex | 저장소 루트의 `AGENTS.md`를 자동으로 읽는다 | `.agents/skills`를 자동으로 읽는다. 설명을 보고 고르거나, "review 스킬로 리뷰해 줘"처럼 이름으로 부른다 | 신뢰한 프로젝트에서 CLI의 `/hooks`로 새로 추가되거나 바뀐 훅을 검토하고 승인한다 |
 | Gemini CLI 등 | 기본 컨텍스트 파일 이름이 다를 수 있다 | 도구마다 다르다 | 각 도구 설정에서 컨텍스트 파일을 `AGENTS.md`로 지정한다 (개인 설정, 커밋하지 않음) |
 
 **스킬 링크** (`.claude/skills` → `../.agents/skills`): 스킬 파일은 한 벌이고, Claude Code가 `.claude/skills`만 읽어서 링크로 연결한다. CI(`harness.yml`)가 링크가 맞는지 검사한다. Windows에서는 git이 링크를 일반 파일로 받을 수 있다. Windows에서 Claude Code를 쓰면 개발자 모드를 켜고 `git config core.symlinks true`를 한 뒤, 일반 파일로 받아진 `.claude/skills`를 지우고 `git checkout -- .claude/skills`로 다시 받는다.
 
-**기능 폴더 안내** (`src/features/<feature>/AGENTS.md`): Claude Code는 같은 폴더의 `CLAUDE.md`(`@AGENTS.md`)로, 그 폴더의 파일을 읽을 때 불러온다. Codex·Cursor 등은 도구 버전과 실행 위치에 따라 하위 폴더의 AGENTS.md를 자동으로 읽지 않을 수 있다. 그래서 루트 AGENTS.md "작업 방식" 1번에 "작업할 기능 폴더의 AGENTS.md를 먼저 읽는다"를 적어 두었다. 새 feature 폴더에는 두 파일을 함께 만든다 (CI `harness.yml`이 검사한다).
+**기능 폴더 안내** (`src/features/<feature>/AGENTS.md`): Claude Code는 같은 폴더의 `CLAUDE.md`(`@AGENTS.md`)로, 그 폴더의 파일을 읽을 때 불러온다. Codex는 도구 버전과 실행 위치에 따라 하위 폴더의 AGENTS.md를 자동으로 읽지 않을 수 있다. 그래서 루트 AGENTS.md "작업 방식" 1번에 "작업할 기능 폴더의 AGENTS.md를 먼저 읽는다"를 적어 두었다. 새 feature 폴더에는 두 파일을 함께 만든다 (CI `harness.yml`이 검사한다).
 
-연결 확인: 새 세션에서 "이 저장소의 CRITICAL 규칙을 요약해 줘"라고 물었을 때 시각 판단, 서버 기준 금액, 중복 요청 방지 규칙이 나오면 연결된 것이다. "화면 하나 만들어 줘"처럼 파트 없이 요청했을 때 "어느 파트를 지금 만드실 건가요?"라고 먼저 물으면 AGENTS.md "시작할 때"도 적용된 것이다. Claude Code는 `/memory`로 CLAUDE.md와 AGENTS.md가 함께 로드됐는지 볼 수 있다. 스킬 목록(Claude Code·Cursor는 `/`를 입력해서)에 `review`, `new-feature`, `sync-api`, `design-sync`가 보이면 스킬도 연결된 것이다.
+연결 확인: 새 세션에서 "이 저장소의 CRITICAL 규칙을 요약해 줘"라고 물었을 때 시각 판단, 서버 기준 금액, 중복 요청 방지 규칙이 나오면 연결된 것이다. "화면 하나 만들어 줘"처럼 파트 없이 요청했을 때 "어느 파트를 지금 만드실 건가요?"라고 먼저 물으면 AGENTS.md "시작할 때"도 적용된 것이다. Claude Code는 `/memory`로 CLAUDE.md와 AGENTS.md가 함께 로드됐는지 볼 수 있다. 스킬 목록(Claude Code에서는 `/`를 입력해서)에 `review`, `new-feature`, `sync-api`, `design-sync`가 보이면 스킬도 연결된 것이다.
 
 ## 3. 규칙을 바꾸는 절차
 
@@ -111,11 +111,21 @@
 - 브랜치: `feature-<feature>-<작업>` (예: `feature-event-countdown`), 공용 영역은 `feature-shared-<작업>`.
 - PR은 작게: 계약 PR → 구현 PR. 화면 PR에는 스크린샷.
 
-## 6. Claude Code 전용 장치
+## 6. 공용 훅
 
-Claude Code에만 걸리는 장치는 `.claude/settings.json`(권한, hook)과 `.claude/hooks/`에 있고, 각 장치가 무엇을 하는지는 `CLAUDE.md` "자동 장치"가 원본이다 (원칙 7). 위험한 명령 차단(`block-dangerous.sh`), 끝낼 때 검사(`verify.sh`), 일관성 검사 연결(`consistency.mjs`, 8절)이 있다.
+각 도구의 프로젝트 설정이 `node scripts/hooks/run.mjs <claude|codex>`를 호출한다. 명령을 실행할 환경에 Node 26, npm, Git이 필요하다. 검사 규칙은 공용 코드에 두고, 설정 파일에서는 실행 시점과 대상 도구만 지정한다.
 
-이 장치들은 다른 도구를 쓰는 팀원에게는 걸리지 않는다. 모두에게 걸려야 하는 검사는 여기가 아니라 CI(8절, `.github/workflows/`)에 둔다. 개인 권한 추가는 `.claude/settings.local.json`에 한다 (`.gitignore` 대상).
+| 시점 | Claude Code | Codex | 동작 |
+|---|---|---|---|
+| 세션 시작 | `SessionStart` | `SessionStart` | `consistency.mjs`가 팀 컨텍스트 지도를 전달한다 |
+| 셸 명령 실행 전 | `PreToolUse` (Bash) | `PreToolUse` (Bash) | `block-dangerous.mjs`가 `AGENTS.md`의 금지 명령 패턴을 확인하고 거부한다 |
+| 편집 직후 | `PostToolUse` (Edit·Write) | `PostToolUse` (apply_patch) | 일관성, 토큰 밖 값, 파트 경계를 확인한다. 수정 내용은 유지하고 오류와 경고를 도구에 돌려준다 |
+| 응답 종료 전 | `Stop` | `Stop` | 커밋하지 않은 변경을 다시 검사하고 `src/` 변경이 있으면 `verify.mjs`로 검증한다 |
+
+- Codex는 패치에서 추가·수정·삭제·이동 경로를 모두 읽는다.
+- 종료 시 의존성이 설치되어 있으면 `package.json`에 등록된 `lint`, `test`만 실행한다. 오류가 있으면 한 번만 수정을 요청한다. 경고만으로는 작업을 연장하지 않는다.
+- 훅이 보는 범위는 해당 도구의 이벤트와 미커밋 파일이다. 직접 터미널에서 실행한 명령이나 이미 커밋한 변경을 모두 감시하지 않는다. 작업을 마치기 전에는 `AGENTS.md`의 끝내기 전 명령을 따른다.
+- `npm run test -- scripts/hooks/run.test.js scripts/check-consistency.test.js`로 임시 Git 저장소에서 두 설정의 명령과 응답을 검사한다. 실제 연결은 2절의 설정을 확인한 뒤 새 세션에서 팀 컨텍스트가 들어오는지 확인한다. [Claude Code](https://code.claude.com/docs/en/hooks) · [Codex](https://developers.openai.com/codex/hooks)
 
 ## 7. 백엔드와의 계약
 
@@ -126,7 +136,7 @@ Claude Code에만 걸리는 장치는 `.claude/settings.json`(권한, hook)과 `
 
 ## 8. 일관성 검사 (파트끼리 맞물리는지)
 
-각자 다른 파트를 만들어도 한 서비스처럼 보이고 서로 맞물려야 한다. `scripts/check-consistency.mjs`가 그것을 코드에서 확인한다. 어떤 도구를 쓰든 `npm run consistency`로 돌릴 수 있고, CI가 오류를 막는다. Claude Code에서는 hook(6절)이 일하는 그 자리에서 알려 준다.
+각자 다른 파트를 만들어도 한 서비스처럼 보이고 서로 맞물려야 한다. `scripts/check-consistency.mjs`가 그것을 코드에서 확인한다. 어떤 도구를 쓰든 `npm run consistency`로 돌릴 수 있고, CI가 오류를 막는다. 공용 훅(6절)은 작업 중에 알려 준다.
 
 | 묶음 | 보는 것 | 수준 |
 |---|---|---|
@@ -138,9 +148,9 @@ Claude Code에만 걸리는 장치는 `.claude/settings.json`(권한, hook)과 `
 | 디자인 토큰 | 굵기·줄 간격·기본 그림자로 글자 토큰이나 DESIGN.md를 덮어쓰기 | 경고 |
 | 화면 사이 | DESIGN.md `components`(버튼, 카드, 오류 안내, 배지)와 다른 글자·모서리·높이, 같은 컴포넌트를 화면마다 다른 모양으로 그리기, shared/ui 후보(여러 파일에서 같은 모양), 페이지 틀(`<main>` 폭·여백, h1 하나), 화면마다 주 버튼 하나 | 경고 |
 | 문구 | 합쇼체(~니다), `₩`·쉼표 없는 금액·`EA`·영어 대문자 라벨, 금액을 글자로 박기 | 경고 |
-| 파트 범위 | 브랜치 `feature-<파트>-*`에서 파트 밖 파일, `feature-shared-*`에서 기능 코드 (Claude hook과 `--changed`에서만) | 경고 |
+| 파트 범위 | 브랜치 `feature-<파트>-*`에서 파트 밖 파일, `feature-shared-*`에서 기능 코드 (공용 훅과 `--changed`에서만) | 경고 |
 
 - 오류는 문서에 정해진 규칙을 확실히 어긴 것이라 CI가 실패한다. 경고는 화면끼리 어긋날 가능성이 큰 것이라 CI는 통과한다. 고치거나, 일부러라면 PR에 이유를 적는다.
 - 화면 기준은 DESIGN.md front matter의 `components`에서 읽는다. DESIGN.md가 바뀌면(design-sync 스킬) 검사 기준도 함께 바뀐다.
-- 팀 컨텍스트 지도(`npm run consistency:context`): 지금 있는 공용 코드, 파트별 공개 API와 컴포넌트 props·emits, 페이지와 조합한 파트, 화면 기준, 여러 곳에서 따로 그리는 같은 모양을 코드에서 뽑아 보여 준다. 다른 파트가 이미 만든 것을 알고 시작하게 하려는 것이다. Claude Code는 세션 시작 때 자동으로 받고, Codex·Cursor에서는 작업 전에 이 명령을 실행하게 한다.
+- 팀 컨텍스트 지도(`npm run consistency:context`)는 공용 코드, 파트별 공개 API와 컴포넌트 props·emits, 페이지와 조합한 파트, 화면 기준, 여러 곳에서 따로 그리는 같은 모양을 코드에서 뽑아 보여 준다. 세션 시작 때 지도가 없으면 이 명령으로 확인한다.
 - 규칙을 바꾸려면 `scripts/consistency/rules.mjs`와 옆의 테스트(`rules.test.js`)를 함께 고치는 `feature-shared-*` PR을 연다. 경고가 반복해서 무시되면 오류로 올리고(3절), 같은 규칙을 ESLint가 맡게 되면(`docs/FOUNDATION.md` 2) 여기서 지운다.

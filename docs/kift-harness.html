@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Kift 프론트엔드 하네스 가이드 · Git 훅, AI 훅과 스킬</title>
+<style>
+/* 한 파일로 읽을 수 있도록 src/styles/tokens.css의 디자인 토큰을 포함한다. */
+:root{
+  --color-surface: #11131c;
+  --color-surface-bright: #373943;
+  --color-surface-container-lowest: #0c0e17;
+  --color-surface-container-low: #191b25;
+  --color-surface-container: #1d1f29;
+  --color-surface-container-high: #282933;
+  --color-on-surface: #e1e1ef;
+  --color-on-surface-variant: #e5beb5;
+  --color-outline: #ac8981;
+  --color-primary: #ffb4a4;
+  --color-on-primary: #640e00;
+  --color-primary-container: #ff5633;
+  --color-on-primary-container: #570b00;
+  --color-secondary: #fff0c8;
+  --color-secondary-container: #fdd000;
+  --color-tertiary: #d4bbff;
+  --color-on-tertiary: #41008b;
+  --color-tertiary-container: #a775ff;
+  --font-display-hero: "Bricolage Grotesque", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-headline-lg: "Bricolage Grotesque", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-body-lg: "Plus Jakarta Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-body-md: "Plus Jakarta Sans", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-label-numeric: "Space Grotesk", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --text-display-hero: 56px;
+  --text-display-hero--line-height: 64px;
+  --text-display-hero--letter-spacing: -0.03em;
+  --text-display-hero-mobile: 36px;
+  --text-display-hero-mobile--line-height: 44px;
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 44px;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg-mobile: 26px;
+  --text-headline-lg-mobile--line-height: 34px;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-md: 15px;
+  --text-body-sm: 13px;
+  --text-label-badge: 12px;
+  --text-label-badge--line-height: 16px;
+  --text-label-badge--letter-spacing: 0.05em;
+  --radius: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-full: 9999px;
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+  --bg:var(--color-surface); --paper:var(--color-surface-container); --low:var(--color-surface-container-low);
+  --ink:var(--color-on-surface); --line:var(--color-surface-bright); --sub:var(--color-on-surface-variant);
+  --hint:color-mix(in srgb,var(--ink) 74%,var(--low)); --coral:var(--color-primary);
+  --gold:var(--color-secondary-container); --violet:var(--color-tertiary); --hot:var(--color-primary-container);
+  --xs:var(--spacing-space-xs); --sm:var(--spacing-space-sm); --md:var(--spacing-space-md);
+  --lg:var(--spacing-space-lg); --xl:var(--spacing-space-xl); --r:var(--radius-md);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--text-body-md)/1.68 var(--font-body-md);word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+::selection{background:var(--violet);color:var(--color-on-tertiary)}
+a{color:var(--coral);text-decoration-thickness:1px;text-underline-offset:var(--xs)}
+a:hover{color:var(--gold)}
+button,input,select{font:inherit;color:inherit}
+button,select,summary,label.switch{cursor:pointer}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sm);padding:var(--sm) var(--md);border:1px solid var(--line);border-radius:var(--radius);background:var(--color-surface-container-high);color:var(--ink);font-size:var(--text-body-sm);font-weight:700;min-height:44px;text-decoration:none}
+button:hover,.btn:hover{background:var(--line);color:var(--ink)}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.primary{background:var(--hot);color:var(--color-on-primary-container);border-color:transparent;border-radius:var(--r);padding:var(--md) var(--lg);font-size:var(--text-body-md)}
+.primary:hover{background:var(--coral);color:var(--color-on-primary)}
+h1,h2,h3,h4,p,figure,ol,ul,dl,dd,pre,blockquote{margin:0}
+h1,h2,h3{font-family:var(--font-headline-lg);text-wrap:balance}
+h1{font:800 var(--text-display-hero)/var(--text-display-hero--line-height) var(--font-display-hero);letter-spacing:var(--text-display-hero--letter-spacing);margin:var(--md) 0 var(--lg)}
+h2{font-size:var(--text-headline-lg);line-height:var(--text-headline-lg--line-height);letter-spacing:var(--text-headline-lg--letter-spacing)}
+h3{font-size:var(--text-headline-md);line-height:var(--text-headline-md--line-height);letter-spacing:var(--text-headline-md--letter-spacing)}
+h4{font-size:var(--text-body-lg);line-height:var(--text-body-lg--line-height)}
+p+p{margin-top:var(--sm)}
+b,strong{font-weight:700}
+small,.small{font-size:var(--text-body-sm);color:var(--hint);line-height:1.6}
+code,pre,.num,.tag,.eyebrow,.navnum{font-family:var(--font-label-numeric);font-variant-numeric:tabular-nums}
+code{color:var(--violet);overflow-wrap:anywhere}
+pre{background:var(--color-surface-container-lowest);padding:var(--md);border-radius:var(--radius);white-space:pre-wrap;word-break:break-word;line-height:1.8;font-size:var(--text-body-md)}
+pre code{color:inherit}
+svg{display:block;max-width:100%;flex-shrink:0}
+.icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wrap{width:min(100% - var(--xl) * 2,1200px);margin-inline:auto}
+.stack{display:grid;gap:var(--md)}
+.stack-lg{display:grid;gap:var(--lg)}
+.stack>*+*,.stack-lg>*+*{margin-top:0}
+.row{display:flex;flex-wrap:wrap;gap:var(--sm) var(--md);align-items:center}
+.split{display:flex;justify-content:space-between;gap:var(--md);align-items:center;flex-wrap:wrap}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lg)}
+.panel{background:var(--paper);border-radius:var(--r);padding:var(--lg)}
+.inset{background:var(--low);border-radius:var(--r);padding:var(--md)}
+.note{padding:var(--sm) 0 var(--sm) var(--md);border-left:3px solid var(--violet);color:var(--ink)}
+.dim{color:var(--hint)}
+.coral{color:var(--coral)}.gold{color:var(--gold)}.violet{color:var(--violet)}
+.eyebrow,.tag,.navnum{font-size:var(--text-label-badge);font-weight:700;letter-spacing:var(--text-label-badge--letter-spacing)}
+.eyebrow{display:flex;align-items:center;gap:var(--sm);color:var(--coral)}
+.tag{display:inline-flex;align-items:center;gap:var(--xs);border-radius:var(--radius-full);background:var(--color-surface-container-high);padding:var(--xs) var(--sm);line-height:var(--text-label-badge--line-height);width:fit-content}
+.tag::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.tag.plan::before{background:none;border:1px dashed currentColor}
+.tag.plan{color:var(--gold)}
+.skip{position:absolute;top:-200px;z-index:15;padding:var(--md);background:var(--paper)}
+.skip:focus{top:0}
+header{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 96%,transparent);z-index:10;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:var(--lg);min-height:72px}
+.logo{display:inline-flex;align-items:center;gap:var(--sm);font:800 var(--text-headline-md)/1 var(--font-display-hero);color:var(--ink);text-decoration:none}
+.logo small{font:500 var(--text-body-sm)/1 var(--font-body-md);border-left:1px solid var(--line);padding-left:var(--md);margin-left:var(--sm)}
+nav{display:flex;gap:var(--lg);align-self:stretch;margin-left:auto}
+nav a{display:flex;align-items:center;position:relative;color:var(--hint);font-weight:700;font-size:var(--text-body-sm);text-decoration:none;white-space:nowrap}
+nav a[aria-current],nav a:hover{color:var(--coral)}
+nav a[aria-current]::after{position:absolute;content:"";height:2px;background:var(--hot);bottom:0;width:100%}
+#read{position:absolute;left:0;bottom:-1px;height:1px;background:var(--hot);width:0}
+.print{min-height:40px;padding:var(--sm);background:transparent}
+.hero{display:grid;grid-template-columns:1fr 1.04fr;align-items:center;gap:var(--xl);padding-block:calc(var(--xl) * 1.6) var(--xl)}
+.hero .lead{font-size:var(--text-body-lg);line-height:var(--text-body-lg--line-height);max-width:26em;color:var(--hint)}
+.hero .row{margin-top:var(--lg)}
+.graphic{padding:var(--lg);border:1px solid var(--line);border-radius:var(--radius-lg);background:radial-gradient(ellipse at 25% 100%,color-mix(in srgb,var(--color-tertiary-container) 9%,transparent),transparent 58%),var(--low)}
+.graphic figcaption{color:var(--ink);font-weight:700}
+.diagram{width:100%;font:500 15px var(--font-body-md);fill:var(--ink)}
+.diagram .label{font-family:var(--font-label-numeric);font-weight:700;font-size:16px}
+.diagram .point{stroke-width:4;fill:var(--low)}
+.diagram .old{color:var(--coral)}
+.diagram .new{color:var(--gold)}
+#hero-art[data-fixed=true] .after{color:var(--gold)}
+#hero-art[data-fixed=true] .copy{stroke:var(--gold);stroke-dasharray:none}
+#hero-art[data-fixed=true] .xmark{display:none}
+#hero-art[data-fixed=false] .checkmark{display:none}
+.graphic .foot{display:flex;gap:var(--sm);align-items:center;justify-content:space-between}
+.graphic button{flex-shrink:0;color:var(--gold)}
+.overview{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;padding:0;gap:var(--lg)}
+.overview a{display:grid;gap:var(--xs);color:var(--ink);text-decoration:none;padding:var(--md) 0;border-top:2px solid var(--line)}
+.overview a:hover{border-color:var(--coral)}
+.overview b{display:flex;align-items:center;gap:var(--sm);font-size:var(--text-body-lg)}
+.overview .icon{color:var(--violet)}
+.overview li:nth-child(4) .icon{color:var(--gold)}
+.chapter{padding-top:calc(2 * var(--xl));display:grid;gap:var(--lg);min-width:0}
+.chapter>div,.duo>*,.stack>*,.lab>*,.item>*,.timeline>*{min-width:0}
+.intro{display:grid;gap:var(--sm)}
+.intro>p{max-width:50em;font-size:var(--text-body-lg);color:var(--hint)}
+.index{font:700 var(--text-body-sm)/1.5 var(--font-label-numeric);color:var(--coral);display:flex;align-items:center;gap:var(--sm)}
+.index::before{content:"";width:24px;height:2px;background:var(--hot)}
+.lab{display:grid;grid-template-columns:minmax(0, .85fr) minmax(0,1.4fr);gap:var(--xl);align-items:start}
+select,input[type=text]{display:block;width:100%;min-height:48px;border:1px solid var(--line);background:var(--bg);border-radius:var(--radius);padding:var(--sm) var(--md);margin-top:var(--sm);font-size:1rem}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:var(--md);min-height:48px}
+.switch input{flex:none;appearance:none;margin:0;width:44px;height:26px;background:var(--line);border-radius:var(--radius-full);position:relative}
+.switch input::after{position:absolute;content:"";width:18px;height:18px;inset:4px auto auto 4px;border-radius:50%;background:var(--ink);transition:transform .16s}
+.switch input:checked{background:var(--violet)}
+.switch input:checked::after{background:var(--color-on-tertiary);transform:translateX(18px)}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sm)}
+.shots code{display:block;font-size:var(--text-body-lg);font-weight:700}
+#result{font-size:var(--text-headline-md);font-weight:700}
+#steps{list-style:none;padding:0;display:grid}
+#steps li{display:grid;grid-template-columns:auto minmax(7.6em,.7fr) minmax(0,1.35fr);column-gap:var(--md);padding:var(--md) 0;align-items:start;position:relative}
+#steps li:not(:last-child)::before{content:"";position:absolute;left:14px;top:44px;bottom:-16px;border-left:1px solid var(--line)}
+#steps .dot,.step b{width:29px;height:29px;border:1px solid currentColor;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--paper)}
+#steps small{display:block}
+[data-state=ok]{--signal:var(--gold)}
+[data-state=bad]{--signal:var(--coral)}
+[data-state=note]{--signal:var(--violet)}
+[data-state=skip]{--signal:var(--hint);color:var(--hint)}
+.dot,#result,#msg-check{color:var(--signal)}
+.flow{display:flex;gap:var(--sm);align-items:stretch;list-style:none;padding:0}
+.flow li{flex:1;display:grid;gap:var(--xs);align-content:center;padding:var(--md);background:var(--low);position:relative;border-radius:var(--r);min-width:0}
+.flow li:not(:last-child){margin-right:var(--md)}
+.flow li:not(:last-child)::after{content:"→";position:absolute;right:calc(0px - var(--lg));width:var(--lg);text-align:center;align-self:center;color:var(--coral);font-size:var(--text-body-lg)}
+.flow b{color:var(--violet)}
+.flow li.plan{outline:1px dashed var(--color-outline)}
+.flow .plan b{color:var(--gold)}
+table{border-collapse:collapse;text-align:left;width:100%;table-layout:fixed}
+th,td{padding:var(--md);vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{font-size:var(--text-body-sm);background:var(--paper);color:var(--hint)}
+tbody th{font-weight:700;color:var(--ink)}
+th:first-child{width:23%}
+th:nth-child(2){width:29%}
+tbody tr:last-child>*{border-bottom:0}
+details{background:var(--paper);border-radius:var(--r)}
+summary{position:relative;list-style:none;display:flex;align-items:center;gap:var(--md);padding:var(--lg);padding-right:calc(var(--xl) + var(--md));font-size:var(--text-body-lg);font-weight:700}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:var(--lg);font:400 var(--text-headline-md)/1 var(--font-body-lg);color:var(--coral)}
+details[open]>summary::after{content:"−"}
+summary:hover{color:var(--coral)}
+details>div{padding:0 var(--lg) var(--lg)}
+summary code{min-width:9em;font-size:var(--text-body-lg)}
+.commands{display:grid;grid-template-columns:auto 1fr;gap:var(--sm) var(--lg);align-content:start}
+.commands dt{color:var(--violet)}
+.list{padding-left:var(--lg);display:grid;gap:var(--sm)}
+.list li::marker{color:var(--coral);font-weight:700}
+.timeline{position:relative;padding-left:var(--xl);display:grid;gap:var(--lg)}
+.timeline::before{content:"";position:absolute;left:11px;top:20px;bottom:20px;border-left:1px solid var(--line)}
+.item{position:relative;display:grid;grid-template-columns:minmax(0,.44fr) minmax(0,1fr);gap:var(--lg);padding:var(--lg) 0;border-top:1px solid var(--line)}
+.item::before{position:absolute;content:"";left:-36px;top:33px;background:var(--bg);border:3px solid var(--violet);width:10px;height:10px;border-radius:50%}
+.item h3{color:var(--violet);margin-bottom:var(--xs)}
+.item .eyebrow{margin-top:var(--sm)}
+.shortcut{display:flex;flex-wrap:wrap;gap:var(--sm);align-items:center}
+.shortcut a,.shortcut button{background:var(--color-surface-container-high);color:var(--ink);text-decoration:none;font-size:var(--text-body-sm);padding:var(--sm) var(--md);border:1px solid var(--line);border-radius:var(--radius);min-height:44px;display:inline-flex;align-items:center}
+.shortcut :is(a,button):hover{color:var(--gold)}
+.shortcut [aria-pressed=true]{color:var(--color-on-tertiary);background:var(--violet)}
+.skills{display:grid;gap:var(--md)}
+.skills .num{color:var(--hint);font-size:var(--text-body-sm)}
+.skills .quote{color:var(--color-secondary);border-left:2px solid var(--gold);padding-left:var(--md)}
+.skills details>div{display:grid;gap:var(--lg)}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--lg)}
+.step{display:flex;gap:var(--md);align-items:flex-start}
+.step b{flex-shrink:0;color:var(--violet)}
+.step h4{margin-bottom:var(--xs)}
+.review{display:grid;grid-template-columns:1fr 1fr;gap:var(--sm) var(--xl);padding-left:var(--lg)}
+.review li::marker{color:var(--violet);font-weight:700}
+.references{border-top:1px solid var(--line);margin-top:calc(2 * var(--xl));padding-block:var(--xl)}
+.references a{font-size:var(--text-body-sm)}
+[hidden]{display:none!important}
+@media(max-width:1024px){
+  .wrap{width:calc(100% - 2 * var(--lg))}
+  .hero{gap:var(--lg);grid-template-columns:1fr 1fr}
+  h1{font-size:var(--text-display-hero-mobile);line-height:var(--text-display-hero-mobile--line-height)}
+  nav{gap:var(--md)}
+  .logo small{display:none}
+  .lab{gap:var(--lg);grid-template-columns:minmax(0,.87fr) minmax(0,1.2fr)}
+  .flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow li:not(:last-child){margin-right:0}
+  .flow li:not(:last-child)::after{content:none}
+  .graphic .foot{flex-wrap:wrap}
+  .overview{gap:var(--md)}
+  .overview b{font-size:var(--text-body-md)}
+  .overview .icon{width:16px}
+  .item{grid-template-columns:minmax(0,1fr);gap:var(--md)}
+  #steps li{grid-template-columns:auto 1fr}
+  #steps li>span:last-child{grid-column:2}
+  #steps small{display:inline;margin-left:var(--sm)}
+  .commands{grid-template-columns:minmax(0,1fr);gap:var(--xs)}.commands dd+dt{margin-top:var(--sm)}
+}
+@media(max-width:767px){
+  html{scroll-padding-top:112px}
+  .wrap{width:calc(100% - 2 * var(--md))}
+  .bar{min-height:0;flex-wrap:wrap;gap:0;justify-content:space-between;padding-top:var(--sm)}
+  .logo small{display:inline;margin-left:0;padding-left:var(--sm)}
+  nav{order:3;flex:1 0 100%;justify-content:space-between;gap:var(--xs);min-height:48px}
+  nav a{font-size:var(--text-label-badge)}
+  .hero,.duo,.lab,.steps,.review{grid-template-columns:minmax(0,1fr)}
+  .hero{padding-block:var(--xl) var(--md)}
+  .hero .lead,.intro>p{font-size:var(--text-body-md);line-height:1.7}
+  h2{font-size:var(--text-headline-lg-mobile);line-height:var(--text-headline-lg-mobile--line-height)}
+  .chapter{padding-top:calc(1.5 * var(--xl))}
+  .graphic,.panel,.inset{padding:var(--md)}
+  .graphic .foot{align-items:start}
+  .overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--md)}
+  .overview li:first-child{grid-column:1/-1}
+  .overview a{padding-block:var(--sm)}
+  .timeline{padding-left:var(--lg)}.timeline::before{left:3px}.item::before{left:-28px}
+  .flow{grid-template-columns:minmax(0,1fr)}
+  .flow li{display:block}
+  .flow li b{margin-right:var(--sm)}
+  .flow li:not(:last-child){margin-bottom:var(--md)}
+  .flow li:not(:last-child)::after{content:"↓";right:50%;bottom:calc(0px - var(--lg));height:var(--lg)}
+  table,tbody,tr,tbody th,td{display:block}
+  thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+  tbody tr{border-bottom:1px solid var(--line);padding:var(--md) 0}
+  th:first-child,th:nth-child(2){width:auto}
+  td,tbody th{border:none;padding:var(--xs) 0}
+  td:first-of-type{color:var(--sub);font-size:var(--text-body-sm)}
+  summary{padding:var(--md);padding-right:var(--xl);display:block;font-size:var(--text-body-md)}
+  summary code{display:block;min-width:0}
+  .skills .num{display:none}
+  summary::after{right:var(--md);top:var(--md)}
+  details>div{padding:0 var(--md) var(--md)}
+  .shots .inset{padding:var(--sm)}.shots code{font-size:var(--text-body-md)}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media print{
+  :root{color-scheme:light;--bg:white;--ink:black;--hint:black;--sub:black;--line:silver;--coral:black;--violet:black;--gold:black;--paper:white;--low:white;--color-surface-container-lowest:white}
+  body{font-size:10pt}
+  header,.skip,.hero .row,button,.shortcut,.switch,.overview,.interactive{display:none!important}
+  .wrap{width:100%}
+  .hero,.chapter,.panel,.references{padding-block:var(--md);margin-top:0}
+  .hero,.lab,.duo,.steps{display:block}
+  .graphic{max-width:28rem;margin-top:var(--md);background:transparent}
+  h1,h2,h3,h4,summary{break-after:avoid}
+  tr,pre,.item,.step,.flow,figure,.inset,.intro{break-inside:avoid}
+  .item{grid-template-columns:1fr 2fr}
+  .skills .step{margin-top:var(--md)}
+  th,td{padding:var(--sm)}
+  .tag{background:transparent}
+  summary::after{content:""}
+}
+</style>
+</head>
+<body>
+<a href="#overview" class="skip">본문으로 건너뛰기</a>
+<header>
+  <div class="wrap bar">
+    <a href="#overview" class="logo" aria-label="Kift 프론트엔드 가이드 처음으로">
+      <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--hot)"/><g fill="none" stroke="var(--color-on-primary-container)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7v18m14-18-12 10m4-3 8 10"/></g><circle cx="23" cy="7" r="3" fill="var(--color-on-primary-container)"/></svg>
+      Kift <small>프론트엔드 가이드</small>
+    </a>
+    <nav aria-label="문서 목차">
+      <a href="#overview" aria-current="location">전체 흐름</a>
+      <a href="#lab">모의 실험</a>
+      <a href="#git">Git 훅</a>
+      <a href="#ai">AI 훅</a>
+      <a href="#skills">스킬</a>
+      <a href="#ci">CI</a>
+    </nav>
+    <button id="print" class="print" type="button" aria-label="전체 설명 펼쳐 인쇄 또는 PDF로 저장">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1"/></svg>인쇄
+    </button>
+  </div>
+  <div id="read"></div>
+</header>
+<main class="wrap">
+  <section id="overview" aria-labelledby="title">
+    <div class="hero">
+      <div>
+        <div class="eyebrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8m12-7c0 6-12 2-12 7"/></svg> KIFT &nbsp;/&nbsp; 프론트엔드 하네스</div>
+        <h1>Git 훅과 AI 훅,<br><span class="coral">스킬은 언제 쓸까?</span></h1>
+        <p class="lead">카운트다운 코드를 고쳤는데 PR은 왜 실패했을까요? 파일을 수정한 순간부터 GitHub가 검사할 때까지, 각 단계에서 어떤 코드를 보는지 따라가 봐요.</p>
+        <div class="row"><a href="#lab" class="btn primary">직접 실험하기 <span aria-hidden="true">↓</span></a><a href="#git">Git 훅부터 읽기</a></div>
+      </div>
+      <figure class="graphic" id="hero-art" data-fixed="false">
+        <figcaption class="split"><span>한 파일, 두 가지 버전</span><span class="small">이벤트 카운트다운</span></figcaption>
+        <svg class="diagram" viewBox="0 0 448 224" role="img" aria-labelledby="d-title d-desc">
+          <title id="d-title">git add 전후의 파일 내용</title>
+          <desc id="d-desc">작업 파일은 serverNow()로 바꿨지만 이전에 담은 Date.now()가 커밋에 들어가요.</desc>
+          <defs>
+            <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="var(--line)"/></pattern>
+          </defs>
+          <rect width="448" height="200" y="12" fill="url(#grid)"/>
+          <path d="M40 66H369 M132 156H408" stroke="var(--line)" stroke-width="2" fill="none"/>
+          <path d="M40 66H248" stroke="var(--violet)" stroke-width="3" fill="none"/>
+          <path d="M40 66C112 66 60 156 132 156H392" stroke="var(--coral)" stroke-width="3" fill="none"/>
+          <path class="copy" d="M248 66C320 66 264 156 340 156H392" stroke="var(--hint)" stroke-width="3" stroke-dasharray="6 6" fill="none"/>
+          <g class="old" stroke="currentColor"><circle cx="40" cy="66" r="8" class="point"/><circle cx="132" cy="156" r="8" class="point"/></g>
+          <circle cx="248" cy="66" r="8" class="point" stroke="var(--gold)"/>
+          <g class="after old" stroke="currentColor"><circle cx="392" cy="156" r="17" fill="var(--low)" stroke-width="2"/>
+            <g stroke-width="3" stroke-linecap="round" fill="none"><path class="xmark" d="m386 150 12 12m0-12-12 12"/><path class="checkmark" d="m385 156 5 5 9-11"/></g>
+          </g>
+          <g class="label"><text x="4" y="41" fill="var(--coral)">Date.now()</text><text x="248" y="41" text-anchor="middle" fill="var(--gold)">serverNow()</text>
+            <text x="132" y="190" text-anchor="middle" fill="var(--coral)">Date.now()</text>
+            <text id="after-code" class="after old" x="441" y="190" text-anchor="end" fill="currentColor">Date.now()</text>
+          </g>
+          <g><text x="144" y="56" text-anchor="middle">코드 수정</text><text x="442" y="72" text-anchor="end">작업 파일</text>
+            <text x="12" y="120">git add</text><text id="add-label" x="307" y="109">다시 담기 전</text>
+            <text x="191" y="144">git commit</text><text x="132" y="213" text-anchor="middle" fill="var(--hint)">스테이징</text>
+            <text x="441" y="213" text-anchor="end" fill="var(--hint)">커밋할 내용</text>
+          </g>
+        </svg>
+        <div class="foot">
+          <span class="small" id="art-note" aria-live="polite">이전 코드가 커밋에 들어가요.</span>
+          <button type="button" id="readd">git add 다시 해 보기</button>
+        </div>
+      </figure>
+    </div>
+    <ul class="overview" aria-label="다섯 가지 역할">
+      <li><a href="#rules"><b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3-3-6-3-10-3V3c4 0 7 0 10 3 3-3 6-3 10-3v15c-4 0-7 0-10 3Zm0-15v15"/></svg>AGENTS.md</b><small>팀이 지키는 공통 규칙</small></a></li>
+      <li><a href="#skills"><b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>스킬 4개</b><small>요청에 맞는 작업 순서</small></a></li>
+      <li><a href="#ai"><b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 9l3 3-3 3m6 0h4"/></svg>AI 훅 4개</b><small>AI 도구의 작업 중 검사</small></a></li>
+      <li><a href="#git"><b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5m10 0h5"/><circle cx="12" cy="12" r="5"/></svg>Git 훅 2개</b><small class="gold">커밋 검사 도입 예정</small></a></li>
+      <li><a href="#ci"><b><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>CI 2개</b><small>GitHub에서 자동 검증</small></a></li>
+    </ul>
+  </section>
+  <section class="chapter" id="lab" aria-labelledby="lab-title">
+    <div class="intro">
+      <div class="index">01 &nbsp;/&nbsp; 모의 실험</div>
+      <h2 id="lab-title">어디서 실수를 발견할까요?</h2>
+      <p>같은 상황에서 Git 훅을 켰을 때와 껐을 때를 비교해 보세요. 아래 선택은 모의 실험에만 적용돼요. 실제 파일과 Git 설정은 그대로예요.</p>
+    </div>
+    <div class="panel lab">
+      <div class="stack">
+        <label for="scenario"><b>이벤트 파트에서 생긴 일</b>
+          <select id="scenario">
+            <option value="miss">코드를 고친 뒤 git add를 잊었어요</option>
+            <option value="time">Date.now()를 그대로 뒀어요</option>
+            <option value="title">커밋 제목을 ‘수정’으로 썼어요</option>
+            <option value="scope">결제 파트까지 수정했어요</option>
+            <option value="good">코드를 고치고 다시 git add 했어요</option>
+          </select>
+        </label>
+        <div>
+          <label class="switch"><span>AI 훅 사용 <small>활성화 가정</small></span><input type="checkbox" role="switch" id="agent" checked></label>
+          <label class="switch"><span>Git 훅 사용 <small>도입 후 가정</small></span><input type="checkbox" role="switch" id="hooks"></label>
+        </div>
+        <div class="shots">
+          <div class="inset"><small>현재 파일</small><code id="current"></code></div>
+          <div class="inset"><small>스테이징</small><code id="staged"></code></div>
+        </div>
+        <div class="inset"><small>커밋 제목</small><div id="commit-title"></div></div>
+        <div class="split"><button id="reset" type="button">처음으로</button><button id="fix" type="button">다시 git add 하기</button></div>
+      </div>
+      <div>
+        <div class="eyebrow">예상 결과</div>
+        <div role="status" aria-atomic="true"><div id="result"></div><p id="explain" class="dim"></p></div>
+        <ol id="steps" aria-label="편집부터 PR까지 검사 단계"></ol>
+      </div>
+    </div>
+    <noscript>모의 실험에는 JavaScript가 필요해요. 아래 본문에서 Git과 AI 훅, 스킬의 설명을 읽을 수 있어요.</noscript>
+    <p class="small">이 실험은 일반적인 <code>git commit</code>을 기준으로 해요. 도입 예정인 <code>pre-commit</code>이 스테이징한 내용 자체를 읽고, <code>commit-msg</code>가 제목 형식을 확인한다고 가정했어요. 추가 수정이 없으면 그 상태로 커밋을 시도하고, 커밋에 성공하면 새 PR을 열어요. 다른 검사는 모두 통과한다고 봐요.</p>
+  </section>
+  <section class="chapter" id="git" aria-labelledby="git-title">
+    <div class="intro">
+      <div class="index">02 &nbsp;/&nbsp; Git 훅</div>
+      <h2 id="git-title">Git이 정해진 순간에 프로그램을 실행해요</h2>
+      <p>Vue가 마운트될 때 <code>onMounted</code>에 등록한 함수를 부르듯, Git도 명령을 처리하는 중간에 등록된 프로그램을 불러요. 개발자가 터미널에서 직접 커밋해도 설치된 Git 훅이 실행돼요.</p>
+    </div>
+    <ol class="flow" aria-label="Git이 관리하는 네 가지 위치">
+      <li><b>1 · 작업 폴더</b>지금 편집 중인 파일<small>저장하면 여기만 바뀌어요.</small></li>
+      <li><b>2 · git add</b>스테이징 영역에 담기<small>선택한 시점의 내용을 기억해요.</small></li>
+      <li class="plan"><b>3 · git commit</b>로컬 기록 만들기<small>두 가지 훅을 연결할 예정이에요.</small></li>
+      <li><b>4 · git push</b>원격 저장소에 전송<small>PR이 열려 있으면 검사가 시작돼요.</small></li>
+    </ol>
+    <div class="duo">
+      <article class="panel stack">
+        <div class="split"><h3>pre-commit</h3><span class="tag plan">도입 예정</span></div>
+        <h4>커밋을 만들기 전에 코드를 확인해요</h4>
+        <p>Git이 커밋을 시작하면 실행돼요. 검사 프로그램이 0 이외의 종료 코드를 돌려주면 커밋을 중단해요. Kift는 스테이징된 파일에 ESLint와 <code>prettier --check</code>를 실행할 계획이에요.</p>
+        <ul class="list"><li>ESLint는 정의되지 않은 변수, 잘못된 import, Vue의 props·emits 규칙 등을 확인해요.</li><li>Prettier는 코드를 다시 써야 할 만큼 형식이 다른지 확인해요. <code>--check</code>는 파일을 수정하지 않아요.</li></ul>
+        <p class="note">파일 이름만 넘기면 검사기가 디스크의 최신 파일을 읽을 수 있어요. 일부만 스테이징한 경우에도 커밋될 내용을 검사하는지는 구현할 때 따로 검증해야 해요.</p>
+      </article>
+      <article class="panel stack">
+        <div class="split"><h3>commit-msg</h3><span class="tag plan">도입 예정</span></div>
+        <h4>커밋 제목을 쓰고 나면 형식을 확인해요</h4>
+        <p>Git이 메시지를 담은 파일 경로를 훅에 넘겨요. Kift에서는 <code>[타입] 한국어 설명</code>을 써요. 계획된 형식 검사는 타입, 공백과 뒤따르는 글자를 확인해요. 한국어 여부와 설명의 정확성은 리뷰에서 살펴요.</p>
+        <div class="stack interactive">
+          <label for="message">제목을 직접 입력해 보세요<input type="text" id="message" value="수정" autocomplete="off" spellcheck="false"></label>
+          <div class="shortcut" id="examples"><button type="button">[feat] 이벤트 카운트다운 추가</button><button type="button">feat: 이벤트</button></div>
+          <div id="msg-check" role="status"></div>
+        </div>
+        <small>허용 타입은 feat, fix, refactor, docs, test, chore예요. <code>Merge </code>와 <code>Revert </code>로 시작하는 Git 메시지는 예외로 통과시킬 계획이에요.</small>
+      </article>
+    </div>
+    <div class="duo">
+      <div class="stack">
+        <h3>실제로 무엇이 커밋될까요?</h3>
+        <dl class="commands"><dt><code>git status --short</code></dt><dd>추적 여부와 변경 상태를 확인해요.</dd>
+          <dt><code>git diff</code></dt><dd>작업 파일과 스테이징의 차이를 봐요.</dd>
+          <dt><code>git diff --cached</code></dt><dd>이번 커밋에 들어갈 변경을 확인해요.</dd>
+          <dt><code>git add -p</code></dt><dd>변경한 부분 중 필요한 것만 골라 담아요.</dd>
+        </dl>
+      </div>
+      <div class="stack">
+        <h3>지금은 어디까지 준비됐나요?</h3>
+        <p>이 저장소를 확인했을 때 <code>.git/hooks/</code>에는 실행되지 않는 <code>.sample</code> 파일만 있었고, 별도의 <code>core.hooksPath</code> 설정도 없었어요. ESLint와 Prettier 명령도 아직 등록되지 않았어요.</p>
+        <p>기본 훅 경로의 로컬 파일은 clone으로 공유되지 않아요. <code>docs/FOUNDATION.md</code> 2절에서는 Lefthook으로 설정을 공유하고 각 개발 환경에 설치하는 방식을 계획하고 있어요.</p>
+      </div>
+    </div>
+    <details>
+      <summary>그 밖의 Git 훅 5개와 실행 순서</summary>
+      <div class="stack">
+        <p>일반 커밋은 <code>pre-commit → prepare-commit-msg → commit-msg → 커밋 생성 → post-commit</code> 순서로 진행돼요. 아래 다섯 가지는 현재 Kift에서 사용 계획이 정해지지 않았어요.</p>
+        <dl class="commands">
+          <dt>prepare-commit-msg</dt><dd>Git이 기본 메시지를 준비한 뒤 편집기에서 열기 전에 실행돼요. 브랜치 이름으로 제목 초안을 채울 수 있어요. 실패하면 중단돼요.</dd>
+          <dt>post-commit</dt><dd>커밋이 생긴 뒤 기록하거나 알림을 보내요. 이미 저장된 커밋을 막을 수 없어요.</dd>
+          <dt>pre-push</dt><dd>원격 브랜치를 갱신하기 전에 실행돼요. 테스트가 실패하면 푸시를 중단할 수 있어요.</dd>
+          <dt>pre-rebase</dt><dd>커밋을 새 기준 위로 옮기기 전에 브랜치 정책을 확인하고 작업을 중단할 수 있어요.</dd>
+          <dt>post-merge</dt><dd>병합을 마친 뒤 의존성 변경 등을 안내할 수 있어요. 이미 끝난 병합은 유지돼요.</dd>
+        </dl>
+      </div>
+    </details>
+  </section>
+  <section class="chapter" id="ai" aria-labelledby="ai-title">
+    <div class="intro">
+      <div class="index">03 &nbsp;/&nbsp; AI 훅</div>
+      <h2 id="ai-title">두 도구가 같은 네 가지 훅을 실행해요</h2>
+      <p>Claude Code와 Codex가 이벤트 정보를 JSON으로 보내면 <code>scripts/hooks/run.mjs</code>가 공용 검사기를 호출해요. 도구별 설정은 언제 어떤 작업에 연결할지 정해요.</p>
+    </div>
+    <div class="panel stack">
+      <div class="split"><h3>내 도구에서 확인하기</h3>
+        <div class="shortcut" role="group" aria-label="연결 설정을 볼 도구"><button type="button" data-client="codex" aria-pressed="true">Codex</button><button type="button" data-client="claude" aria-pressed="false">Claude Code</button></div>
+      </div>
+      <div id="client-route" class="stack" aria-live="polite">
+        <ol class="flow">
+          <li><b id="client-file">.codex/hooks.json</b><small>프로젝트 설정</small></li>
+          <li><b id="client-match">Bash · apply_patch</b><small>명령 전 · 편집 후</small></li>
+          <li><b id="client-run">run.mjs codex</b><small>이벤트 구분</small></li>
+          <li><b>공용 검사 코드</b><small>검사 결과를 도구에 전달</small></li>
+        </ol>
+        <p id="client-info">Codex CLI의 <code>/hooks</code>에서 프로젝트 훅을 검토하고 신뢰를 승인해요. 설정을 인식해도 미승인 상태에서는 실행되지 않을 수 있어요.</p>
+      </div>
+      <small>두 설정의 공용 검사 코드는 임시 저장소에서 이벤트를 재현해 확인했어요. 실제 앱에서의 실행 여부는 각 환경에서 확인해야 해요. Node 26, npm, Git이 필요해요.</small>
+    </div>
+    <div class="timeline">
+      <article class="item" id="session">
+        <div><h3>SessionStart</h3><b>세션을 시작할 때</b><div class="eyebrow">01 &nbsp; / &nbsp; 제한 시간 30초</div></div>
+        <div class="stack">
+          <p>프로젝트를 읽고 현재 브랜치, 공용 함수, 파트별 공개 API, 컴포넌트의 props와 emits, 페이지 조합과 디자인 기준을 AI에 전달해요. 비슷한 화면을 여러 곳에서 따로 만든 경우도 보여 줘요.</p>
+          <div class="inset"><b>이벤트 카운트다운을 요청했다면</b><p>AI가 기존 <code>serverNow()</code>와 <code>useServerNow()</code>를 찾아 시각 로직을 재사용할 수 있어요. 작업할 파트를 묻는 행동은 <code>AGENTS.md</code>에 적힌 지침이에요.</p></div>
+          <small>직접 확인 &nbsp; <code>npm run consistency:context</code> &nbsp;·&nbsp; <code>scripts/consistency/context.mjs</code></small>
+        </div>
+      </article>
+      <article class="item" id="before">
+        <div><h3>PreToolUse</h3><b>AI가 셸 명령을 실행하기 직전</b><div class="eyebrow">02 &nbsp; / &nbsp; 제한 시간 10초</div></div>
+        <div class="stack">
+          <p>두 도구의 <code>Bash</code> 이벤트에서 명령 문자열을 확인해요. <code>block-dangerous.mjs</code>가 금지 패턴을 찾으면 실행 전에 <code>permissionDecision: deny</code>와 거부 이유를 반환해요.</p>
+          <dl class="commands inset">
+            <dt>일반 명령</dt><dd><code>git status</code>는 이 검사를 통과해요. 별도 도구 권한은 남아 있어요.</dd>
+            <dt>실행 거부</dt><dd><code>rm -rf</code>, <code>git reset --hard</code>, <code>git clean -f</code>, <code>git push --force</code> 및 단축형, <code>--force-with-lease</code>, <code>+refspec</code> 등 강제 푸시 패턴을 확인해요.</dd>
+          </dl>
+          <p>빈 명령도 거부해요. 명령 문자열을 검사하므로 모든 실행 결과를 예측할 수는 없어요. 개발자가 별도 터미널에서 입력한 명령은 이 이벤트를 거치지 않아요.</p>
+        </div>
+      </article>
+      <article class="item" id="after">
+        <div><h3>PostToolUse</h3><b>AI가 파일을 편집한 직후</b><div class="eyebrow">03 &nbsp; / &nbsp; 제한 시간 30초</div></div>
+        <div class="stack">
+          <p>Claude Code는 <code>Edit</code>과 <code>Write</code>, Codex는 <code>apply_patch</code> 후에 실행해요. 패치에서 추가·수정·삭제·이동 경로를 읽고, 대상 경로가 없으면 미커밋 파일을 확인해요.</p>
+          <p>오류가 있으면 <code>decision: block</code>과 이유를 보내고 경고는 추가 정보로 전달해요. 편집 내용은 그대로 남기 때문에 AI가 직접 고쳐야 해요. 세션 ID가 있으면 편집할 때 같은 파일의 파트 경고를 한 번만 알려 줘요.</p>
+          <pre><code><span class="coral">// 직접 기기 시각을 읽으면 서버 시각 규칙 위반</span>
+const left = openAt - Date.now()
+
+<span class="gold">// 현재 시각을 인자로 받아 표시할 시간만 계산</span>
+function remainingTime(openAt, now) {
+  return Math.max(0, openAt - now)
+}</code></pre>
+          <p class="small">호출부는 공용 시각 함수를 사용해요. <code>server-time.js</code>의 보정값은 서버 시각을 설정하기 전까지 0이에요. 함수 사용만으로 동기화가 보장되지는 않으며 구매 가능 상태는 서버 응답을 따라요.</p>
+        </div>
+      </article>
+      <article class="item" id="stop">
+        <div><h3>Stop</h3><b>AI가 한 번의 응답을 마칠 때</b><div class="eyebrow">04 &nbsp; / &nbsp; 제한 시간 300초</div></div>
+        <div class="stack">
+          <p>현재 작업 폴더의 미커밋 변경을 모아요. <code>git add</code>한 파일, 아직 담지 않은 파일, 새 파일, 삭제된 경로도 포함해요. 파일 내용은 디스크에서 읽어요. 이미 커밋한 변경은 이 범위에서 빠져요.</p>
+          <ol class="list">
+            <li>일관성, 디자인 사용 및 파트 범위를 다시 확인해요.</li>
+            <li><code>src/</code> 변경이 있고 <code>package.json</code>과 <code>node_modules</code>가 있으면 <code>verify.mjs</code>가 등록된 <code>lint</code>, <code>test</code>를 순서대로 실행해요. 한 명령이 실패하면 다음 검증을 멈춰요.</li>
+            <li>현재는 <code>test</code>만 등록되어 전체 테스트를 돌려요. 문서나 훅 코드만 바꾼 경우 테스트를 별도로 실행해야 해요.</li>
+            <li>오류나 검증 실패가 있으면 한 차례 수정을 요청해요. <code>stop_hook_active</code>가 설정된 후속 응답에서는 다시 요청하지 않아요. 경고만 있으면 종료할 수 있어요.</li>
+          </ol>
+          <div class="note">Stop은 전체 빌드와 토큰 재생성 비교를 실행하지 않아요. 작업을 끝낼 때는 <a href="#commands">전체 검증 명령</a>도 확인하세요.</div>
+        </div>
+      </article>
+    </div>
+    <div id="rules" class="stack">
+      <h3>일관성 검사에서 보는 여섯 가지</h3>
+      <p><code>AGENTS.md</code>가 팀 규칙의 원본이에요. <code>scripts/consistency/rules.mjs</code>와 <code>scripts/check-design-usage.mjs</code>는 코드에서 확인 가능한 항목을 검사해요. 아래 표에서 오류와 경고의 차이를 살펴보세요.</p>
+      <table aria-label="일관성 검사와 디자인 사용 검사 항목">
+        <thead><tr><th>검사 대상</th><th>발견한 사례</th><th>판정과 조치</th></tr></thead>
+        <tbody>
+          <tr><th>01 · 폴더와 의존성</th><td>event에서 payment 내부 API를 직접 import</td><td><b class="coral">오류</b> · <code>app → pages → features → shared</code> 방향을 지켜요. 다른 파트는 공개한 <code>index.js</code>를 통해 사용해요.</td></tr>
+          <tr><th>02 · 컴포넌트 계약</th><td><code>defineProps(['isLoading'])</code></td><td><b class="coral">오류</b> · 각 prop에 type과 required 또는 default를 선언해요. emits 누락도 오류예요. <b class="gold">경고</b> · 공통 이름은 <code>loading</code>이에요.</td></tr>
+          <tr><th>03 · 핵심 규칙</th><td>컴포넌트의 직접 fetch, 기기 시각 사용</td><td><b class="coral">오류</b> · 정해진 위치에서 공용 HTTP 클라이언트와 서버 기준 시각을 써요. 환경 변수 접근, <code>v-html</code>도 검사해요.</td></tr>
+          <tr><th>04 · 디자인 토큰</th><td>임의 색상, <code>p-4</code>, <code>text-[13px]</code>, style 속성</td><td><b class="coral">오류</b> · DESIGN.md 토큰을 사용해요. <b class="gold">경고</b> · 비슷한 버튼의 높이나 모서리가 다르면 공용 UI를 검토해요.</td></tr>
+          <tr><th>05 · 파트 경계</th><td>이벤트 브랜치에서 결제 파일 수정</td><td><b class="gold">경고</b> · 팀 규칙상 다른 파트의 코드는 해당 담당자에게 요청해요. 공용 변경은 <code>feature-shared-*</code>로 분리해요. 훅과 <code>--changed</code>에서 확인해요.</td></tr>
+          <tr><th>06 · 화면 문구</th><td><code>1000원</code>, <code>3EA</code>, 딱딱한 종결 표현</td><td><b class="gold">경고</b> · <code>1,000원</code>, <code>3개</code>, 짧은 해요체로 통일해요. 문맥에 맞는지 사람이 살펴요.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section id="skills" class="chapter" aria-labelledby="skills-title">
+    <div class="intro">
+      <div class="index">04 &nbsp;/&nbsp; 스킬</div>
+      <h2 id="skills-title">요청에 따라 작업 순서가 달라져요</h2>
+      <p>스킬은 AI가 작업할 때 읽는 절차서예요. 각 <code>SKILL.md</code>의 이름과 설명에 맞춰 선택하거나, 요청에 이름을 지정할 수 있어요. 작업이 필요할 때 해당 절차를 따라요.</p>
+    </div>
+    <div class="split">
+      <div><code>.agents/skills/</code>에 원본을 두고 Claude Code는 <code>.claude/skills</code> 링크로 같은 파일을 읽어요.</div>
+      <button type="button" id="expand">모두 펼치기</button>
+    </div>
+    <div class="skills" id="skill-list">
+      <details open id="new-feature">
+        <summary><span class="num">01</span><code>new-feature</code>새 기능을 시작할 때</summary>
+        <div>
+          <blockquote class="quote">“new-feature 스킬로 event 파트의 카운트다운을 만들어 줘.”</blockquote>
+          <ol class="flow"><li><b>범위 확인</b>담당자와 브랜치</li><li><b>계약 PR</b>공개할 값과 함수</li><li><b>구현 PR</b>테스트와 코드</li><li><b>자체 리뷰</b>화면과 오류 상태</li></ol>
+          <div class="steps">
+            <div class="step"><b>1</b><div><h4>맡은 파트를 확인해요</h4><p>파트가 없으면 먼저 물어요. 파트의 AGENTS.md, 담당자 표, 변경할 수 있는 파일과 브랜치를 확인해요. PRD의 미정 항목이나 API 차이는 임의로 채우지 않아요.</p></div></div>
+            <div class="step"><b>2</b><div><h4>주고받는 값부터 정해요</h4><p>변환 테스트와 Zod 스키마를 만들어요. ID는 문자열, 금액은 원 단위 숫자, 시각은 epoch ms예요. <code>index.js</code> 공개 이름, MSW 성공·실패 응답과 파트 문서를 맞춘 뒤 연관 담당자가 검토해요.</p></div></div>
+            <div class="step"><b>3</b><div><h4>경계 시각을 테스트해요</h4><p>오픈 10초 전, 정각, 오픈 후의 표시값을 검증해요. model과 composable은 테스트부터 작성해요. HTTP 클라이언트, query, props와 emits를 쓰는 표시 컴포넌트, 페이지 순으로 연결해요.</p></div></div>
+            <div class="step"><b>4</b><div><h4>사용자가 보는 상태를 확인해요</h4><p>검증 명령을 돌리고 <code>VITE_API_MOCKING=true npm run dev</code>로 가짜 응답을 사용해요. 데스크톱·모바일·오류 상태를 확인하고 스크린샷과 함께 리뷰를 준비해요.</p></div></div>
+          </div>
+          <p class="small">원본 &nbsp; <code>.agents/skills/new-feature/SKILL.md</code> &nbsp;·&nbsp; 새 공용 기능은 별도 공용 PR로 분리해요.</p>
+        </div>
+      </details>
+      <details id="review">
+        <summary><span class="num">02</span><code>review</code>변경한 코드를 검토할 때</summary>
+        <div>
+          <blockquote class="quote">“review 스킬로 프론트엔드의 현재 브랜치와 미커밋 변경을 함께 검토해 줘.”</blockquote>
+          <p>브랜치 변경과 작업 중인 파일을 확인한 다음, 아래 열 가지 기준으로 위험을 찾아요. 예를 들어 구매 버튼이 요청 중에도 활성화돼 있다면 중복 주문이 발생할 수 있어요. 화면, 호출 함수, 실패 처리와 테스트를 연결해서 살펴야 해요.</p>
+          <ol class="review">
+            <li><b>구조</b> · 파일 위치와 import 방향이 맞나요?</li>
+            <li><b>계약</b> · 타입, props, emits, 공개 이름과 파트 범위가 맞나요?</li>
+            <li><b>기술 스택</b> · ADR에 없는 라이브러리를 추가했나요?</li>
+            <li><b>핵심 규칙</b> · 서버 기준 시각, 금액, 재시도와 중복 클릭을 확인했나요?</li>
+            <li><b>디자인</b> · 공용 토큰과 상태별 모양을 지키나요?</li>
+            <li><b>접근성</b> · 키보드로 조작할 수 있나요? 카운트다운이 매초 읽히나요?</li>
+            <li><b>테스트</b> · MSW와 가짜 타이머로 재현 가능한가요?</li>
+            <li><b>API</b> · 요청과 응답이 문서와 일치하나요?</li>
+            <li><b>문서</b> · 파트 설명과 결정 사항이 현재 코드와 일치하나요?</li>
+            <li><b>검증</b> · 테스트, 빌드, 일관성 검사를 통과했나요?</li>
+          </ol>
+          <p class="note"><code>git diff develop...HEAD</code>와 <code>git diff</code>에 더해 <code>git diff --cached</code>와 <code>git status --short</code>도 확인하면 스테이징된 변경과 새 파일을 놓칠 가능성이 줄어요.</p>
+          <p class="small">원본 &nbsp; <code>.agents/skills/review/SKILL.md</code> &nbsp;·&nbsp; 결과에 파일·줄 번호, 사용자가 겪을 문제와 구체적인 수정 방법을 적어요.</p>
+        </div>
+      </details>
+      <details id="sync-api">
+        <summary><span class="num">03</span><code>sync-api</code>프론트엔드의 API 문서를 맞출 때</summary>
+        <div>
+          <blockquote class="quote">“sync-api 스킬로 API 문서를 최신 계약과 비교하고, 영향을 받는 프론트 파일을 알려 줘.”</blockquote>
+          <ol class="flow"><li><b>기준</b>docs/API.md의 커밋</li><li><b>비교</b>경로·권한·필드·오류</li><li><b>기록</b>문서와 협의 항목</li><li><b>영향 분석</b>스키마와 MSW</li></ol>
+          <p>가령 가격 필드가 <code>price</code>에서 <code>salePrice</code>로 바뀌었다고 가정해 볼게요. 가짜 응답이 예전 이름을 쓰면 테스트가 지나가도 실제 스키마 검증에서 실패할 수 있어요. 두 이름은 설명용 예시예요.</p>
+          <ol class="list">
+            <li>기준 커밋 이후의 변경에서 메서드, URL, 공개 범위, 요청과 응답, 필수값·null 허용 여부, 인증과 에러 코드를 확인해요. 비밀값은 문서로 옮기지 않아요.</li>
+            <li>화면에서 기대하는 정렬과 상태 전환도 확인해요. 해결된 협의 항목에는 근거를 남기고 기준 커밋과 날짜를 갱신해요.</li>
+            <li>영향받는 Zod 스키마와 MSW 핸들러, 기능 문서를 정리해요. 공용 문서 PR과 담당자별 기능 변경을 구분해요.</li>
+          </ol>
+          <p class="small">원본 &nbsp; <code>.agents/skills/sync-api/SKILL.md</code> &nbsp;·&nbsp; 새 기능을 시작하기 전이나 API 변경 후에 요청해요. 이 스킬이 서버의 변경을 상시 감시하지는 않아요.</p>
+        </div>
+      </details>
+      <details id="design-sync">
+        <summary><span class="num">04</span><code>design-sync</code>Stitch에서 바뀐 디자인을 반영할 때</summary>
+        <div>
+          <blockquote class="quote">“design-sync 스킬로 Stitch에서 받은 디자인과 현재 버튼 토큰의 차이를 확인해 줘.”</blockquote>
+          <ol class="flow"><li><b>Stitch</b>내보낸 자료 비교</li><li><b>DESIGN.md</b>기준값 반영</li><li><b>tokens.css</b>자동 재생성</li><li><b>화면 검증</b>전후 비교와 리뷰</li></ol>
+          <ol class="list">
+            <li>시각 자료와 내보낸 파일에서 색, 글꼴, 크기, 간격, 모서리, 그림자와 컴포넌트를 비교해요. Stitch 설명과 화면 코드가 다르면 실제 화면 값을 확인해요.</li>
+            <li>제품의 콘셉트, 한국어 문구 지침과 Kift가 추가한 컴포넌트 정의는 유지해요. 새 색 조합은 본문 4.5대 1, 큰 글자·아이콘은 3대 1 이상의 대비를 확인해요.</li>
+            <li><code>npm run design:lint</code> 후 <code>npm run design:tokens</code>로 CSS를 생성해요. 생성된 파일은 손으로 수정하지 않아요.</li>
+            <li>토큰 동기화와 화면 간 일관성을 검사해요. 삭제되거나 바뀐 이름의 사용처, 대비값과 변경 전후 스크린샷을 공용 PR에 담아요.</li>
+          </ol>
+          <p class="small">원본 &nbsp; <code>.agents/skills/design-sync/SKILL.md</code> &nbsp;·&nbsp; 저장소에 반영한 뒤에는 DESIGN.md가 기준이에요.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+  <section class="chapter" id="ci" aria-labelledby="ci-title">
+    <div class="intro">
+      <div class="index">05 &nbsp;/&nbsp; GitHub Actions</div>
+      <h2 id="ci-title">PR에 올라온 코드를 다시 확인해요</h2>
+      <p>CI는 팀원이 변경한 코드를 공통 환경에서 자동으로 검증하는 과정이에요. 프론트엔드의 두 워크플로는 PR과 <code>develop</code>·<code>main</code> 푸시에서 실행돼요.</p>
+    </div>
+    <div class="stack">
+      <h3>코드 검증 &nbsp; <code>ci.yml</code></h3>
+      <ol class="flow">
+        <li><b>npm ci</b>잠금 파일로 설치</li><li><b>test</b>자동 테스트</li><li><b>design:check</b>토큰과 화면 코드</li><li><b>consistency</b>전체 일관성</li><li><b>build</b>프로덕션 빌드</li>
+      </ol>
+      <p>전체 일관성 검사는 오류가 있으면 실패하고 경고는 로그에 남겨요. 현재 이 작업에는 커밋 제목과 파트 범위 검사가 없어요. 로컬 훅을 끄거나 설치하지 않은 팀원도 PR 단계에서 위 검사를 받게 돼요.</p>
+    </div>
+    <div class="panel stack">
+      <h3>하네스 검증 &nbsp; <code>harness.yml</code></h3>
+      <div class="duo">
+        <div><h4>디자인 문서 검사</h4><p>지정된 버전의 <code>@google/design.md</code>로 DESIGN.md 형식을 확인해요. 이 과정만으로 사용자가 보는 화면까지 검증되지는 않아요.</p></div>
+        <div><h4>문서와 스킬 연결 검사</h4><p>루트 AGENTS.md 150줄 제한, 필수 문서, 스킬 이름과 설명, 심볼릭 링크, 파트별 AGENTS.md와 CLAUDE.md 연결을 확인해요.</p></div>
+      </div>
+    </div>
+    <div id="commands" class="stack">
+      <h3>작업을 끝내기 전 확인할 명령</h3>
+      <dl class="commands">
+        <dt><code>npm run consistency:context</code></dt><dd>작업 전 공용 기능, 페이지 구성, 공개 API 지도를 확인해요.</dd>
+        <dt><code>npm run consistency -- --changed</code></dt><dd>브랜치 변경과 미커밋 변경에서 파트 범위까지 점검해요.</dd>
+        <dt><code>npm run test</code></dt><dd>실제 서버를 호출하지 않는 프론트 테스트를 실행해요.</dd>
+        <dt><code>npm run design:check</code></dt><dd>토큰 재생성 결과와 저장된 CSS가 같은지, 임의 스타일을 사용했는지 확인해요.</dd>
+        <dt><code>npm run consistency</code></dt><dd>전체 화면 코드에서 구조, 계약과 디자인 차이를 확인해요.</dd>
+        <dt><code>npm run build</code></dt><dd>배포용 파일을 만들 수 있는지 확인해요.</dd>
+      </dl>
+      <p class="note"><b>직접 고친 파일이 있다면</b> 마지막에 <code>git diff --cached</code>로 이번 커밋 내용을 확인하세요. 검사에서 본 파일과 커밋에 담을 내용이 같아야 해요.</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap references stack">
+  <div class="split"><b>Kift · 프론트엔드 하네스</b><a href="#overview">맨 위로 ↑</a></div>
+  <p class="small">이 설명은 2026년 12월 13일 프론트엔드 작업 폴더 기준이에요. 설정이 바뀌면 저장소의 AGENTS.md, docs/HARNESS.md 2·6·8절, docs/FOUNDATION.md 2절과 실제 설정 파일을 확인하세요. 아래 외부 문서를 열 때만 인터넷 연결이 필요해요.</p>
+  <div class="row" aria-label="공식 참고 자료">
+    <a href="https://git-scm.com/docs/githooks">Git 훅 공식 문서 ↗</a>
+    <a href="https://git-scm.com/docs/git-add">git add ↗</a>
+    <a href="https://github.com/evilmartians/lefthook">Lefthook ↗</a>
+    <a href="https://code.claude.com/docs/en/hooks">Claude Code 훅 ↗</a>
+    <a href="https://developers.openai.com/codex/hooks#review-and-trust-hooks">Codex 훅과 신뢰 승인 ↗</a>
+  </div>
+</footer>
+<script>
+(() => {
+  'use strict'
+  const one = id => document.getElementById(id)
+  const all = selector => Array.from(document.querySelectorAll(selector))
+  function setText(id, text, state) {
+    one(id).textContent = text
+    if (state) one(id).dataset.state = state
+  }
+
+  one('readd').addEventListener('click', () => {
+    const fixed = one('hero-art').dataset.fixed === 'false'
+    one('hero-art').dataset.fixed = String(fixed)
+    setText('after-code', fixed ? 'serverNow()' : 'Date.now()')
+    setText('add-label', fixed ? 'git add' : '다시 담기 전')
+    setText('readd', fixed ? '예시 되돌리기' : 'git add 다시 해 보기')
+    setText('art-note', fixed ? '수정한 코드가 커밋에 들어가요.' : '이전 코드가 커밋에 들어가요.')
+    setText('d-desc', fixed ? 'git add로 수정한 serverNow()를 스테이징했어요.' : '현재 파일은 serverNow()지만 커밋할 내용은 Date.now()예요.')
+  })
+
+  const scenario = one('scenario')
+  const agent = one('agent')
+  const hooks = one('hooks')
+  const label = {ok:'✓', bad:'×', note:'!', skip:'–'}
+  function step(stage, event, state, description) {
+    const li = document.createElement('li')
+    li.dataset.state = state
+    const dot = document.createElement('span')
+    dot.className = 'dot'
+    dot.textContent = label[state]
+    dot.setAttribute('aria-hidden','true')
+    const key = document.createElement('div')
+    const name = document.createElement('b')
+    name.textContent = stage
+    const subtitle = document.createElement('small')
+    subtitle.textContent = event
+    key.append(name, subtitle)
+    const detail = document.createElement('span')
+    detail.textContent = description
+    li.append(dot, key, detail)
+    one('steps').append(li)
+  }
+  function simulate() {
+    const mode = scenario.value
+    const missed = mode === 'miss'
+    const badTime = mode === 'time'
+    const title = mode === 'title'
+    const scope = mode === 'scope'
+    const stale = missed || badTime
+    const blockedCode = hooks.checked && stale
+    const blockedTitle = hooks.checked && title
+    const blocked = blockedCode || blockedTitle
+    const time = bad => bad ? 'Date.now()' : 'serverNow()'
+    const msg = title ? '수정' : '[feat] 이벤트 카운트다운 추가'
+    const outcomes = {
+      miss: ['PR 검사 실패', '현재 파일을 고쳐도 스테이징한 코드에는 Date.now()가 남아요.', '다시 git add 하기'],
+      time: ['PR 검사 실패', '편집 경고가 있어도 코드를 그대로 두면 PR의 일관성 검사에서 오류가 나요.', '시각 수정 후 담기'],
+      title: ['제목 규칙 위반을 놓쳐요', '현재 CI에는 제목 형식 검사가 없어요. Git 훅을 켜서 결과를 비교해 보세요.', '제목 고치기'],
+      scope: ['다른 파트의 변경도 들어가요', '파트 경계는 팀 규칙상 지켜야 해요. 현재 자동 검사는 경고만 주거나 이 항목을 생략해요.', '결제 변경 분리하기'],
+      good: ['PR 검사 통과', '현재 파일과 커밋에 담은 내용이 같고, 제목도 팀 규칙에 맞아요.', '']
+    }
+    const [result, reason, fix] = outcomes[mode]
+    setText('current', time(badTime))
+    setText('staged', time(stale))
+    setText('commit-title', msg)
+    setText('fix', fix)
+    one('fix').hidden = !fix
+    setText('result', blockedCode ? '코드 검사에서 커밋 중단' : blockedTitle ? '제목 검사에서 커밋 중단' : result,
+      blocked || stale ? 'bad' : scope || title ? 'note' : 'ok')
+    setText('explain', blockedCode ? (missed ? '현재 파일을 다시 담아야 고친 코드로 커밋할 수 있어요.' : '시각을 읽는 코드를 고치고 git add로 다시 담아야 해요.') :
+      blockedTitle ? '제목 앞에 허용된 타입을 대괄호로 감싸고 공백과 설명을 적어야 해요.' : reason)
+    one('steps').replaceChildren()
+    if (agent.checked) {
+      step('AI 편집 직후', 'PostToolUse', scope ? 'note' : badTime ? 'bad' : 'ok', scope ? '경고 · 이벤트 브랜치에서 결제 파일을 고쳤어요.' : badTime ? '시각 오류를 발견했지만 고치지 않았어요.' : missed || mode === 'good' ? '시각 오류를 발견한 뒤 현재 파일을 고쳤어요.' : '편집한 파일이 규칙을 통과해요.')
+      step('AI 응답 종료', 'Stop', badTime ? 'bad' : scope ? 'note' : 'ok', badTime ? '한 번 수정을 요청해요. 오류가 남은 경우를 가정해요.' : scope ? '파트 범위 경고만 있어 응답을 마칠 수 있어요.' : '현재 파일 검사와 테스트를 통과해요.')
+    } else {
+      step('AI 편집 직후','PostToolUse','skip','훅을 꺼서 편집 검사를 건너뛰어요.')
+      step('AI 응답 종료','Stop','skip','종료 검사와 자동 테스트를 건너뛰어요.')
+    }
+    step('Git 코드 검사','pre-commit', !hooks.checked ? 'skip' : blockedCode ? 'bad' : 'ok',
+      !hooks.checked ? '현재 로컬에 설치되지 않았어요.' : blockedCode ? '스테이징에 Date.now()가 남아 있어요.' : '스테이징한 코드가 검사를 통과해요.')
+    step('Git 제목 검사','commit-msg', !hooks.checked || blockedCode ? 'skip' : blockedTitle ? 'bad' : 'ok',
+      !hooks.checked ? '현재 로컬에 설치되지 않았어요.' : blockedCode ? '앞 단계에서 커밋을 중단했어요.' : blockedTitle ? '‘수정’에는 타입이 빠져 있어요.' : '제목 형식이 맞아요.')
+    step('로컬 커밋','git commit',blocked ? 'skip' : stale || title || scope ? 'note' : 'ok',
+      blocked ? '커밋을 만들지 않았어요.' : title ? '‘수정’이라는 제목으로 저장해요.' : scope ? '이벤트 파일과 결제 파일을 함께 저장해요.' : time(stale) + ' 버전을 기록해요.')
+    step('PR 검사','GitHub Actions',blocked ? 'skip' : stale ? 'bad' : scope || title ? 'note' : 'ok',
+      blocked ? '새 커밋이 없어 PR 검사를 실행하지 않아요.' : stale ? '실패 · 커밋한 코드의 시각 오류를 발견해요.' : scope ? '통과 · 전체 검사에 파트 범위가 빠져 있어요.' : title ? '통과 · 커밋 제목은 검사하지 않아요.' : '커밋된 코드가 검사를 통과해요.')
+  }
+  for (const input of [scenario, agent, hooks]) input.addEventListener('change', simulate)
+  one('reset').onclick = () => {
+    scenario.value = 'miss'
+    agent.checked = true
+    hooks.checked = false
+    simulate()
+  }
+  one('fix').onclick = () => {
+    scenario.value = 'good'
+    simulate()
+    scenario.focus({preventScroll:true})
+  }
+  simulate()
+
+  function checkTitle() {
+    const value = one('message').value
+    const exempt = /^(Merge |Revert )/.test(value)
+    const valid = /^\[(feat|fix|refactor|docs|test|chore)\] .+/.test(value)
+    setText('msg-check', exempt ? '예외 통과 · 병합 또는 되돌리기 제목이에요.' : valid ? '형식 통과 · 설명도 한국어로 구체적으로 적었는지 확인하세요.' : '형식 오류 · [타입] 다음에 공백과 설명을 적어 주세요.', exempt || valid ? 'ok' : 'bad')
+  }
+  one('message').addEventListener('input',checkTitle)
+  for (const button of all('#examples button')) button.onclick = () => {
+    one('message').value = button.textContent
+    checkTitle()
+  }
+  checkTitle()
+  const clients = all('[data-client]')
+  for (const button of clients) button.onclick = () => {
+    const client = button.dataset.client
+    const codex = client === 'codex'
+    clients.forEach(el => el.setAttribute('aria-pressed', String(el === button)))
+    setText('client-file',codex ? '.codex/hooks.json' : '.claude/settings.json')
+    setText('client-match',codex ? 'Bash · apply_patch' : 'Bash · Edit / Write')
+    setText('client-run','run.mjs ' + client)
+    setText('client-info',codex ? 'Codex CLI의 /hooks에서 프로젝트 훅을 검토하고 신뢰를 승인해요. 설정을 인식해도 미승인 상태에서는 실행되지 않을 수 있어요.' :
+      'Claude Code에서 프로젝트 권한과 훅 설정을 확인해요. /memory로 CLAUDE.md와 AGENTS.md가 함께 로드되는지 확인하고, 새 세션에서 팀 정보가 들어오는지도 살펴요.')
+  }
+  const skills = all('#skill-list details')
+  function syncButton() {
+    setText('expand', skills.every(el => el.open) ? '모두 접기' : '모두 펼치기')
+  }
+  skills.forEach(el => el.addEventListener('toggle',syncButton))
+  one('expand').onclick = () => {
+    const open = skills.some(el => !el.open)
+    skills.forEach(el => { el.open = open })
+    syncButton()
+  }
+  function openTarget() {
+    const target = one(location.hash.slice(1))
+    if (target && target.tagName === 'DETAILS') target.open = true
+  }
+  window.addEventListener('hashchange',openTarget)
+  openTarget()
+  let closed = []
+  window.addEventListener('beforeprint', () => {
+    closed = all('details:not([open])')
+    closed.forEach(el => { el.open = true })
+  })
+  window.addEventListener('afterprint', () => {
+    closed.forEach(el => { el.open = false })
+    closed = []
+  })
+  one('print').onclick = () => window.print()
+  const links = all('nav a')
+  const sections = links.map(el => one(el.hash.slice(1)))
+  function reading() {
+    const max = document.documentElement.scrollHeight - innerHeight
+    const pct = max > 0 ? Math.max(0,Math.min(scrollY / max,1)) : 0
+    one('read').style.width = (pct*100)+'%'
+    let index = 0
+    sections.forEach((el,i) => { if (el.getBoundingClientRect().top <= 145) index = i })
+    if (pct >= 0.999) index = links.length - 1
+    links.forEach((a,i) => {
+      if (i === index) a.setAttribute('aria-current','location')
+      else a.removeAttribute('aria-current')
+    })
+  }
+  window.addEventListener('scroll',reading,{passive:true})
+  window.addEventListener('resize',reading)
+  reading()
+})()
+</script>
+</body>
+</html>

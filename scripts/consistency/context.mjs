@@ -1,6 +1,6 @@
 // 팀 컨텍스트 지도: 지금 저장소에 무엇이 있는지를 코드에서 뽑아 짧게 보여 준다.
 // 다른 파트가 이미 만든 것(공용 코드, 공개 API, 화면 기준)을 알아야 새 화면이 그것과 어우러진다.
-// Claude Code는 세션 시작 hook으로 받고, 다른 도구는 `npm run consistency:context`로 본다.
+// 세션 시작 훅과 `npm run consistency:context`에서 같은 지도를 쓴다.
 import { matchBracket, objectEntries, parseExports, stringLiterals } from './parse.mjs'
 import { collectDesignInstances, editableFiles, readFile } from './rules.mjs'
 

@@ -1,5 +1,5 @@
 // 팀 일관성 검사: 파트마다 따로 만든 화면과 코드가 같은 기준(AGENTS.md, docs/ARCHITECTURE.md, DESIGN.md)으로 맞물리는지 본다.
-// 어떤 AI 도구를 쓰든 같은 결과가 나오도록 저장소에 둔다. Claude Code는 .claude/hooks/consistency.mjs가 이것을 부른다.
+// CLI와 scripts/hooks/에서 같은 검사를 쓴다.
 //
 //   npm run consistency                  src 전체. 오류가 있으면 실패한다 (CI)
 //   npm run consistency -- --changed     내 브랜치에서 바뀐 파일만 + 파트 범위(브랜치 feature-<파트>-*) 확인
@@ -15,39 +15,41 @@ import { buildContext } from './consistency/context.mjs'
 import { loadProject } from './consistency/project.mjs'
 import { analyze, checkPartScope, partFromBranch, sortFindings } from './consistency/rules.mjs'
 
-export function git(root, args) {
+export function git(root, args, input) {
   try {
-    return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    const output = execFileSync('git', args, { cwd: root, input, encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] })
+    return output.replace(/\r?\n$/, '') // porcelain의 첫 공백도 상태 코드다.
   } catch {
     return ''
   }
 }
 
-const lines = (s) => s.split('\n').filter(Boolean)
+const paths = (s) => s.split('\0').filter(Boolean)
 
 /** 커밋하지 않은 파일 (새 파일 포함). 지운 파일은 빼고 돌려준다. */
 export function uncommittedFiles(root, { includeDeleted = false } = {}) {
-  return lines(git(root, ['status', '--porcelain=v1', '-uall']))
+  // 이름 변경은 삭제와 추가로 받는다. 파일명 안의 공백, 줄바꿈, ' -> '는 그대로 둔다.
+  return paths(git(root, ['status', '--porcelain=v1', '-z', '-uall', '--no-renames']))
     .filter((l) => includeDeleted || !l.slice(0, 2).includes('D'))
-    .map((l) => l.slice(3).split(' -> ').pop().replace(/^"|"$/g, ''))
+    .map((l) => l.slice(3))
 }
 
 /** develop에서 갈라진 뒤 이 브랜치에서 바뀐 파일 */
 export function branchFiles(root) {
   const base = git(root, ['merge-base', 'HEAD', 'origin/develop']) || git(root, ['merge-base', 'HEAD', 'develop'])
-  return base ? lines(git(root, ['diff', '--name-only', '--diff-filter=d', `${base}...HEAD`])) : []
+  return base ? paths(git(root, ['diff', '--name-only', '-z', '--diff-filter=d', `${base}...HEAD`])) : []
 }
 
 /** .gitignore 대상(개인 설정 등)을 뺀다 */
 export function withoutIgnored(root, files) {
   if (!files.length) return files
-  const ignored = new Set(lines(git(root, ['check-ignore', '--', ...files])))
+  const ignored = new Set(paths(git(root, ['check-ignore', '-z', '--stdin'], files.join('\0') + '\0')))
   return files.filter((f) => !ignored.has(f))
 }
 
 export function run({ root, files = null, changed = false }) {
   const project = loadProject(root)
-  const branch = git(root, ['rev-parse', '--abbrev-ref', 'HEAD'])
+  const branch = git(root, ['branch', '--show-current'])
   const part = partFromBranch(branch, project.features)
   let scope = null
   let partFindings = []

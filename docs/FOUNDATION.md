@@ -20,7 +20,7 @@
   - `components/` 안에서 `@tanstack/vue-query`, `pinia`, `*.api.js` import 금지 (ARCHITECTURE.md 3-3: 표시 컴포넌트는 props/emits만).
   - `vue/no-v-html` error.
 - Prettier: `semi: false`, `singleQuote: true`, `printWidth: 100`, `trailingComma: "all"`.
-- lefthook: pre-commit(스테이징 파일 eslint, prettier --check), commit-msg(`scripts/check-commit-msg.mjs`: `^\[(feat|fix|refactor|docs|test|chore)\] .+`, `Merge `/`Revert `는 통과). Claude hook과 달리 어떤 AI 도구를 쓰든 커밋할 때 모두에게 걸린다.
+- lefthook: pre-commit(스테이징 파일 eslint, prettier --check), commit-msg(`scripts/check-commit-msg.mjs`: `^\[(feat|fix|refactor|docs|test|chore)\] .+`, `Merge `/`Revert `는 통과). AI 도구 사용 여부와 관계없이 커밋할 때 실행한다.
 - scripts: `lint`, `lint:fix`, `format`, `format:check`. `ci.yml`에 `lint`, `format:check`를 추가한다.
 - 확인: `npm run lint && npm run format:check`, 경계 위반 임시 파일로 lint가 실패하는지 확인 후 삭제, 잘못된 커밋 메시지가 거부되는지 확인.
 
@@ -30,7 +30,7 @@
 - `@google/design.md`는 스펙이 alpha라 버전을 고정한다 (지금 `0.4.0`, ADR-005).
 
 ## 4. 테스트 환경 (완료)
-- `test`는 `vitest run`이다. 감시 모드(`vitest`)를 쓰면 Claude Stop hook과 CI가 끝나지 않는다. 감시 모드는 `test:watch`.
+- `test`는 `vitest run`이다. 감시 모드(`vitest`)를 쓰면 종료 훅과 CI가 끝나지 않는다. 감시 모드는 `test:watch`.
 - MSW 3부터 옵션 이름이 `onUnhandledFrame`이다 (`vitest.setup.js`). 옛 이름 `onUnhandledRequest`는 무시되어 처리 안 된 요청이 실제 네트워크로 나간다.
 
 ## 5. 공용 API·시간·표기 (`retry.js` 빼고 완료)

@@ -15,6 +15,6 @@
 - [ ] 새 로직에 테스트를 추가했다
 - [ ] `AGENTS.md` "명령어"의 끝내기 전 명령이 모두 통과한다 (`package.json`에 아직 없는 명령은 건너뛴다)
 - [ ] 리뷰: `.agents/skills/review/SKILL.md` 체크리스트로 점검했다
-- [ ] 하네스 파일(`AGENTS.md`, `DESIGN.md`, `docs/`, `.agents/`, `.claude/`)을 바꿨다면 어떤 실수를 막으려는 변경인지 적었다
+- [ ] 하네스 파일(`AGENTS.md`의 "git 규칙" 참고)을 바꿨다면 어떤 실수를 막으려는 변경인지 적었다
 
 ## 스크린샷 (UI 변경 시)

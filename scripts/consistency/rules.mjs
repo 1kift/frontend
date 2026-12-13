@@ -1,6 +1,6 @@
 // 일관성 규칙. 파트마다 따로 만든 화면과 코드가 같은 기준(AGENTS.md, docs/ARCHITECTURE.md, DESIGN.md)에 맞는지 본다.
 //   error: 문서에 정해진 규칙을 확실히 어긴 것. CI가 실패한다.
-//   warn : 화면끼리 어긋나거나 어긋날 가능성이 큰 것. CI는 통과하고, Claude Code hook이 그 자리에서 알려 준다.
+//   warn : 화면끼리 어긋나거나 어긋날 가능성이 큰 것. CI는 통과하고, 편집 훅이 그 자리에서 알려 준다.
 // 같은 규칙을 ESLint(docs/FOUNDATION.md 2)가 맡게 되면 여기서 지운다 (docs/HARNESS.md 3절 "정리").
 import {
   attr,
