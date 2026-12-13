@@ -1,7 +1,8 @@
 // Claude Code와 Codex의 공통 훅 입력과 응답을 처리한다.
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { blockedReason } from './block-dangerous.mjs'
+import { blockedReason, generatesTokens } from './block-dangerous.mjs'
+import { member, memberContext, question } from './member.mjs'
 
 const root = resolve(import.meta.dirname, '../..')
 const client = process.argv[2]
@@ -10,20 +11,36 @@ function context(hookEventName, additionalContext) {
   return { hookSpecificOutput: { hookEventName, additionalContext } }
 }
 
-function beforeShell(input) {
-  const reason = blockedReason(input.tool_input?.command)
+function deny(reason) {
   if (!reason) return {}
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }
 }
 
 async function run(input) {
   const event = input.hook_event_name
-  // 명령 차단은 검사기나 npm 의존성을 불러오기 전에 처리한다.
-  if (event === 'PreToolUse') return beforeShell(input)
+  if (event === 'PreToolUse') {
+    if (input.tool_name === 'Bash') {
+      const command = input.tool_input?.command
+      const reason = blockedReason(command)
+      if (reason || !generatesTokens(command)) return deny(reason)
+    }
+    try {
+      const { editDenial } = await import('./edit-scope.mjs')
+      return deny(editDenial(root, input, member(root, client, input)))
+    } catch {
+      return deny('담당자나 파일 범위를 확인할 수 없어 편집을 중단했어요. docs/HARNESS.md 5절과 세션 설정을 확인해 주세요.')
+    }
+  }
+  if (event === 'UserPromptSubmit') {
+    return context(event, memberContext(member(root, client, input)))
+  }
 
   const { checkFiles, editedFiles, sessionContext } = await import('./consistency.mjs')
   if (event === 'SessionStart') {
-    return context('SessionStart', sessionContext(root))
+    const user = member(root, client, input)
+    const result = context(event, memberContext(user) + '\n\n' + sessionContext(root))
+    if (!user) result.systemMessage = question
+    return result
   }
   if (event === 'PostToolUse') {
     const result = checkFiles(root, editedFiles(root, input), input.session_id)

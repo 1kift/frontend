@@ -60,6 +60,7 @@ describe.each(clients)('$name 프로젝트 훅', ({ name, edit }) => {
     expect(context).toContain('공개 API')
     expect(context).toContain('이름')
     expect(result.systemMessage).toContain('이름')
+    expect(result.systemMessage).toContain('harness')
   })
 
   it('강제 push를 거부하고 일반 명령은 통과시킨다', () => {
@@ -188,17 +189,40 @@ describe.each(clients)('$name 담당자 확인', ({ name, edit }) => {
     branch('develop')
     denied(s.before(edit()))
     branch('feature-shared-docs')
-    expect(s.before(edit('docs/HARNESS.md'))).toEqual({})
-    for (const path of [file, 'src/pages/OrderDevPage.vue', 'src/features/new/index.js', 'src/mocks/handlers/chat.js']) {
+    expect(s.before(edit('src/shared/lib/format.js'))).toEqual({})
+    denied(s.before(edit('docs/HARNESS.md')))
+    for (const path of [file, 'src/pages/OrderDevPage.vue', 'src/features/new/index.js', 'src/mocks/handlers/chat.js',
+      'src/pages/orderdevpage.vue', 'src/mocks/handlers/CHAT.js']) {
       denied(s.before(edit(path)))
     }
     const other = session(name, 'chat')
-    denied(other.before(edit('docs/HARNESS.md')))
+    denied(other.before(edit('src/shared/lib/format.js')))
     other.say('나래')
-    expect(other.before(edit('docs/HARNESS.md'))).toEqual({})
+    expect(other.before(edit('src/shared/lib/format.js'))).toEqual({})
     branch('fix-chat-test')
     denied(s.before(edit('src/features/chat/index.js')))
     expect(other.before(edit('src/features/chat/index.js'))).toEqual({})
+  })
+
+  it('harness는 공용 브랜치의 하네스 파일만 편집하고 이름으로 등록한 팀원과 권한을 공유하지 않는다', () => {
+    const role = session(name, 'role')
+    const person = session(name)
+    expect(role.say('harness')).toContain('하네스')
+    person.say('가람')
+    denied(role.before(edit(file)))
+    denied(role.before(edit('AGENTS.md')))
+    branch('feature-shared-harness')
+    for (const path of ['AGENTS.md', 'docs/HARNESS.md', '.codex/hooks.json', '.agents/skills/kift-review/SKILL.md',
+      '.claude/settings.json', '.github/CODEOWNERS', 'scripts/hooks/member.mjs', 'scripts/consistency/rules.mjs']) {
+      expect(role.before(edit(path))).toEqual({})
+      denied(person.before(edit(path)))
+    }
+    person.say('harness')
+    denied(person.before(edit('AGENTS.md')))
+    role.say('가람')
+    for (const path of [file, 'src/shared/lib/time.js', 'src/pages/OrderDevPage.vue', 'package.json', 'docs-copy/a.md']) {
+      denied(role.before(edit(path)))
+    }
   })
 
   it('경로를 모르거나 저장소 밖이나 심볼릭 링크로 이어지면 거부한다', () => {
@@ -213,11 +237,40 @@ describe.each(clients)('$name 담당자 확인', ({ name, edit }) => {
   it('셸을 통한 직접 파일 편집은 담당 확인 뒤에도 거부한다', () => {
     const s = session(name)
     s.say('가람')
-    for (const command of ['echo x > docs/API.md', 'sed -i s/a/b/ docs/API.md', 'mv a.js b.js', 'node -e "process.exit()"']) {
+    for (const command of [
+      'echo x > docs/API.md', 'sed -i s/a/b/ docs/API.md', 'mv a.js b.js', 'node -e "process.exit()"',
+      'git checkout -- docs/API.md', 'npm run design:tokens', 'node scripts/gen-tokens.mjs',
+    ]) {
       denied(s.before({ tool_name: 'Bash', tool_input: { command } }))
     }
-    expect(s.before({ tool_name: 'Bash', tool_input: { command: 'npm run test' } })).toEqual({})
+    for (const command of ['npm run test', 'npm run design:check', "rg 'a => b' src", 'git status --short']) {
+      expect(s.before({ tool_name: 'Bash', tool_input: { command } })).toEqual({})
+    }
+    branch('feature-shared-tokens')
+    const tokens = { tool_name: 'Bash', tool_input: { command: 'npm run design:tokens' } }
+    denied(s.before(tokens))
+    const role = session(name, 'role')
+    denied(role.before(tokens))
+    role.say('harness')
+    expect(role.before(tokens)).toEqual({})
+    denied(role.before(edit('src/styles/tokens.css')))
   })
+})
+
+it('다른 파트가 이미 소유한 페이지를 내 안내에 중복 등록해도 편집할 수 없다', () => {
+  team()
+  write('src/features/chat/AGENTS.md', '| 고칠 수 있는 파일 | `src/pages/OrderDevPage.vue` |')
+  const s = session('claude')
+  s.say('나래')
+  branch('feature-chat-ui')
+  denied(s.before({ tool_name: 'Write', tool_input: { file_path: join(root, 'src/pages/OrderDevPage.vue') } }))
+})
+
+it('등록된 팀원도 경로 일부를 확인할 수 없는 패치는 적용할 수 없다', () => {
+  team()
+  const s = session('codex')
+  s.say('가람')
+  denied(s.before(patch('*** Update File: ' + file, '*** Add File:')))
 })
 
 it('한 패치에서 추가·삭제·이동 양쪽 중 하나라도 범위를 벗어나면 통째로 거부한다', () => {

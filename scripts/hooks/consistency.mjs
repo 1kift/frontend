@@ -6,6 +6,7 @@ import { formatFindings, run, uncommittedFiles, withoutIgnored } from '../check-
 import { designProblems } from '../check-design-usage.mjs'
 import { buildContext } from '../consistency/context.mjs'
 import { checkPartScope, sortFindings } from '../consistency/rules.mjs'
+import { edits } from './edit-scope.mjs'
 
 export function sessionContext(root) {
   const { project, ...state } = run({ root })
@@ -13,17 +14,7 @@ export function sessionContext(root) {
 }
 
 export function editedFiles(root, input) {
-  const tool = input.tool_input ?? {}
-  const paths = []
-  if (input.tool_name === 'apply_patch') {
-    // 한 패치에 여러 파일과 이동 전후의 경로가 모두 들어올 수 있다.
-    for (const match of tool.command?.matchAll(/^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm) ?? []) {
-      paths.push(match[1])
-    }
-  } else {
-    const file = tool.file_path ?? tool.path ?? tool.target_file
-    if (file) paths.push(file)
-  }
+  const paths = edits(input).map(change => change.path).filter(Boolean)
   if (!paths.length) return uncommittedFiles(root, { includeDeleted: true })
   // 도구가 보내는 cwd는 심볼릭 링크일 수 있다 (macOS의 /var와 /private/var 등).
   // 이동·삭제된 파일은 사라져도 경로 검사를 할 수 있도록 기준 폴더만 해석한다.
