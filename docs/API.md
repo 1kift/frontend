@@ -1,7 +1,7 @@
 # 백엔드 API 계약 (프론트 기준 미러)
 
 > 기준: `1kift/backend` `develop` @ `2e80b53` (2026-12-04, 백엔드 PR #27까지). 백엔드에 OpenAPI 문서가 없어서 코드를 읽고 옮겼다.
-> 백엔드가 바뀌면 `docs/workflows/sync-api.md`로 이 문서를 맞춘다. 이 문서는 공용 영역이라 기능 PR에서 고치지 않는다. 기능 작업 중 다른 점을 찾으면 사람에게 알리고 별도 `feature-shared-*` PR로 고친다 (`docs/HARNESS.md` 5절).
+> 백엔드가 바뀌면 sync-api 스킬(`.agents/skills/sync-api/SKILL.md`)로 이 문서를 맞춘다. 이 문서는 공용 영역이라 기능 PR에서 고치지 않는다. 기능 작업 중 다른 점을 찾으면 사람에게 알리고 별도 `feature-shared-*` PR로 고친다 (`docs/HARNESS.md` 5절).
 
 ## 서버
 | 서버 | 주소 (로컬) | 용도 |

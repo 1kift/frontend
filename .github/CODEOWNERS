@@ -5,6 +5,9 @@
 /DESIGN.md       @genie-99
 /docs/           @genie-99
 /.claude/        @genie-99
+/.codex/hooks.json @genie-99
+/scripts/hooks/  @genie-99
+/.agents/        @genie-99
 /.github/        @genie-99
 
 # feature 담당자가 정해지면 아래처럼 추가한다 (docs/HARNESS.md 5절).

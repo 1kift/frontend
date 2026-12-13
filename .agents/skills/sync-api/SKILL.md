@@ -1,6 +1,11 @@
-# 워크플로우: 백엔드 변경을 docs/API.md에 반영하기
+---
+name: sync-api
+description: 백엔드(1kift/backend) 변경을 docs/API.md에 반영할 때 사용한다. "백엔드 바뀐 것 반영해 줘", "API 문서 최신으로", 백엔드 PR이 머지됐을 때, 새 기능을 시작하기 전.
+---
 
-어떤 AI 도구에서든 "docs/workflows/sync-api.md대로 백엔드 바뀐 것 반영해 줘"로 쓴다. Claude Code에서는 `/sync-api`. 백엔드 PR이 `develop`에 머지될 때마다, 적어도 새 기능을 시작하기 전에 한 번 한다.
+# 백엔드 변경을 docs/API.md에 반영하기
+
+백엔드 PR이 `develop`에 머지될 때마다, 적어도 새 기능을 시작하기 전에 한 번 한다. 요청에 추가 지시가 있으면 그것을 따른다.
 
 ## 1. 백엔드 최신 코드 받기
 백엔드 저장소(`1kift/backend`)를 이 저장소 옆 `../backend`에 두었다고 본다. 없으면 `gh repo clone 1kift/backend ../backend`.
@@ -42,4 +47,4 @@ grep -rn '/api/v1/<바뀐 경로>' src
 ## 6. PR
 - 문서만 바뀌면: 브랜치 `feature-shared-api-sync`, 커밋 `[docs] 백엔드 #NN까지 API 문서 반영`.
 - 스키마·가짜 응답도 바뀌어야 하면: 문서 PR 본문에 "영향받는 feature와 파일"을 적고 그 담당자를 리뷰어로 지정한다. 스키마와 가짜 응답은 담당자가 자기 기능 PR에서 고친다.
-- `npm run test`가 통과해야 한다.
+- `AGENTS.md` "명령어"의 끝내기 전 명령이 통과해야 한다.

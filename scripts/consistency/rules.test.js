@@ -208,6 +208,26 @@ describe('화면 사이의 어우러짐', () => {
     ])
   })
 
+  it('파트 안내 "공개하는 것"에 적었는데 index.js가 내보내지 않으면 알린다', () => {
+    const findings = run({
+      'src/features/order/index.js': "export { useOrder, ORDER_PHASE } from './composables/useOrder'",
+      'src/features/order/AGENTS.md': [
+        '# order',
+        '| 쓰는 곳 | `OldPage.vue` |',
+        '## 공개하는 것 (`index.js`)',
+        '| 이름 | 하는 일 |',
+        '|---|---|',
+        '| `useOrder()`, `ORDER_PHASE` | 주문 |',
+        '| `OrderCard` | 지운 카드. props `orderNo` |',
+        '## 주의할 점',
+        '| `NotExport` | 공개하는 것 밖의 표 |',
+      ].join('\n'),
+    })
+    expect(only(findings, '기능 안내 동기화').map((f) => `${f.file}:${f.line} ${f.message}`)).toEqual([
+      'src/features/order/AGENTS.md:7 OrderCard는 "공개하는 것"에 있는데 index.js가 내보내지 않아요.',
+    ])
+  })
+
   it('scope에 든 파일의 문제만 돌려준다', () => {
     const files = {
       'src/features/order/model/order.model.js': 'export const a = () => Date.now()',

@@ -1,6 +1,6 @@
 // 팀 컨텍스트 지도: 지금 저장소에 무엇이 있는지를 코드에서 뽑아 짧게 보여 준다.
 // 다른 파트가 이미 만든 것(공용 코드, 공개 API, 화면 기준)을 알아야 새 화면이 그것과 어우러진다.
-// Claude Code는 세션 시작 hook으로 받고, 다른 도구는 `npm run consistency:context`로 본다.
+// 세션 시작 훅과 `npm run consistency:context`에서 같은 지도를 쓴다.
 import { matchBracket, objectEntries, parseExports, stringLiterals } from './parse.mjs'
 import { collectDesignInstances, editableFiles, readFile } from './rules.mjs'
 
@@ -15,9 +15,9 @@ export function buildContext(project, { findings = [], part = null, branch = nul
   out.push('')
 
   if (branch) {
-    if (part === 'shared') out.push(`브랜치 ${branch}: 공용 영역 작업. src/features/의 기능 코드는 고치지 않는다.`)
-    else if (part) out.push(`브랜치 ${branch}: ${part} 파트. 고칠 수 있는 파일: ${editableFiles(part, project).join(', ')} (등록 파일은 내 줄만)`)
-    else out.push(`브랜치 ${branch}: 파트를 알 수 없음. 파일을 고치기 전에 어느 파트인지 사람에게 묻는다 (AGENTS.md "시작할 때").`)
+    if (part === 'shared') out.push(`브랜치 ${branch}: 이름을 입력한 팀원은 일반 공용 파일만, harness 역할은 하네스 파일만 편집한다.`)
+    else if (part) out.push(`브랜치 ${branch}: ${part} 파트. 담당자 확인 후 편집 가능: ${editableFiles(part, project).join(', ')} (등록 파일은 내 줄만)`)
+    else out.push(`브랜치 ${branch}: 편집 전 이름과 담당 파트를 확인하고 작업 브랜치를 정한다 (AGENTS.md "시작할 때").`)
     out.push('')
   }
 
