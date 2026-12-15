@@ -1,4 +1,4 @@
-// auth의 상수와 순수 함수 (docs/ARCHITECTURE.md 2절). 회원가입 검증 규칙은 회원가입 PR에서 여기에 둔다.
+// auth의 상수와 순수 함수 (docs/ARCHITECTURE.md 2절)
 import { CLIENT_ERROR_CODE } from '@/shared/api/errors'
 
 /** 회원 권한. 백엔드 값 그대로다 (docs/API.md "인증") */
@@ -25,4 +25,78 @@ export function loginErrorMessage(error) {
   if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
   if (error?.status === 400) return '이메일과 비밀번호를 다시 입력해 주세요.'
   return '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+}
+
+// ── 회원가입
+
+// 백엔드 UserFieldRules와 같게 맞춘다 (docs/API.md "회원가입 검증 규칙"). 순서는 화면의 입력 순서다.
+const SIGNUP_RULES = {
+  email: {
+    isValid: (v) => v.length <= 255 && /^[^\s@]+@[^\s@]+$/.test(v),
+    message: '이메일 주소를 확인해 주세요.',
+  },
+  password: {
+    isValid: (v) => /^[\x21-\x7E]{8,20}$/.test(v),
+    message: '영문, 숫자, 특수문자로 8~20자를 넣어 주세요.',
+  },
+  name: { isValid: (v) => v !== '' && v.length <= 10, message: '이름을 10자까지 넣어 주세요.' },
+  nickname: { isValid: (v) => v !== '' && v.length <= 20, message: '닉네임을 20자까지 넣어 주세요.' },
+  phone: { isValid: (v) => /^010\d{8}$/.test(v), message: '010으로 시작하는 번호 11자리를 넣어 주세요.' },
+}
+
+/** 중복 검사 API가 있는 필드 → 중복일 때 문구 */
+export const DUPLICATE_MESSAGE = Object.freeze({
+  email: '이미 사용 중인 이메일이에요.',
+  nickname: '이미 사용 중인 닉네임이에요.',
+  phone: '이미 사용 중인 휴대폰 번호예요.',
+})
+
+const DUPLICATE_FIELD = { DUPLICATE_EMAIL: 'email', DUPLICATE_NICKNAME: 'nickname', DUPLICATE_PHONE: 'phone' }
+
+export function emptySignupForm() {
+  return { email: '', password: '', name: '', nickname: '', phone: '' }
+}
+
+/** 입력한 값 → 서버에 보낼 값. 앞뒤 공백과 휴대폰의 하이픈은 없애고, 비밀번호는 그대로 둔다. */
+export function toSignupRequest(form) {
+  return {
+    email: form.email.trim(),
+    password: form.password,
+    name: form.name.trim(),
+    nickname: form.nickname.trim(),
+    phone: form.phone.replace(/[\s-]/g, ''),
+  }
+}
+
+/** 보낼 값(toSignupRequest) → 규칙에 맞지 않는 필드별 문구. 모두 맞으면 빈 객체 */
+export function validateSignup(request) {
+  return Object.fromEntries(
+    Object.entries(SIGNUP_RULES)
+      .filter(([field, rule]) => !rule.isValid(request[field]))
+      .map(([field, rule]) => [field, rule.message]),
+  )
+}
+
+/** 가입 실패 중 필드에 붙일 수 있는 것 → 필드별 문구. 없으면 빈 객체 */
+export function signupFieldErrors(error) {
+  const duplicated = DUPLICATE_FIELD[error?.code]
+  if (duplicated) return { [duplicated]: DUPLICATE_MESSAGE[duplicated] }
+  return Object.fromEntries(
+    Object.entries(SIGNUP_RULES)
+      .filter(([field]) => error?.fieldErrors?.[field])
+      .map(([field, rule]) => [field, rule.message]),
+  )
+}
+
+/**
+ * 필드에 붙일 수 없는 가입 실패 → 화면 문구.
+ * 시간 초과·응답 모양 오류는 서버에서 가입됐을 수 있으므로 "결과를 모른다"고 알린다.
+ */
+export function signupErrorMessage(error) {
+  if (error?.code === 'DUPLICATE_USER') return '이미 가입한 정보예요. 로그인해 주세요.'
+  if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
+  if (error?.code === CLIENT_ERROR_CODE.TIMEOUT || error?.code === CLIENT_ERROR_CODE.INVALID_RESPONSE) {
+    return '가입 결과를 확인하지 못했어요. 먼저 로그인해 보세요.'
+  }
+  return '가입하지 못했어요. 잠시 후 다시 시도해 주세요.'
 }
