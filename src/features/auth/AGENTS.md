@@ -5,21 +5,27 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/auth/`, `src/pages/LoginPage.vue`, `src/pages/SignupPage.vue`, `src/mocks/handlers/auth.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 계약만 있다 (schema, 공개할 이름, 가짜 응답). 구현 전. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
+| 상태 | 로그인이 있다. 앱에 연결(`installAuth`)하는 공용 PR 전이라 요청에 토큰이 실리지 않고 로그인 가드도 동작하지 않는다. 회원가입은 계약만 있다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
 | 쓰는 곳 | `pages/LoginPage.vue`, `pages/SignupPage.vue`, 라우터의 로그인 필요 화면(`meta.requiresAuth`), chat(STOMP 연결 토큰) |
 | 쓰는 백엔드 API | `POST /api/v1/auth/signup`, `POST /api/v1/auth/login`, `GET /api/v1/auth/check/{email,nickname,phone}`, `GET /api/v1/users/me`. 내 정보 수정·탈퇴·비밀번호 확인 API는 화면이 없어서 아직 계약에 없다 |
 | 가짜 응답 | `src/mocks/handlers/auth.js`. 시드 계정 `user1@gmail.com` / `asdf1234`로 로그인된다. 가입한 계정은 새로고침하면 사라진다 |
 
-## 공개할 것 (계약)
-아직 export하지 않는다. 인자와 모양은 `index.js` 주석에 있다. 구현 PR에서 export할 때 "공개하는 것" 표로 옮긴다.
-
+## 공개하는 것 (`index.js`)
 | 이름 | 하는 일 |
 |---|---|
 | `useAuth()` | `{ isLoggedIn, logout }` |
-| `useMeQuery()` | 내 정보 `{ email, name, nickname, phone, role }` |
+| `useMeQuery()` | 내 정보 `{ email, name, nickname, phone, role }`. 로그인했을 때만 부른다 |
 | `getAccessToken()` | chat의 STOMP CONNECT 헤더 전용. 로그인하지 않았으면 `null` |
 | `installAuth({ router })` | 앱 시작 때 한 번. 토큰 provider, 401 처리, 로그인 가드 |
-| `useLogin()`, `toSafeRedirect(value)`, `AuthLoginForm` | 로그인 화면 |
+| `useLogin()` | `{ login({ email, password }), loggingIn, errorMessage }`. 성공 뒤에도 `loggingIn`은 `true`로 남는다 |
+| `toSafeRedirect(value)` | 주소의 `?redirect=` 값 → 우리 사이트 경로. 바깥 주소면 `/` |
+| `AuthLoginForm` | 로그인 폼. props `loading`, `errorMessage` / emits `submit` |
+
+## 공개할 것 (계약)
+아직 export하지 않는다. 인자와 모양은 `index.js` 주석에 있다. 구현 PR에서 export할 때 위 표로 옮긴다.
+
+| 이름 | 하는 일 |
+|---|---|
 | `useSignupForm()`, `AuthSignupForm` | 회원가입 화면 |
 
 ## 주의할 점
