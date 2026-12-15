@@ -72,7 +72,7 @@ export function purchaseButtonLabel({ phase, openAt, price, loading }) {
 }
 
 /**
- * 주문 만들기 실패 → 화면 문구. 전용 주문 에러 코드가 아직 없어서 상태 코드로 나눈다 (docs/API.md 협의 필요 9).
+ * 주문 만들기 실패 → 화면 문구. 주문 에러 코드(docs/API.md "에러 코드")로 먼저 나누고, 나머지는 상태 코드로 나눈다.
  * 시간 초과·응답 모양 오류는 서버에서 주문이 만들어졌을 수 있으므로 "결과를 모른다"고 알린다.
  */
 export function createOrderErrorMessage(error) {
@@ -80,6 +80,10 @@ export function createOrderErrorMessage(error) {
   if (error?.code === CLIENT_ERROR_CODE.TIMEOUT || error?.code === CLIENT_ERROR_CODE.INVALID_RESPONSE) {
     return '주문 결과를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
   }
+  if (error?.code === 'EVENT_NOT_OPEN') return '지금은 판매 시간이 아니에요. 이벤트 시간을 확인해 주세요.'
+  // 결제하지 않은 주문이 만료되면 재고가 돌아올 수 있어서 "모두 끝났다"고 하지 않는다.
+  if (error?.code === 'OUT_OF_STOCK') return '지금은 남은 수량이 없어요. 잠시 후 다시 확인해 주세요.'
+  if (error?.status === 503) return '요청이 몰려서 주문하지 못했어요. 잠시 후 다시 시도해 주세요.'
   if (error?.status === 400) return '주문 정보가 올바르지 않아요. 페이지를 새로고침해 주세요.'
   if (error?.status === 401) return '로그인이 필요해요. 로그인한 뒤 다시 시도해 주세요.'
   if (error?.status === 404) return '이벤트를 찾을 수 없어요. 이벤트 목록에서 다시 골라 주세요.'

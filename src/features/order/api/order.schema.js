@@ -1,5 +1,6 @@
-// POST /api/v1/orders(주문 만들기) 응답 → 주문. 지금 백엔드는 { orderNo }만 준다.
-// expiredAt(결제 마감 시각)은 백엔드에 요청한 값이다 (docs/API.md 협의 12). 오면 쓰고, 없으면 화면이 계산한다.
+// POST /api/v1/orders(주문 만들기) 응답 { orderNo, status, totalPrice, expiredAt } → 주문.
+// status(항상 PENDING)와 totalPrice는 쓰는 화면이 없어서 내보내지 않는다. 결제 금액은 결제 준비 응답을 쓴다.
+// 지금 백엔드의 expiredAt(결제 마감 시각)에는 오프셋이 없어서 아직 쓰지 못한다 (docs/API.md 협의 5·12).
 import { z } from 'zod'
 
 // expiredAt은 오프셋(+09:00, Z)이 붙은 ISO-8601만 믿는다. 없거나 모양이 다르면 null로 두고 화면이 대신 계산한다.

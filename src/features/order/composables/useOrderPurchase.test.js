@@ -7,8 +7,8 @@ import { defineComponent } from 'vue'
 import { server } from '@/mocks/server'
 import { useOrderPurchase } from './useOrderPurchase'
 
-// 지금 백엔드 주문 API의 모양: 숫자 eventId·productId (docs/API.md 협의 3)
-const ORDER = { eventId: 1, productId: 1 }
+// 이벤트 API가 주는 UUID (docs/API.md "주문")
+const ORDER = { eventId: '3f2b8c1e-5a47-4d09-9b6e-7c1d2e3f4a5b' }
 
 /** 컴포넌트 안에서 useOrderPurchase를 부른다 (useMutation은 VueQueryPlugin이 필요하다). */
 function setup() {
@@ -42,7 +42,7 @@ afterEach(() => {
 })
 
 describe('useOrderPurchase', () => {
-  it('주문이 만들어지면 주문 번호와 결제 마감 시각을 돌려주고, 두 ID를 그대로 보낸다', async () => {
+  it('주문이 만들어지면 주문 번호와 결제 마감 시각을 돌려주고, 이벤트 ID를 그대로 보낸다', async () => {
     let body
     server.use(
       http.post('*/api/v1/orders', async ({ request }) => {
@@ -54,7 +54,7 @@ describe('useOrderPurchase', () => {
     const order = await purchase(ORDER)
     expect(order).toEqual({ orderNo: expect.stringMatching(/^order-mock-/), expiresAt: expect.any(Number) })
     expect(errorMessage.value).toBeNull()
-    expect(body).toEqual({ eventId: 1, productId: 1 })
+    expect(body).toEqual(ORDER)
     // 체크아웃으로 이동하기 전에 다시 눌러 두 번째 주문이 생기지 않게 잠긴 채로 둔다
     expect(purchasing.value).toBe(true)
   })
@@ -99,13 +99,13 @@ describe('useOrderPurchase', () => {
 
   it('다시 누르면 이전 실패 문구를 지운다', async () => {
     const { purchase, errorMessage } = setup()
-    await purchase({ eventId: 0, productId: 1 })
+    await purchase({ eventId: 'abc' })
     expect(errorMessage.value).toBe('주문 정보가 올바르지 않아요. 페이지를 새로고침해 주세요.')
     await purchase(ORDER)
     expect(errorMessage.value).toBeNull()
   })
 
-  it('서버가 결제 마감 시각을 주지 않으면(지금 백엔드) 요청 직전 서버 기준 시각 + 1분', async () => {
+  it('서버가 준 결제 마감 시각에 오프셋이 없으면(지금 백엔드) 요청 직전 서버 기준 시각 + 1분', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(Date.UTC(2026, 11, 4, 3, 0, 0))
     const { purchase } = setup()

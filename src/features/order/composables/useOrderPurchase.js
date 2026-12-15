@@ -15,16 +15,16 @@ export function useOrderPurchase() {
   const errorMessage = ref(null)
 
   /**
-   * @param {{ eventId: number, productId: number }} ids 지금 백엔드 주문 API가 받는 숫자 ID (docs/API.md 협의 3)
+   * @param {{ eventId: string }} event 이벤트 API가 주는 UUID
    * @returns {Promise<{ orderNo: string, expiresAt: number } | null>} 실패하거나 이미 요청했으면 null
    */
-  async function purchase({ eventId, productId }) {
+  async function purchase({ eventId }) {
     if (purchasing.value) return null
     purchasing.value = true
     errorMessage.value = null
     const requestedAt = serverNow()
     try {
-      const order = await mutation.mutateAsync({ eventId, productId })
+      const order = await mutation.mutateAsync({ eventId })
       return { orderNo: order.orderNo, expiresAt: resolveExpiresAt({ serverExpiresAt: order.expiresAt, requestedAt }) }
     } catch (error) {
       errorMessage.value = createOrderErrorMessage(error)
