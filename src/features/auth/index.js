@@ -1,14 +1,11 @@
 // auth: 회원가입, 로그인, 액세스 토큰 보관, 로그인 필요 화면 가드. 다른 feature가 복사해서 시작할 견본 구현
 // 바깥에 공개할 것만 여기서 export한다 (docs/ARCHITECTURE.md 3-4).
-// 파일은 docs/ARCHITECTURE.md 2절 템플릿의 위치와 이름으로 만든다.
-//
-// 지금은 계약만 있다. 아래 이름과 모양으로 구현 PR에서 하나씩 export한다.
-//
+
 // ── 다른 feature와 페이지가 쓰는 것
 //
 // useAuth() → { isLoggedIn, logout }
 //   isLoggedIn: ComputedRef<boolean>  토큰을 갖고 있는지. 만료됐는지는 서버가 401로 알려 준다.
-//   logout(): void  토큰과 내 정보 캐시를 지운다. 서버 로그아웃 API는 없다. 화면 이동은 페이지가 한다.
+//   logout(): void  토큰을 지운다. 내 정보도 더는 보이지 않는다. 서버 로그아웃 API는 없다. 화면 이동은 페이지가 한다.
 //
 // useMeQuery() → vue-query 결과. data: { email, name, nickname, phone, role: 'USER' | 'ADMIN' }
 //   GET /api/v1/users/me. 로그인했을 때만 부른다.
@@ -16,7 +13,10 @@
 // getAccessToken(): string | null
 //   채팅의 STOMP CONNECT 헤더 전용 (shared/api/http.js를 지나지 않는 유일한 연결).
 //   REST 요청에는 쓰지 않는다: http.js가 알아서 싣는다. 값을 저장하지 말고 연결할 때마다 부른다.
-//
+export { useMeQuery } from './api/auth.queries'
+export { useAuth } from './composables/useAuth'
+export { getAccessToken } from './model/auth.store'
+
 // ── 앱 조립(src/app/)이 쓰는 것
 //
 // installAuth({ router }): void  pinia를 등록한 뒤, router를 app에 등록하기 전에 한 번 부른다.
@@ -24,12 +24,13 @@
 //   - meta.requiresAuth 화면에 로그인 없이 들어오면 /login?redirect=<원래 경로>로 보낸다.
 //   - 401이면 토큰을 지우고 /login?redirect=<지금 경로>로 보낸다.
 //     로그인 실패(LOGIN_FAILED)도 401이라서, 이미 로그인 화면이면 이동하지 않는다.
-//
+export { installAuth } from './model/auth.install'
+
 // ── 로그인 화면 (pages/LoginPage.vue)
 //
 // useLogin() → { login, loggingIn, errorMessage }
 //   login({ email, password }): Promise<boolean>  성공하면 토큰을 보관하고 true. 자동 재시도하지 않는다.
-//   loggingIn: Ref<boolean>, errorMessage: Ref<string | null>
+//   loggingIn: Ref<boolean>  요청 중이거나 성공한 뒤(이동 전)에 true. errorMessage: Ref<string | null>
 //
 // toSafeRedirect(value): string
 //   주소의 ?redirect= 값 → 로그인 뒤 갈 우리 사이트 경로. 없거나 바깥 주소(//, https: 등)면 '/'.
@@ -37,8 +38,11 @@
 // AuthLoginForm
 //   props: loading (Boolean, default false), errorMessage (String, default null)
 //   emits: ['submit'] ({ email, password }). 요청 중에는 보내지 않는다.
-//
-// ── 회원가입 화면 (pages/SignupPage.vue)
+export { default as AuthLoginForm } from './components/AuthLoginForm.vue'
+export { useLogin } from './composables/useLogin'
+export { toSafeRedirect } from './model/auth.model'
+
+// ── 회원가입 화면 (pages/SignupPage.vue). 아직 계약만 있다. 구현 PR에서 export한다.
 //
 // useSignupForm() → { form, fieldErrors, submit, submitting, errorMessage }
 //   form: Ref<{ email, password, name, nickname, phone }>  모두 문자열
@@ -50,4 +54,3 @@
 //   props: modelValue (Object, required, form), fieldErrors (Object, default {}),
 //          loading (Boolean, default false), errorMessage (String, default null)
 //   emits: ['update:modelValue', 'submit']
-export {}
