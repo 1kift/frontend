@@ -39,7 +39,7 @@ describe('AuthLoginForm', () => {
     const alert = wrapper.get('[role="alert"]')
     expect(alert.text()).toBe('맞지 않아요.')
     for (const input of wrapper.findAll('input')) {
-      expect(input.attributes('aria-describedby')).toBe(alert.attributes('id'))
+      expect(wrapper.get(`[id="${input.attributes('aria-describedby')}"]`).text()).toBe('맞지 않아요.')
     }
   })
 })
