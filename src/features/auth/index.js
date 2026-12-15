@@ -42,15 +42,18 @@ export { default as AuthLoginForm } from './components/AuthLoginForm.vue'
 export { useLogin } from './composables/useLogin'
 export { toSafeRedirect } from './model/auth.model'
 
-// ── 회원가입 화면 (pages/SignupPage.vue). 아직 계약만 있다. 구현 PR에서 export한다.
+// ── 회원가입 화면 (pages/SignupPage.vue)
 //
 // useSignupForm() → { form, fieldErrors, submit, submitting, errorMessage }
 //   form: Ref<{ email, password, name, nickname, phone }>  모두 문자열
 //   fieldErrors: Ref<Record<필드명, 문구>>  입력 규칙, 중복 검사, 서버 errors를 합친 것
 //   submit(): Promise<boolean>  가입되면 true. 자동 로그인은 하지 않는다 (가입 응답에 토큰이 없다).
-//   submitting: Ref<boolean>, errorMessage: Ref<string | null>  필드에 붙일 수 없는 오류
+//   submitting: Ref<boolean>  요청 중이거나 성공한 뒤(이동 전)에 true
+//   errorMessage: Ref<string | null>  필드에 붙일 수 없는 오류
 //
 // AuthSignupForm
 //   props: modelValue (Object, required, form), fieldErrors (Object, default {}),
 //          loading (Boolean, default false), errorMessage (String, default null)
 //   emits: ['update:modelValue', 'submit']
+export { default as AuthSignupForm } from './components/AuthSignupForm.vue'
+export { useSignupForm } from './composables/useSignupForm'
