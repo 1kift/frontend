@@ -96,6 +96,21 @@ describe('구매(주문 만들기)', () => {
       )
     })
 
+    it('판매 시간이 아님, 품절, 요청 몰림을 나눠서 알려 준다', () => {
+      expect(createOrderErrorMessage(apiError(409, 'EVENT_NOT_OPEN'))).toBe(
+        '지금은 판매 시간이 아니에요. 이벤트 시간을 확인해 주세요.',
+      )
+      // 결제하지 않은 주문이 만료되면 재고가 돌아올 수 있다 (docs/API.md "주문")
+      expect(createOrderErrorMessage(apiError(409, 'OUT_OF_STOCK'))).toBe(
+        '지금은 남은 수량이 없어요. 잠시 후 다시 확인해 주세요.',
+      )
+      for (const code of ['ORDER_LOCK_TIMEOUT', 'ORDER_RETRY_EXHAUSTED', 'STOCK_NOT_LOADED']) {
+        expect(createOrderErrorMessage(apiError(503, code))).toBe(
+          '요청이 몰려서 주문하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        )
+      }
+    })
+
     it('네트워크 실패', () => {
       expect(createOrderErrorMessage(apiError(0, CLIENT_ERROR_CODE.NETWORK_ERROR))).toBe(
         '네트워크 연결을 확인해 주세요.',

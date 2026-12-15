@@ -9,13 +9,9 @@ import { serverNow } from '@/shared/lib/server-time'
 const router = useRouter()
 const { purchase, purchasing, errorMessage } = useOrderPurchase()
 
-// 지금 백엔드 주문 API는 숫자 eventId·productId를 받는다 (docs/API.md 협의 3). 기본값은 시드 데이터의 1, 1이다.
-const fields = [
-  { key: 'eventId', id: 'dev-event-id', label: '이벤트 ID (숫자)' },
-  { key: 'productId', id: 'dev-product-id', label: '상품 ID (숫자)' },
-]
-const ids = ref({ eventId: '1', productId: '1' })
-const inputMessages = ref({ eventId: null, productId: null })
+// 주문 API는 이벤트 API가 주는 UUID를 받는다 (docs/API.md "주문"). 기본값은 가짜 응답용이고 실제 백엔드에는 없는 이벤트다.
+const eventId = ref('11111111-1111-4111-8111-111111111111')
+const inputMessage = ref(null)
 const phase = ref(PURCHASE_PHASE.OPEN)
 const phaseOptions = [
   { value: PURCHASE_PHASE.SCHEDULED, label: '예정' },
@@ -30,21 +26,12 @@ const previewOpenAt = serverNow() + 10 * 60_000
 const inputClass =
   'h-12 w-full rounded bg-surface-container-low px-space-md font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant'
 
-/** 1 이상의 정수 문자열 → 숫자. 아니면 null */
-function toPositiveInteger(text) {
-  const value = text.trim()
-  return /^[1-9]\d*$/.test(value) ? Number(value) : null
-}
-
+// 빈 값만 막는다. 형식이 맞는지, 있는 이벤트인지는 서버가 판단한다.
 async function submit() {
-  const eventId = toPositiveInteger(ids.value.eventId)
-  const productId = toPositiveInteger(ids.value.productId)
-  inputMessages.value = {
-    eventId: eventId ? null : '1 이상의 숫자를 넣어 주세요.',
-    productId: productId ? null : '1 이상의 숫자를 넣어 주세요.',
-  }
-  if (!eventId || !productId) return
-  const order = await purchase({ eventId, productId })
+  const id = eventId.value.trim()
+  inputMessage.value = id ? null : '이벤트 ID(UUID)를 넣어 주세요.'
+  if (!id) return
+  const order = await purchase({ eventId: id })
   if (order) {
     router.push({ name: 'checkout', params: { orderNo: order.orderNo }, query: toCheckoutQuery(order.expiresAt) })
   }
@@ -64,25 +51,20 @@ async function submit() {
         novalidate
         @submit.prevent="submit"
       >
-        <div v-for="field in fields" :key="field.key" class="flex flex-col gap-space-sm">
-          <label :for="field.id" class="font-label-badge text-label-badge text-on-surface">{{ field.label }}</label>
+        <div class="flex flex-col gap-space-sm">
+          <label for="dev-event-id" class="font-label-badge text-label-badge text-on-surface">이벤트 ID (UUID)</label>
           <input
-            :id="field.id"
-            v-model="ids[field.key]"
+            id="dev-event-id"
+            v-model="eventId"
             :class="inputClass"
             type="text"
-            inputmode="numeric"
             autocomplete="off"
-            placeholder="예: 1"
-            :aria-invalid="inputMessages[field.key] ? 'true' : undefined"
-            :aria-describedby="inputMessages[field.key] ? `${field.id}-error` : undefined"
+            spellcheck="false"
+            :aria-invalid="inputMessage ? 'true' : undefined"
+            :aria-describedby="inputMessage ? 'dev-event-id-error' : undefined"
           />
-          <p
-            v-if="inputMessages[field.key]"
-            :id="`${field.id}-error`"
-            class="font-body-sm text-body-sm text-on-error-container"
-          >
-            {{ inputMessages[field.key] }}
+          <p v-if="inputMessage" id="dev-event-id-error" class="font-body-sm text-body-sm text-on-error-container">
+            {{ inputMessage }}
           </p>
         </div>
 
@@ -115,11 +97,12 @@ async function submit() {
       >
         <h2 class="font-label-badge text-label-badge text-on-surface">사용법</h2>
         <p>
-          지금 백엔드는 이벤트·상품을 확인하지 않아요. 두 ID가 1 이상의 정수면 주문이 만들어지고, 결제 시간은 1분이에요.
+          실제 백엔드에서는 먼저 로그인해요. 그다음 <code>/api/v1/events/upcoming</code>을 열어 진행 중인 이벤트의
+          <code>eventId</code>를 넣어요. 결제 시간은 1분이에요.
         </p>
         <p>
-          가짜 응답(<code>VITE_API_MOCKING=true</code>)도 같아요. 실제 백엔드에서는 README의 "실제 백엔드로 확인하기"대로
-          토큰을 넣은 뒤 눌러요.
+          가짜 응답(<code>VITE_API_MOCKING=true</code>)에서는 기본값 그대로 주문돼요. 실패 화면을 볼 수 있는 ID는
+          <code>src/mocks/handlers/order.js</code>에 있어요.
         </p>
       </section>
     </div>

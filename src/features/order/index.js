@@ -16,12 +16,11 @@ export { default as OrderPaymentTimer } from './components/OrderPaymentTimer.vue
 //   emits: ['submit'] (오픈이고 요청 중이 아닐 때만)
 //
 // useOrderPurchase() → { purchase, purchasing, errorMessage }
-//   purchase({ eventId: number, productId: number }): Promise<{ orderNo: string, expiresAt: number } | null>
-//     POST /api/v1/orders { eventId, productId }. 지금 백엔드는 숫자 ID를 받는다 (docs/API.md 협의 3).
-//     이벤트 API는 숫자 ID를 주지 않으므로, 이벤트 상세에 붙이기 전에 백엔드와 맞춰야 한다.
+//   purchase({ eventId: string }): Promise<{ orderNo: string, expiresAt: number } | null>
+//     POST /api/v1/orders { eventId }. eventId는 이벤트 API가 주는 UUID 그대로다.
 //     실패하면 null을 돌려주고 errorMessage에 화면 문구를 둔다.
 //     자동 재시도하지 않는다. 요청 중이거나 이미 성공했으면 다시 보내지 않는다 (AGENTS.md CRITICAL).
-//     expiresAt은 주문 응답의 expiredAt, 없으면 요청 직전 serverNow() + 1분이다.
+//     expiresAt은 주문 응답의 expiredAt, 오프셋이 없으면(지금 백엔드) 요청 직전 serverNow() + 1분이다.
 //   purchasing: Ref<boolean>  요청 중이거나 성공한 뒤(이동 전)에 true. 구매 버튼의 loading에 넘긴다.
 //   errorMessage: Ref<string | null>
 //
