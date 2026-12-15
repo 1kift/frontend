@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import '@/styles/main.css'
-import { setAuthTokenProvider } from '@/shared/api/http'
+import { installAuth } from '@/features/auth'
 import { getEnv } from '@/shared/config/env'
 import App from './App.vue'
 import { installProviders } from './providers'
@@ -13,21 +13,19 @@ async function enableMocking() {
   await startMocking()
 }
 
-// 로그인 기능(auth 파트) 전에 실제 백엔드를 확인하기 위한 임시 장치 (ADR-015, README "실제 백엔드로 확인하기").
-// import.meta.env.DEV를 여기에 직접 써야 배포 빌드에서 빠진다. auth가 머지되면 지운다 (docs/FOUNDATION.md 8).
-async function enableDevTools() {
+// 개발 모드에서만 여는 화면 (ADR-015). import.meta.env.DEV를 여기에 직접 써야 배포 빌드에서 빠진다.
+async function enableDevRoutes() {
   if (!import.meta.env.DEV) return
-  if (!getEnv().apiMocking) {
-    setAuthTokenProvider(() => sessionStorage.getItem('kift.dev.accessToken'))
-  }
   const { devRoutes } = await import('./router/dev-routes')
   for (const route of devRoutes) router.addRoute(route)
 }
 
 await enableMocking()
-await enableDevTools()
+await enableDevRoutes()
 
 const app = createApp(App)
 installProviders(app)
+// pinia 등록 뒤, 첫 화면으로 이동하기(app.use(router)) 전에 불러야 첫 화면에도 로그인 가드가 걸린다.
+installAuth({ router })
 app.use(router)
 app.mount('#app')
