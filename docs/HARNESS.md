@@ -15,7 +15,7 @@
 | Design System | 디자인과 공통 컴포넌트 | `DESIGN.md`, `src/styles/tokens.css`(생성물), `scripts/gen-tokens.mjs`, `src/shared/ui/`(남은 것은 `docs/FOUNDATION.md` 6) | 없음 |
 | Skills | 반복 작업 절차 | `.agents/skills/<이름>/SKILL.md`: `kift-review`, `new-feature`, `sync-api` | `.claude/skills` (`.agents/skills`를 가리키는 링크) |
 | Tools | 개발 도구 | `vite.config.js`(프록시, 가짜 응답), `src/mocks/`, `.env.example`, `.nvmrc`, `.editorconfig`, `.vscode/extensions.json` | `.claude/settings.json`의 `permissions` (묻지 않고 실행할 명령, 거부할 명령) |
-| Validation | 테스트와 자동 검증 | `scripts/hooks/`(6절), `.github/workflows/`(CI), `scripts/check-consistency.mjs`(8절), `scripts/check-design-usage.mjs`, `vitest.setup.js`, PR 템플릿, `.github/CODEOWNERS`, (공통 기반 이후) ESLint, lefthook | `.claude/settings.json`, `.codex/hooks.json` |
+| Validation | 테스트와 자동 검증 | `scripts/hooks/`(6절), `.github/workflows/`(CI), `scripts/check-consistency.mjs`(8절), `scripts/check-design-usage.mjs`, `vitest.setup.js`, PR 템플릿, `.github/CODEOWNERS`, ESLint(`eslint.config.js`), (공통 기반 이후) lefthook | `.claude/settings.json`, `.codex/hooks.json` |
 
 - Claude Code와 Codex가 같은 검사 함수를 쓴다. 도구가 훅을 지원하지 않거나 훅이 꺼져 있어도 PR에는 CI 검사가 적용된다.
 - 브라우저로 화면을 확인하는 AI 도구(MCP 등)는 아직 정하지 않았다. 도구마다 설정 파일이 달라서(Claude Code는 `.mcp.json`) 정하면 이 표의 Tools 칸에 적는다.
@@ -151,7 +151,7 @@
 - 훅은 저장소·도구·세션별로 임시 폴더에 이름이나 역할의 해시만 남긴다. 대화 원문은 저장하지 않는다. 같은 세션을 이어서 열거나 대화가 압축되면 기존 확인 결과를 사용한다. 임시 파일이 없어지면 이름이나 역할을 다시 입력한다.
 - `DESIGN.md` 변경에 따른 `npm run design:tokens`는 `harness` 역할로 공용 브랜치에서 실행한다. 생성된 파일을 직접 편집할 수 없다.
 - 종료 시 의존성이 설치되어 있으면 `package.json`에 등록된 `lint`, `test`만 실행한다. 오류가 있으면 한 번만 수정을 요청한다. 경고만으로는 작업을 연장하지 않는다.
-- PR에서는 CI가 다시 검사한다: `ci.yml`(test → design:check → consistency → build), `harness.yml`(DESIGN.md lint, 문서 검사). 훅을 끈 환경의 변경도 여기서 걸린다.
+- PR에서는 CI가 다시 검사한다: `ci.yml`(lint → test → design:check → consistency → build), `harness.yml`(DESIGN.md lint, 문서 검사). 훅을 끈 환경의 변경도 여기서 걸린다.
 - 이 장치는 팀원의 실수로 PR이 섞이는 일을 줄인다. 입력한 이름의 실제 신원을 인증하지 않는다. 훅이 꺼진 환경, 별도 터미널·편집기, 연결하지 않은 도구와 임의의 셸 스크립트까지 통제할 수는 없다. 작업을 마치기 전에는 `AGENTS.md`의 끝내기 전 명령을 따른다.
 - `npm run test -- scripts/hooks/run.test.js scripts/check-consistency.test.js`로 임시 Git 저장소에서 두 설정의 명령과 응답을 검사한다. 명령은 POSIX 셸 문법이라 Windows에서는 Git Bash로 실행한다. Windows의 Codex가 훅을 어떤 셸로 실행하는지는 확인하지 않았다. 실제 연결은 2절의 설정을 확인한 뒤 새 세션에서 팀 컨텍스트가 들어오는지 확인한다. [Claude Code](https://code.claude.com/docs/en/hooks) · [Codex](https://developers.openai.com/codex/hooks)
 

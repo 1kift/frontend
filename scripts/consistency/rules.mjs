@@ -60,7 +60,6 @@ const PALETTE = /^(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|gr
 const COLOR_UTIL = /^(bg|text|border(?:-[xytrblse])?|ring|ring-offset|outline|fill|stroke|from|via|to|divide|placeholder|decoration|caret|accent|shadow)-(.+)$/
 const TOKEN_LIKE_COLOR = /^(surface|on-|primary|secondary|tertiary|error|outline|inverse|background)/
 const TYPO_LIKE = /^(display|headline|body|label|title)-/
-const TEXT_UTIL = /^text-(left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip|transparent|current|inherit)$/
 const SPACING_UTIL = /^-?(p|px|py|pt|pr|pb|pl|ps|pe|m|mx|my|mt|mr|mb|ml|ms|me|gap|gap-x|gap-y|space-x|space-y)-(\d+(?:\.\d+)?)$/
 
 /** 저장소 전체를 읽고, scope(파일 경로 Set)에 든 파일의 문제만 돌려준다. scope가 없으면 전부. */

@@ -34,14 +34,12 @@ Vue 3(`<script setup>`, Composition API, **JavaScript**. TypeScript는 쓰지 �
 ADR에 없는 라이브러리를 추가하지 않는다. 필요하면 ADR 항목을 먼저 추가하는 PR을 연다.
 
 ## 명령어
-> 지금 동작하는 명령은 `dev`, `build`, `test`, `design:*`, `consistency*`다. `lint`는 공통 기반 작업(`docs/FOUNDATION.md` 2)에서 추가된다.
-
 ```bash
 npm install            # 처음 한 번 (Node 26, .nvmrc)
 npm run dev            # 개발 서버 (Vite, /api → localhost:8080 프록시)
 VITE_API_MOCKING=true npm run dev  # 백엔드 없이 가짜 응답(src/mocks/handlers)으로 개발
 npm run build          # 프로덕션 빌드
-npm run lint           # ESLint (+ import 경계 검사)
+npm run lint           # ESLint (안 쓰는 변수, props·emits, 시각·env 규칙. import 경계는 consistency가 본다) (CI)
 npm run test           # Vitest (가짜 응답 MSW, 실제 백엔드 호출 없음)
 npm run design:lint    # DESIGN.md 스펙 검사 (@google/design.md lint)
 npm run design:tokens  # DESIGN.md → src/styles/tokens.css 재생성
@@ -51,7 +49,7 @@ npm run consistency -- --changed  # 내 브랜치에서 바뀐 파일만 + 파�
 npm run consistency:context       # 팀 컨텍스트 지도: 지금 있는 공용 코드, 파트별 공개 API, 화면 기준
 npm run consistency -- --docs     # 문서 속 경로·스킬 이름·절 번호가 실제와 맞는지 (하네스 CI)
 ```
-**끝내기 전 명령**: 작업을 끝내기 전에 `lint`, `test`, `design:check`, `consistency`, `build`를 통과시킨다 (아직 없는 명령은 건너뛴다). 검증 명령 목록은 여기에만 쓴다. 스킬과 PR 템플릿은 이 줄을 가리킨다.
+**끝내기 전 명령**: 작업을 끝내기 전에 `lint`, `test`, `design:check`, `consistency`, `build`를 통과시킨다. 검증 명령 목록은 여기에만 쓴다. 스킬과 PR 템플릿은 이 줄을 가리킨다.
 
 ## 폴더 구조와 계약 (상세: `docs/ARCHITECTURE.md`)
 ```
