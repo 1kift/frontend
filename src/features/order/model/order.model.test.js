@@ -7,6 +7,8 @@ import {
   getExpiresAt,
   getRemainingMs,
   ORDER_EXPIRE_MS,
+  ORDER_STATUS,
+  orderCheckoutErrorMessage,
   parseExpiresAt,
   PURCHASE_PHASE,
   purchaseButtonLabel,
@@ -39,6 +41,22 @@ describe('order.model', () => {
     expect(getCheckoutPhase({ expiresAt: 61_000, now: 1_000, paying: true })).toBe(CHECKOUT_PHASE.PAYING)
     expect(getCheckoutPhase({ expiresAt: 61_000, now: 61_000, paying: true })).toBe(CHECKOUT_PHASE.EXPIRED)
     expect(getCheckoutPhase({ expiresAt: null, now: 99_999, paying: false })).toBe(CHECKOUT_PHASE.READY)
+  })
+
+  it('주문 상태는 백엔드 OrderDisplayStatus와 같은 네 값이다', () => {
+    expect(Object.values(ORDER_STATUS)).toEqual(['AWAITING_PAYMENT', 'PAID', 'EXPIRED', 'REFUNDED'])
+    expect(Object.isFrozen(ORDER_STATUS)).toBe(true)
+  })
+
+  it('결제 전 확인 실패 문구: 무슨 일인지와 다음 할 일을 알려 준다', () => {
+    const message = (status, code = 'X') => orderCheckoutErrorMessage(new ApiError({ status, code }))
+    const unknown = '주문 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+    expect(message(0, CLIENT_ERROR_CODE.NETWORK_ERROR)).toBe('네트워크 연결을 확인해 주세요.')
+    expect(message(401, 'TOKEN_EXPIRED')).toBe('로그인이 필요해요. 로그인한 뒤 다시 시도해 주세요.')
+    expect(message(404, 'ORDER_NOT_FOUND')).toBe('주문을 찾을 수 없어요. 이벤트에서 다시 주문해 주세요.')
+    expect(message(0, CLIENT_ERROR_CODE.TIMEOUT)).toBe(unknown)
+    expect(message(500)).toBe(unknown)
+    expect(orderCheckoutErrorMessage(new Error('?'))).toBe(unknown)
   })
 })
 

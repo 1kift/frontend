@@ -5,10 +5,10 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/order/`, `src/pages/OrderDevPage.vue`(개발 모드 전용), `src/mocks/handlers/order.js` (`CheckoutPage.vue`는 payment 파트의 페이지다), 그리고 `src/app/router/routes.js`·`dev-routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 결제 화면에 쓰는 부분과 구매 버튼·주문 만들기가 있다. 주문 요청은 이벤트 API의 UUID `eventId`를 보낸다 (백엔드 #35, #36). 실제 백엔드로는 아직 확인하지 않았다 |
+| 상태 | 결제 화면에 쓰는 부분, 구매 버튼·주문 만들기, 결제 전 확인 조회가 있다. 결제 전 확인은 아직 쓰는 화면이 없다: `CheckoutPage.vue`(payment 파트)에 연결해야 한다. 주문 요청은 이벤트 API의 UUID `eventId`를 보낸다 (백엔드 #35, #36). 실제 백엔드로는 아직 확인하지 않았다 |
 | 쓰는 곳 | `pages/CheckoutPage.vue`, 이벤트 상세 페이지(event 파트, 구매 버튼), 개발 모드 전용 `pages/OrderDevPage.vue`(`/dev/order`) |
-| 쓰는 백엔드 API | `POST /api/v1/orders { eventId: UUID }` → `{ orderNo, status, totalPrice, expiredAt }`. 이 중 `orderNo`와 `expiredAt`만 읽는다 |
-| 가짜 응답 | `src/mocks/handlers/order.js`. 아무 UUID나 주문이 만들어지고, `MOCK_EVENT_ID` 값으로 없는 이벤트·판매 시간 아님·품절·요청 몰림을 볼 수 있다. UUID가 아니면 400 |
+| 쓰는 백엔드 API | `POST /api/v1/orders { eventId: UUID }` → `{ orderNo, status, totalPrice, expiredAt }`. 이 중 `orderNo`와 `expiredAt`만 읽는다. `GET /api/v1/orders/{orderNo}/checkout` → `OrderCheckout` (`docs/API.md` "주문"). `orderedAt`, `unitPrice`, `quantity`, `buyer`는 쓰는 화면이 없어서 내보내지 않는다 |
+| 가짜 응답 | `src/mocks/handlers/order.js`. 아무 UUID나 주문이 만들어지고, `MOCK_EVENT_ID` 값으로 없는 이벤트·판매 시간 아님·품절·요청 몰림을 볼 수 있다. UUID가 아니면 400. 결제 전 확인은 아무 주문 번호나 처음 만들거나 조회한 때부터 1분 동안 결제할 수 있고, `MOCK_ORDER_NO` 값으로 만료·결제 완료·환불·결제창을 연 적 있음·없는 주문을 볼 수 있다 |
 
 ## 공개하는 것 (`index.js`)
 | 이름 | 하는 일 |
@@ -18,6 +18,9 @@
 | `getCheckoutPhase({ expiresAt, now, paying })`, `CHECKOUT_PHASE` | 결제 화면 단계 `ready` / `paying` / `expired` |
 | `OrderSummary` | 주문 내용 카드. props `orderName`, `totalAmount` |
 | `OrderPaymentTimer` | 남은 결제 시간 캡슐. props `expiresAt`(모르면 `null`), `now` |
+| `useOrderCheckoutQuery(orderNo)` | 결제 전 확인 조회. `data`는 `{ orderNo, productName, totalAmount, status, payable, expiresAt, pendingPaymentId }`. 401·404는 다시 부르지 않는다 |
+| `ORDER_STATUS` | 서버가 계산한 주문 상태 `AWAITING_PAYMENT` / `PAID` / `EXPIRED` / `REFUNDED` |
+| `orderCheckoutErrorMessage(error)` | 결제 전 확인 실패 → 화면 문구 |
 | `PURCHASE_PHASE` | 구매 버튼 단계 `scheduled` / `open` / `soldOut` / `closed` (event `EVENT_PHASE`와 같은 값, 임시) |
 | `OrderPurchaseButton` | 구매 버튼. props `phase`, `openAt`, `price`, `loading` / emits `submit` (오픈이고 요청 중이 아닐 때만) |
 | `useOrderPurchase()` | `{ purchase({ eventId }), purchasing, errorMessage }`. `eventId`는 이벤트 API의 UUID 문자열이다. `purchase`는 `{ orderNo, expiresAt }` 또는 실패 시 `null`. 성공 뒤에도 `purchasing`은 `true`로 남는다 |
@@ -26,6 +29,8 @@
 ## 주의할 점
 - 주문 API는 이벤트 API(`/events`, `/events/upcoming`)가 주는 UUID `eventId`만 받는다. 상품과 금액은 서버가 정하므로 보내지 않는다.
 - 결제 마감 시각은 주문 응답의 `expiredAt`을 쓰고, 없거나 오프셋이 없으면(지금 백엔드) 요청 직전 `serverNow() + 1분`을 쓴다 (ADR-013, 협의 12). 응답의 `expiredAt` 모양이 이상해도 실패로 보이게 하지 않는다: 주문은 이미 만들어졌으니 다시 누르면 주문이 두 번 생긴다. 진짜 만료 판단은 서버다: 결제 준비가 409면 만료다.
+- 결제 전 확인의 `expiresAt`은 서버가 같이 준 `expiredAt - serverTime`(남은 시간)을 `serverNow()` 기준으로 옮긴 값이다. 그래서 서버 타임존(협의 5)이나 기기 시계(협의 4)가 틀려도 남은 시간이 맞는다. 응답의 절대 시각을 그대로 쓰지 않는다.
+- 결제 버튼은 `payable`이 `true`일 때만 보여 준다. `payable`은 조회한 순간의 값이라서, 화면을 켜 둔 채 시간이 지나는 것은 `getCheckoutPhase`로 함께 본다. `pendingPaymentId`가 있으면 결제하기 전에 결제 확인(`/payments/complete`)부터 한다.
 - 구매 버튼은 order의 컴포넌트로 만들고, 이벤트 상세 페이지가 event와 조합한다. 상태와 문구는 `DESIGN.md` "Kift 컴포넌트"의 구매 버튼을 따른다.
 - 주문 요청은 자동 재시도하지 않고, 요청 중에는 구매 버튼을 막는다 (AGENTS.md CRITICAL).
 - 품절(`OUT_OF_STOCK`)은 끝이 아닐 수 있다. 결제하지 않은 주문이 만료되면 서버가 재고를 되돌린다 (`docs/API.md` "주문").

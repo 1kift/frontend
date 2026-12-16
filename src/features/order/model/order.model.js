@@ -39,6 +39,24 @@ export function getCheckoutPhase({ expiresAt, now, paying }) {
   return CHECKOUT_PHASE.READY
 }
 
+// ── 결제 전 확인
+
+/** 서버가 계산한 주문 상태 (백엔드 OrderDisplayStatus). 결제할 수 있는지는 상태가 아니라 payable로 본다. */
+export const ORDER_STATUS = Object.freeze({
+  AWAITING_PAYMENT: 'AWAITING_PAYMENT', // 결제 대기
+  PAID: 'PAID', // 결제 완료
+  EXPIRED: 'EXPIRED', // 결제하지 않고 기한이 지남
+  REFUNDED: 'REFUNDED', // 결제됐지만 서버가 환불함
+})
+
+/** 결제 전 확인을 불러오지 못했을 때의 화면 문구 */
+export function orderCheckoutErrorMessage(error) {
+  if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
+  if (error?.status === 401) return '로그인이 필요해요. 로그인한 뒤 다시 시도해 주세요.'
+  if (error?.status === 404) return '주문을 찾을 수 없어요. 이벤트에서 다시 주문해 주세요.'
+  return '주문 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+}
+
 // ── 구매(주문 만들기)
 
 /**
