@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EVENT_PHASE } from '@/features/event'
 import { ApiError, CLIENT_ERROR_CODE } from '@/shared/api/errors'
 import {
   CHECKOUT_PHASE,
@@ -10,7 +11,6 @@ import {
   ORDER_STATUS,
   orderCheckoutErrorMessage,
   parseExpiresAt,
-  PURCHASE_PHASE,
   purchaseButtonLabel,
   resolveExpiresAt,
   toCheckoutQuery,
@@ -61,11 +61,6 @@ describe('order.model', () => {
 })
 
 describe('구매(주문 만들기)', () => {
-  it('구매 단계 값은 event의 EVENT_PHASE와 같다 (docs/ARCHITECTURE.md 3-1)', () => {
-    expect(PURCHASE_PHASE).toEqual({ SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' })
-    expect(Object.isFrozen(PURCHASE_PHASE)).toBe(true)
-  })
-
   it('toCheckoutQuery는 parseExpiresAt의 반대다', () => {
     expect(toCheckoutQuery(1_700_000_060_000)).toEqual({ expiresAt: '1700000060000' })
     expect(parseExpiresAt(toCheckoutQuery(1_700_000_060_000).expiresAt)).toBe(1_700_000_060_000)
@@ -81,18 +76,18 @@ describe('구매(주문 만들기)', () => {
     const base = { openAt: Date.UTC(2026, 11, 4, 3, 0), price: 1000, loading: false }
 
     it('단계마다 정해진 문구', () => {
-      expect(purchaseButtonLabel({ ...base, phase: PURCHASE_PHASE.SCHEDULED })).toBe('12:00 오픈')
-      expect(purchaseButtonLabel({ ...base, phase: PURCHASE_PHASE.OPEN })).toBe('1,000원에 구매하기')
-      expect(purchaseButtonLabel({ ...base, phase: PURCHASE_PHASE.SOLD_OUT })).toBe('모두 팔렸어요')
-      expect(purchaseButtonLabel({ ...base, phase: PURCHASE_PHASE.CLOSED })).toBe('이벤트가 끝났어요')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.SCHEDULED })).toBe('12:00 오픈')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.OPEN })).toBe('1,000원에 구매하기')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.SOLD_OUT })).toBe('모두 팔렸어요')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.CLOSED })).toBe('이벤트가 끝났어요')
     })
 
     it('요청 중이면 단계와 상관없이 요청 중 문구', () => {
-      expect(purchaseButtonLabel({ ...base, phase: PURCHASE_PHASE.OPEN, loading: true })).toBe('주문하는 중이에요')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.OPEN, loading: true })).toBe('주문하는 중이에요')
     })
 
     it('가격은 서버가 준 값을 그대로 표시한다', () => {
-      expect(purchaseButtonLabel({ ...base, phase: PURCHASE_PHASE.OPEN, price: 12000 })).toBe('12,000원에 구매하기')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.OPEN, price: 12000 })).toBe('12,000원에 구매하기')
     })
   })
 

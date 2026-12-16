@@ -17,14 +17,10 @@ export { default as OrderPaymentTimer } from './components/OrderPaymentTimer.vue
 export { ORDER_STATUS, orderCheckoutErrorMessage } from './model/order.model'
 export { useOrderCheckoutQuery } from './api/order.queries'
 
-// ── 구매(주문 만들기). 이벤트 상세 페이지(event 파트)는 아래 네 가지만 쓴다.
-//
-// PURCHASE_PHASE: { SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' }
-//   구매 버튼의 이벤트 단계. event의 EVENT_PHASE(docs/ARCHITECTURE.md 3-1)와 같은 값이다.
-//   event가 EVENT_PHASE를 내보내면 그것으로 바꾸고 이 상수는 지운다.
+// ── 구매(주문 만들기). 홈(event 파트)은 아래 세 가지만 쓴다.
 //
 // OrderPurchaseButton (DESIGN.md "구매 버튼")
-//   props: phase (String, required, PURCHASE_PHASE 값), openAt (Number, required, 오픈 시각 epoch ms),
+//   props: phase (String, required, event의 EVENT_PHASE 값), openAt (Number, required, 오픈 시각 epoch ms),
 //          price (Number, required, 원 단위, 서버 값 그대로), loading (Boolean, default false)
 //   emits: ['submit'] (오픈이고 요청 중이 아닐 때만)
 //
@@ -40,6 +36,6 @@ export { useOrderCheckoutQuery } from './api/order.queries'
 // toCheckoutQuery(expiresAt: number) → { expiresAt: string }
 //   체크아웃 주소의 쿼리. parseExpiresAt의 반대. 페이지가 이렇게 이동한다:
 //   router.push({ name: 'checkout', params: { orderNo }, query: toCheckoutQuery(expiresAt) })
-export { PURCHASE_PHASE, toCheckoutQuery } from './model/order.model'
+export { toCheckoutQuery } from './model/order.model'
 export { useOrderPurchase } from './composables/useOrderPurchase'
 export { default as OrderPurchaseButton } from './components/OrderPurchaseButton.vue'
