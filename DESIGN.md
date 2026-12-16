@@ -365,6 +365,8 @@ Stitch 화면 코드는 위 토큰과 다른 모서리 표를 썼다 (화면의 
 
 **결제 남은 시간**: 주문창 위쪽의 캡슐(`rounded.full`, `surface-container-high`). `남은 결제 시간 0:42`, 숫자는 `secondary-container` + `label-badge`.
 
+**카드** (`card`, `card-inset`): `card`의 안쪽 여백은 24px(`space-lg`), 768px 이상은 40px(`space-xl`)이다. front matter의 `padding`은 좁은 화면 값이다. `card-inset`은 화면 폭과 관계없이 16px(`space-md`).
+
 **주문 요약 카드** (`card`): 제목 `headline-md`, 상품명 `body-lg`, 금액 `price`. 카드 안의 강조 줄은 `card-inset`.
 
 **오류 안내** (`alert-error`): `role="alert"`. 다음 행동 버튼(`다시 시도`, `이벤트로 돌아가기`)을 바로 아래에 둔다.

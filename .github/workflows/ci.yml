@@ -19,9 +19,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run test
       - run: npm run design:check
       # 파트끼리 화면·코드가 맞물리는지 (scripts/check-consistency.mjs). 오류만 실패시키고 경고는 로그에 남긴다.
       - run: npm run consistency
       - run: npm run build
-      # lint, format:check는 공통 기반 작업에서 추가한다 (docs/FOUNDATION.md 7).
+      # format:check는 Prettier를 넣을 때 추가한다 (docs/FOUNDATION.md 2).
