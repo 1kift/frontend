@@ -4,6 +4,19 @@ export { CHECKOUT_PHASE, getCheckoutPhase, getExpiresAt, parseExpiresAt } from '
 export { default as OrderSummary } from './components/OrderSummary.vue'
 export { default as OrderPaymentTimer } from './components/OrderPaymentTimer.vue'
 
+// ── 결제 전 확인. 체크아웃 페이지(payment 파트)가 쓴다.
+//
+// useOrderCheckoutQuery(orderNo) → vue-query 결과. GET /api/v1/orders/{orderNo}/checkout
+//   data: { orderNo: string, productName: string | null, totalAmount: number, status: ORDER_STATUS 값,
+//           payable: boolean, expiresAt: number, pendingPaymentId: string | null }
+//   expiresAt은 useServerNow()·serverNow()와 비교하는 epoch ms다. getCheckoutPhase와 OrderPaymentTimer에 그대로 넘긴다.
+//   만료되거나 이미 결제된 주문도 data로 온다. 결제 버튼은 payable이 true일 때만 보여 준다.
+//   pendingPaymentId가 있으면 결제하기 전에 결제 확인(/payments/complete)부터 한다 (이미 결제됐을 수 있다).
+//
+// orderCheckoutErrorMessage(error) → 불러오지 못했을 때의 화면 문구
+export { ORDER_STATUS, orderCheckoutErrorMessage } from './model/order.model'
+export { useOrderCheckoutQuery } from './api/order.queries'
+
 // ── 구매(주문 만들기). 이벤트 상세 페이지(event 파트)는 아래 네 가지만 쓴다.
 //
 // PURCHASE_PHASE: { SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' }

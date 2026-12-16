@@ -1,8 +1,9 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
-import { MOCK_EVENT_ID } from '@/mocks/handlers/order'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MOCK_EVENT_ID, MOCK_ORDER_NO } from '@/mocks/handlers/order'
 import { server } from '@/mocks/server'
-import { createOrder } from './order.api'
+import { ORDER_STATUS } from '../model/order.model'
+import { createOrder, getOrderCheckout } from './order.api'
 
 const ORDER = { eventId: '3f2b8c1e-5a47-4d09-9b6e-7c1d2e3f4a5b' }
 
@@ -37,5 +38,91 @@ describe('createOrder (POST /api/v1/orders)', () => {
     ['BUSY', 503, 'ORDER_LOCK_TIMEOUT'],
   ])('가짜 응답: MOCK_EVENT_ID.%s는 %i %s', async (key, status, code) => {
     await expect(createOrder({ eventId: MOCK_EVENT_ID[key] })).rejects.toMatchObject({ status, code })
+  })
+})
+
+describe('getOrderCheckout (GET /api/v1/orders/{orderNo}/checkout)', () => {
+  const NOW = Date.UTC(2026, 11, 4, 3, 0, 0)
+
+  beforeEach(() => {
+    // 시계만 멈춘다. 타이머까지 멈추면 요청이 끝나지 않는다.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  function respondWith(data) {
+    server.use(
+      http.get('*/api/v1/orders/:orderNo/checkout', ({ params }) =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            orderNo: params.orderNo,
+            productName: '아메리카노',
+            totalPrice: 1000,
+            displayStatus: 'AWAITING_PAYMENT',
+            payable: true,
+            expiredAt: '2026-12-04T12:01:00',
+            serverTime: '2026-12-04T12:00:15',
+            pendingPaymentId: null,
+            ...data,
+          },
+        }),
+      ),
+    )
+  }
+
+  it('마감 시각은 서버가 알려 준 남은 시간(45초)을 지금에 더한 값이다. 서버 시각은 내보내지 않는다', async () => {
+    respondWith({})
+    const checkout = await getOrderCheckout('order-1')
+    expect(checkout.expiresAt).toBe(NOW + 45_000)
+    expect(checkout).not.toHaveProperty('serverTime')
+  })
+
+  it('기기 시계가 틀려도 남은 시간은 같다', async () => {
+    vi.setSystemTime(NOW + 10 * 60_000)
+    respondWith({})
+    expect((await getOrderCheckout('order-1')).expiresAt).toBe(NOW + 10 * 60_000 + 45_000)
+  })
+
+  it('서버 타임존이 한국이 아니어도(UTC) 남은 시간은 같다 (협의 5)', async () => {
+    respondWith({ expiredAt: '2026-12-04T03:01:00', serverTime: '2026-12-04T03:00:15' })
+    expect((await getOrderCheckout('order-1')).expiresAt).toBe(NOW + 45_000)
+  })
+
+  it('주문 번호를 주소에 안전하게 넣는다', async () => {
+    respondWith({})
+    expect((await getOrderCheckout('a/b?c')).orderNo).toBe('a/b?c')
+  })
+
+  it('가짜 응답: 방금 만든 주문은 1분 동안 결제할 수 있고, 지나면 만료다', async () => {
+    const { orderNo } = await createOrder(ORDER)
+    vi.setSystemTime(NOW + 20_000)
+    expect(await getOrderCheckout(orderNo)).toMatchObject({
+      orderNo,
+      status: ORDER_STATUS.AWAITING_PAYMENT,
+      payable: true,
+      expiresAt: NOW + 60_000,
+    })
+    vi.setSystemTime(NOW + 60_000)
+    expect(await getOrderCheckout(orderNo)).toMatchObject({ status: ORDER_STATUS.EXPIRED, payable: false })
+  })
+
+  it.each([
+    ['EXPIRED', { status: 'EXPIRED', payable: false, pendingPaymentId: null }],
+    ['PAID', { status: 'PAID', payable: false, pendingPaymentId: null }],
+    ['REFUNDED', { status: 'REFUNDED', payable: false, pendingPaymentId: null }],
+    ['PENDING_PAYMENT', { status: 'AWAITING_PAYMENT', payable: true, pendingPaymentId: expect.any(String) }],
+  ])('가짜 응답: MOCK_ORDER_NO.%s', async (key, expected) => {
+    expect(await getOrderCheckout(MOCK_ORDER_NO[key])).toMatchObject(expected)
+  })
+
+  it('가짜 응답: 없는 주문은 404 ORDER_NOT_FOUND', async () => {
+    await expect(getOrderCheckout(MOCK_ORDER_NO.NOT_FOUND)).rejects.toMatchObject({
+      status: 404,
+      code: 'ORDER_NOT_FOUND',
+    })
   })
 })
