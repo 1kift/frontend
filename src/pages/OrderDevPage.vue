@@ -5,6 +5,8 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { OrderPurchaseButton, PURCHASE_PHASE, toCheckoutQuery, useOrderPurchase } from '@/features/order'
 import { serverNow } from '@/shared/lib/server-time'
+import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
+import TextField from '@/shared/ui/TextField.vue'
 
 const router = useRouter()
 const { purchase, purchasing, errorMessage } = useOrderPurchase()
@@ -22,9 +24,6 @@ const phaseOptions = [
 // 버튼 문구 미리보기용 값. 주문 요청에는 보내지 않는다 (금액과 오픈 시각은 이벤트 API의 값을 쓴다).
 const PREVIEW_PRICE = 1000
 const previewOpenAt = serverNow() + 10 * 60_000
-
-const inputClass =
-  'h-12 w-full rounded bg-surface-container-low px-space-md font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant'
 
 // 빈 값만 막는다. 형식이 맞는지, 있는 이벤트인지는 서버가 판단한다.
 async function submit() {
@@ -51,26 +50,22 @@ async function submit() {
         novalidate
         @submit.prevent="submit"
       >
-        <div class="flex flex-col gap-space-sm">
-          <label for="dev-event-id" class="font-label-badge text-label-badge text-on-surface">이벤트 ID (UUID)</label>
-          <input
-            id="dev-event-id"
-            v-model="eventId"
-            :class="inputClass"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            :aria-invalid="inputMessage ? 'true' : undefined"
-            :aria-describedby="inputMessage ? 'dev-event-id-error' : undefined"
-          />
-          <p v-if="inputMessage" id="dev-event-id-error" class="font-body-sm text-body-sm text-on-error-container">
-            {{ inputMessage }}
-          </p>
-        </div>
+        <TextField
+          v-model="eventId"
+          label="이벤트 ID (UUID)"
+          autocomplete="off"
+          spellcheck="false"
+          :error-message="inputMessage"
+        />
 
+        <!-- 고르기 칸은 이 화면에만 있어서 TextField와 같은 모양으로 직접 그린다 -->
         <div class="flex flex-col gap-space-sm">
-          <label for="dev-phase" class="font-label-badge text-label-badge text-on-surface">버튼 단계 미리보기</label>
-          <select id="dev-phase" v-model="phase" :class="inputClass">
+          <label for="dev-phase" class="font-body-md text-body-md text-on-surface-variant">버튼 단계 미리보기</label>
+          <select
+            id="dev-phase"
+            v-model="phase"
+            class="h-12 w-full rounded border border-outline bg-surface-container-low px-space-md font-body-lg text-body-lg text-on-surface"
+          >
             <option v-for="option in phaseOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
           </select>
         </div>
@@ -82,13 +77,7 @@ async function submit() {
           :loading="purchasing"
           @submit="submit"
         />
-        <p
-          v-if="errorMessage"
-          role="alert"
-          class="rounded bg-error-container p-space-md font-body-md text-body-md text-on-error-container"
-        >
-          {{ errorMessage }}
-        </p>
+        <ErrorNotice v-if="errorMessage" :error-message="errorMessage" />
       </form>
 
       <section
