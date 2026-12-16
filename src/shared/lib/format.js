@@ -6,6 +6,7 @@ const seoulClock = new Intl.DateTimeFormat('ko-KR', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
+const seoulDate = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric' })
 
 /** 1000 → "1,000원" */
 export function formatKrw(amount) {
@@ -23,6 +24,11 @@ export function formatClock(epochMs) {
   const hour = parts.find((p) => p.type === 'hour')?.value ?? '00'
   const minute = parts.find((p) => p.type === 'minute')?.value ?? '00'
   return `${hour}:${minute}`
+}
+
+/** epoch ms → 서울 기준 "12월 4일" */
+export function formatDate(epochMs) {
+  return seoulDate.format(epochMs)
 }
 
 /**
