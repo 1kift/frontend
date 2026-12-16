@@ -16,11 +16,13 @@ function* walk(dir) {
 
 /** 디스크에서 읽어 createProject에 넘긴다. */
 export function loadProject(root) {
-  const read = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : '')
+  // Windows의 git은 파일을 CRLF로 받을 수 있다. 아래 검사는 모두 LF를 기준으로 읽는다.
+  const readText = (abs) => readFileSync(abs, 'utf8').replaceAll('\r\n', '\n')
+  const read = (p) => (existsSync(join(root, p)) ? readText(join(root, p)) : '')
   const files = new Map()
   for (const abs of walk(join(root, 'src'))) {
     const rel = toPosix(relative(root, abs))
-    if (/\.(vue|js|md)$/.test(rel)) files.set(rel, readFileSync(abs, 'utf8'))
+    if (/\.(vue|js|md)$/.test(rel)) files.set(rel, readText(abs))
   }
   return createProject({
     files,

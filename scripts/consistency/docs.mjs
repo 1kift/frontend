@@ -5,7 +5,7 @@
 //
 // checkDocs는 문서 내용과 경로 목록만 받는 순수 함수라서 테스트에서 가짜 저장소로 쓸 수 있다.
 import { readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs'
-import { join, posix } from 'node:path'
+import { dirname, isAbsolute, join, posix, relative, sep } from 'node:path'
 import { question } from '../hooks/member.mjs'
 import { sortFindings } from './rules.mjs'
 
@@ -54,7 +54,7 @@ function* walk(root, dir = '') {
 }
 
 /** 디스크에서 읽어 checkDocs에 넘긴다. 문서는 모든 .md와 docs/ 아래 .html이다. */
-export function loadDocs(root) {
+export function loadDocs(root, platform = process.platform) {
   const paths = new Set(walk(root))
   const docs = new Map()
   for (const p of paths) {
@@ -66,20 +66,28 @@ export function loadDocs(root) {
   } catch {
     // package.json이 없으면 npm 명령은 모두 없는 것으로 본다.
   }
+  const skillsPath = join(root, '.claude/skills')
   let skillsLink = null
+  let skillsLinkAsFile = false
   try {
-    skillsLink = readlinkSync(join(root, '.claude/skills'))
+    skillsLink = readlinkSync(skillsPath)
+    // Windows의 junction은 절대 경로로 읽힌다. 다른 OS의 링크와 같은 모양으로 바꾼다.
+    if (platform === 'win32' && isAbsolute(skillsLink)) skillsLink = relative(dirname(skillsPath), skillsLink).split(sep).join('/')
   } catch {
-    // 링크가 아니거나 없다.
+    // 링크가 아니거나 없다. Windows의 git은 링크 대신 대상 경로가 적힌 일반 파일로 받을 수 있다.
+    if (platform === 'win32' && statSync(skillsPath, { throwIfNoEntry: false })?.isFile()) {
+      skillsLinkAsFile = readFileSync(skillsPath, 'utf8').trim() === SKILLS_LINK
+    }
   }
-  return { docs, paths, scripts, skillsLink, question }
+  return { docs, paths, scripts, skillsLink, skillsLinkAsFile, question }
 }
 
 /**
- * @param {{ docs: Map<string, string>, paths: Set<string>, scripts: Set<string>, skillsLink: string | null, question?: string }} input
+ * @param {{ docs: Map<string, string>, paths: Set<string>, scripts: Set<string>, skillsLink: string | null, skillsLinkAsFile?: boolean, question?: string }} input
  *   paths: 저장소의 파일과 폴더(폴더는 '/'로 끝난다). question: 훅이 이름을 묻는 문구(scripts/hooks/member.mjs)
+ *   skillsLinkAsFile: Windows에서 git이 스킬 링크를 일반 파일로 받았는지
  */
-export function checkDocs({ docs, paths, scripts, skillsLink, question }) {
+export function checkDocs({ docs, paths, scripts, skillsLink, skillsLinkAsFile = false, question }) {
   const findings = []
   const add = (file, line, level, rule, message, fix, ref = REF) => findings.push({ file, line, level, rule, message, fix, ref })
   const has = (p) => paths.has(p) || paths.has(p.endsWith('/') ? p.slice(0, -1) : `${p}/`)
@@ -94,7 +102,7 @@ export function checkDocs({ docs, paths, scripts, skillsLink, question }) {
   const skills = new Set(dirsUnder('.agents/skills/'))
   const features = dirsUnder('src/features/')
 
-  checkStructure({ docs, paths, skills, features, skillsLink, question, add })
+  checkStructure({ docs, paths, skills, features, skillsLink, skillsLinkAsFile, question, add })
 
   const cache = new Map()
   const indexOf = (file) => {
@@ -178,7 +186,7 @@ export function checkDocs({ docs, paths, scripts, skillsLink, question }) {
   return sortFindings(findings)
 }
 
-function checkStructure({ docs, paths, skills, features, skillsLink, question, add }) {
+function checkStructure({ docs, paths, skills, features, skillsLink, skillsLinkAsFile, question, add }) {
   for (const file of REQUIRED_FILES) {
     if (!paths.has(file)) add(file, 1, 'error', '하네스 구성', '하네스 필수 문서가 없어요.', '지운 것이면 docs.mjs REQUIRED_FILES와 AGENTS.md 문서 지도에서도 빼요', 'docs/HARNESS.md 1절')
   }
@@ -191,7 +199,10 @@ function checkStructure({ docs, paths, skills, features, skillsLink, question, a
   if (lines > AGENTS_MAX_LINES) {
     add('AGENTS.md', AGENTS_MAX_LINES + 1, 'error', '하네스 구성', `AGENTS.md가 ${lines}줄이에요. ${AGENTS_MAX_LINES}줄 이하로 둬요.`, '특정 작업에만 필요한 내용은 docs/로 옮기고 문서 지도에 연결', 'docs/HARNESS.md 1절 원칙 3')
   }
-  if (skillsLink !== SKILLS_LINK) {
+  if (skillsLinkAsFile) {
+    // 저장소의 링크는 맞고 이 PC에서만 풀리지 않은 상태라 검사를 막지 않는다. 링크 자체는 Linux CI가 확인한다.
+    add('.claude/skills', 1, 'warn', '하네스 구성', '이 PC에서는 링크가 일반 파일이라 Claude Code가 팀 스킬을 읽지 못해요.', '개발자 모드를 켜고 링크를 다시 받아요', 'docs/HARNESS.md 2절')
+  } else if (skillsLink !== SKILLS_LINK) {
     add('.claude/skills', 1, 'error', '하네스 구성', `.claude/skills는 ${SKILLS_LINK}를 가리키는 링크여야 해요.`, 'Windows는 docs/HARNESS.md 2절의 링크 안내', 'docs/HARNESS.md 2절')
   }
   for (const name of skills) {

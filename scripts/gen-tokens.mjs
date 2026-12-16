@@ -68,7 +68,8 @@ function buildTokensCss(exported) {
 const css = buildTokensCss(exportTailwindCss())
 
 if (process.argv.includes('--check')) {
-  const current = existsSync(OUTPUT) ? readFileSync(OUTPUT, 'utf8') : ''
+  // Windows의 git은 파일을 CRLF로 받을 수 있다 (core.autocrlf). 줄바꿈 차이는 토큰 차이가 아니다.
+  const current = existsSync(OUTPUT) ? readFileSync(OUTPUT, 'utf8').replaceAll('\r\n', '\n') : ''
   if (current !== css) {
     console.error(`${OUTPUT}가 DESIGN.md와 다릅니다. \`npm run design:tokens\`를 실행하고 결과를 커밋하세요.`)
     process.exit(1)

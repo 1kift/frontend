@@ -9,7 +9,7 @@ const SKILL = (name) => `---\nname: ${name}\ndescription: ${name} 절차\n---\n#
 const FEATURE_DOC = '# features/order\n\n| 항목 | 내용 |\n|---|---|\n| 고칠 수 있는 파일 | `src/pages/APage.vue` |\n| 상태 | 시작 전 |\n'
 
 /** 검사를 통과하는 가장 작은 저장소. 고칠 부분만 덮어쓴다. */
-function repo({ docs = {}, paths = [], scripts = ['test', 'consistency'], skillsLink = '../.agents/skills', question } = {}) {
+function repo({ docs = {}, paths = [], scripts = ['test', 'consistency'], skillsLink = '../.agents/skills', skillsLinkAsFile, question } = {}) {
   const base = {
     ...Object.fromEntries(REQUIRED_FILES.map((f) => [f, `# ${f}\n`])),
     'docs/HARNESS.md': '# 하네스\n## 1. 구성\n## 5. 작업 분담\n',
@@ -35,6 +35,7 @@ function repo({ docs = {}, paths = [], scripts = ['test', 'consistency'], skills
     paths: set,
     scripts: new Set(scripts),
     skillsLink,
+    skillsLinkAsFile,
     question,
   })
 }
@@ -163,6 +164,11 @@ describe('하네스 구성', () => {
     expect(rules(findings)).toEqual(['error:하네스 구성:.claude/skills:1', 'error:하네스 구성:AGENTS.md:151', 'error:하네스 구성:docs/PRD.md:1'])
   })
 
+  it('스킬 링크가 없으면 오류, Windows에서 git이 일반 파일로 받은 것이면 경고다', () => {
+    expect(rules(repo({ skillsLink: null }))).toEqual(['error:하네스 구성:.claude/skills:1'])
+    expect(rules(repo({ skillsLink: null, skillsLinkAsFile: true }))).toEqual(['warn:하네스 구성:.claude/skills:1'])
+  })
+
   it('AGENTS.md의 이름 질문이 훅 문구와 같아야 한다 (훅이 없는 도구는 AGENTS.md를 보고 묻는다)', () => {
     const question = '이름이 어떻게 되세요?'
     const same = repo({ docs: { 'AGENTS.md': `**"${question}"**라고 묻는다.\n` }, question })
@@ -211,7 +217,8 @@ describe('디스크에서 읽기', () => {
     write('.agents/skills/review/SKILL.md', SKILL('review'))
     write('node_modules/pkg/README.md', '`docs/none.md`\n')
     mkdirSync(join(root, '.claude'))
-    symlinkSync('../.agents/skills', join(root, '.claude/skills'))
+    // Windows에서는 권한 없이 만들 수 있는 junction으로, 다른 OS에서는 심볼릭 링크로 만든다.
+    symlinkSync('../.agents/skills', join(root, '.claude/skills'), 'junction')
 
     const input = loadDocs(root)
     expect([...input.docs.keys()].sort()).toEqual(['.agents/skills/review/SKILL.md', 'AGENTS.md', 'docs/ADR.md', 'docs/guide.html'])
@@ -219,5 +226,15 @@ describe('디스크에서 읽기', () => {
     expect(input.paths.has('.claude/skills')).toBe(true)
     expect(input.skillsLink).toBe('../.agents/skills')
     expect([...input.scripts]).toEqual(['test'])
+  })
+
+  it('git이 링크를 일반 파일로 받은 것은 Windows에서만 구분한다', () => {
+    root = mkdtempSync(join(tmpdir(), 'kift docs-'))
+    mkdirSync(join(root, '.claude'))
+    writeFileSync(join(root, '.claude/skills'), '../.agents/skills')
+    expect(loadDocs(root, 'win32')).toMatchObject({ skillsLink: null, skillsLinkAsFile: true })
+    expect(loadDocs(root, 'linux')).toMatchObject({ skillsLink: null, skillsLinkAsFile: false })
+    writeFileSync(join(root, '.claude/skills'), '다른 내용')
+    expect(loadDocs(root, 'win32').skillsLinkAsFile).toBe(false)
   })
 })

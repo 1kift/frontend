@@ -34,7 +34,8 @@ it('스테이징하지 않은 첫 파일에서도 --changed가 시각 위반과 
 })
 
 it('이름 변경과 새 파일의 한글, 공백, 화살표를 그대로 읽고 삭제된 경로도 구분한다', () => {
-  const moved = '한글 -> 옮김.js'
+  // Windows는 파일 이름에 >를 쓸 수 없다. 화살표 구분은 macOS·Linux와 CI에서 확인한다.
+  const moved = process.platform === 'win32' ? '한글 - 옮김.js' : '한글 -> 옮김.js'
   renameSync(join(root, file), join(root, moved))
   git('add', '-A')
   writeFileSync(join(root, '공백 파일.js'), '')
@@ -43,6 +44,12 @@ it('이름 변경과 새 파일의 한글, 공백, 화살표를 그대로 읽고
   git('branch', 'develop', 'HEAD')
   commit()
   expect(branchFiles(root)).toEqual([moved])
+})
+
+it('파일을 CRLF로 받아도 DESIGN.md 컴포넌트 기준을 읽는다', () => {
+  const design = ['---', 'components:', '  badge:', "    rounded: '{rounded.full}'", '---', ''].join('\r\n')
+  writeFileSync(join(root, 'DESIGN.md'), design)
+  expect(run({ root }).project.designComponents.get('badge')?.classes.rounded).toBe('rounded-full')
 })
 
 it('한글이 있는 무시 대상은 파일별 검사에서 제외한다', () => {
