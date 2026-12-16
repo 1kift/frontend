@@ -5,21 +5,92 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { server } from '@/mocks/server'
-import { useOrderCheckoutQuery } from './order.queries'
+import { useOrderCheckoutQuery, useOrderListQuery } from './order.queries'
 
 /** 컴포넌트 안에서 쿼리를 부른다 (useQuery는 VueQueryPlugin이 필요하다). 재시도는 기다리지 않게 간격을 0으로 둔다. */
-function setup(orderNo) {
+function setupQuery(useQueryHook) {
   let query
   const Host = defineComponent({
     setup() {
-      query = useOrderCheckoutQuery(orderNo)
+      query = useQueryHook()
       return () => null
     },
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-  mount(Host, { global: { plugins: [[VueQueryPlugin, { queryClient }]] } })
-  return query
+  const wrapper = mount(Host, { global: { plugins: [[VueQueryPlugin, { queryClient }]] } })
+  return { query, queryClient, wrapper }
 }
+
+function setup(orderNo) {
+  return setupQuery(() => useOrderCheckoutQuery(orderNo)).query
+}
+
+describe('useOrderListQuery', () => {
+  const toResponse = (orderNo) => ({
+    orderNo,
+    productName: '아메리카노',
+    quantity: 1,
+    totalPrice: 1000,
+    displayStatus: 'PAID',
+    payable: false,
+    orderedAt: '2026-12-04T12:00:00',
+    expiredAt: '2026-12-04T12:01:00',
+  })
+
+  /** pages[i]가 i번째 페이지의 주문 번호들이다 */
+  function respondWith(pages) {
+    server.use(
+      http.get('*/api/v1/orders', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'))
+        return HttpResponse.json({
+          success: true,
+          data: { content: pages[page].map(toResponse), page, hasNext: page < pages.length - 1 },
+        })
+      }),
+    )
+  }
+
+  it('다음 페이지를 이어 붙인다. 그사이 새 주문이 생겨 밀려온 주문은 한 번만 보여 준다', async () => {
+    respondWith([
+      ['order-3', 'order-2'],
+      ['order-2', 'order-1'],
+    ])
+    const { query, wrapper } = setupQuery(useOrderListQuery)
+    await vi.waitFor(() => expect(query.data.value).toHaveLength(2))
+    expect(query.hasNextPage.value).toBe(true)
+
+    await query.fetchNextPage()
+    await vi.waitFor(() =>
+      expect(query.data.value.map((order) => order.orderNo)).toEqual(['order-3', 'order-2', 'order-1']),
+    )
+    expect(query.hasNextPage.value).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('화면을 떠나면 캐시에 남기지 않는다 (다음에 로그인한 사람에게 보이면 안 된다)', async () => {
+    respondWith([['order-1']])
+    const { query, queryClient, wrapper } = setupQuery(useOrderListQuery)
+    await vi.waitFor(() => expect(query.isSuccess.value).toBe(true))
+    wrapper.unmount()
+    await vi.waitFor(() => expect(queryClient.getQueryCache().getAll()).toHaveLength(0))
+  })
+
+  it('로그인이 필요하면(401) 다시 부르지 않는다', async () => {
+    let count = 0
+    server.use(
+      http.get('*/api/v1/orders', () => {
+        count += 1
+        return HttpResponse.json(
+          { success: false, error: { code: 'TOKEN_EXPIRED', message: '', errors: [] } },
+          { status: 401 },
+        )
+      }),
+    )
+    const { query } = setupQuery(useOrderListQuery)
+    await vi.waitFor(() => expect(query.isError.value).toBe(true))
+    expect(count).toBe(1)
+  })
+})
 
 /** 요청 수를 세고 항상 같은 에러로 답한다 */
 function failWith(status, code) {

@@ -58,6 +58,33 @@ export function orderCheckoutErrorMessage(error) {
   return '주문 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
 }
 
+// ── 내 주문 목록
+
+const ORDER_STATUS_LABEL = Object.freeze({
+  [ORDER_STATUS.AWAITING_PAYMENT]: '결제 대기',
+  [ORDER_STATUS.PAID]: '결제 완료',
+  [ORDER_STATUS.EXPIRED]: '기한 만료',
+  [ORDER_STATUS.REFUNDED]: '환불됨',
+})
+const PAYABLE_REFETCH_MS = 10_000
+
+/** 주문 상태 → 화면에 보여 줄 이름 */
+export function orderStatusLabel(status) {
+  return ORDER_STATUS_LABEL[status]
+}
+
+/** 결제할 수 있는 주문은 1분 안에 만료되므로, 있는 동안만 다시 불러온다. 만료는 화면이 아니라 서버가 정한다. */
+export function getOrderListRefetchInterval(orders) {
+  return orders.some((order) => order.payable) ? PAYABLE_REFETCH_MS : false
+}
+
+/** 내 주문 목록을 불러오지 못했을 때의 화면 문구 */
+export function orderListErrorMessage(error) {
+  if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
+  if (error?.status === 401) return '로그인이 필요해요. 로그인한 뒤 다시 시도해 주세요.'
+  return '주문 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+}
+
 // ── 구매(주문 만들기)
 
 /** 결제 마감 시각 → 체크아웃 주소의 쿼리. parseExpiresAt의 반대다. */

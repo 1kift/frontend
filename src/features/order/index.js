@@ -17,6 +17,22 @@ export { default as OrderPaymentTimer } from './components/OrderPaymentTimer.vue
 export { ORDER_STATUS, orderCheckoutErrorMessage } from './model/order.model'
 export { useOrderCheckoutQuery } from './api/order.queries'
 
+// ── 내 주문 목록. 내 상품 페이지(product 파트)가 쓴다.
+//
+// useOrderListQuery() → vue-query 무한 조회 결과. GET /api/v1/orders (로그인 필요, 최신순)
+//   data: { orderNo: string, productName: string | null, quantity: number, totalAmount: number,
+//           status: ORDER_STATUS 값, payable: boolean, orderedAt: number }[]
+//   결제할 수 있는 주문이 있는 동안 10초마다 다시 불러오고, 화면을 떠나면 캐시에 남기지 않는다.
+//
+// OrderList
+//   props: orders (Array, required, 위 data)
+//   emits: ['select'] (결제하기를 누른 주문의 orderNo). 체크아웃으로 이동하는 것은 페이지가 한다.
+//
+// orderListErrorMessage(error) → 불러오지 못했을 때의 화면 문구
+export { orderListErrorMessage } from './model/order.model'
+export { useOrderListQuery } from './api/order.queries'
+export { default as OrderList } from './components/OrderList.vue'
+
 // ── 구매(주문 만들기). 홈(event 파트)은 아래 세 가지만 쓴다.
 //
 // OrderPurchaseButton (DESIGN.md "구매 버튼")

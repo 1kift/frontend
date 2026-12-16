@@ -1,7 +1,14 @@
 // 주문 API (docs/API.md "주문")
 import { request } from '@/shared/api/http'
 import { computeOffset, serverNow } from '@/shared/lib/server-time'
-import { createdOrderSchema, orderCheckoutSchema } from './order.schema'
+import { createdOrderSchema, orderCheckoutSchema, orderPageSchema } from './order.schema'
+
+const PAGE_SIZE = 10
+
+/** 로그인한 사람의 주문 (최신순). page는 0부터. */
+export function getOrders({ page = 0, signal } = {}) {
+  return request(`/api/v1/orders?page=${page}&size=${PAGE_SIZE}`, orderPageSchema, { signal })
+}
 
 /**
  * 주문 만들기. eventId는 이벤트 API가 주는 UUID다.

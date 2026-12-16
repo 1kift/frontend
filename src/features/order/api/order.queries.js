@@ -1,8 +1,31 @@
-import { useMutation, useQuery } from '@tanstack/vue-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/vue-query'
 import { toValue } from 'vue'
-import { createOrder, getOrderCheckout } from './order.api'
+import { getOrderListRefetchInterval } from '../model/order.model'
+import { createOrder, getOrderCheckout, getOrders } from './order.api'
 
 const CHECKOUT_RETRY_COUNT = 2
+const LIST_RETRY_COUNT = 2
+
+/** 여러 페이지 → 주문 배열. 페이지를 넘기는 사이 새 주문이 생기면 같은 주문이 다음 페이지에 또 오므로 한 번만 남긴다. */
+function mergePages(data) {
+  const orders = data.pages.flatMap((page) => page.items)
+  return [...new Map(orders.map((order) => [order.orderNo, order])).values()]
+}
+
+/** 내 주문 목록 (최신순). data는 주문 배열이고, 다음 페이지는 fetchNextPage로 이어 붙인다. */
+export function useOrderListQuery() {
+  return useInfiniteQuery({
+    queryKey: ['order', 'list'],
+    queryFn: ({ pageParam, signal }) => getOrders({ page: pageParam, signal }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
+    select: mergePages,
+    retry: (failureCount, error) => error.status !== 401 && failureCount < LIST_RETRY_COUNT,
+    refetchInterval: (query) => (query.state.data ? getOrderListRefetchInterval(mergePages(query.state.data)) : false),
+    // 화면을 떠나면 바로 버린다. 같은 탭에서 다른 사람이 로그인했을 때 이전 사람의 주문이 보이면 안 된다.
+    gcTime: 0,
+  })
+}
 
 /** 주문 만들기. POST라서 자동으로 다시 보내지 않는다 (AGENTS.md CRITICAL). 화면에서는 useOrderPurchase를 쓴다. */
 export function useCreateOrderMutation() {
