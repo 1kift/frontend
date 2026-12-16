@@ -12,7 +12,7 @@
 |---|---|---|---|
 | Context | 프로젝트 배경, 요구사항, 정한 것 | `docs/PRD.md`(목적, 흐름, 미정), `docs/API.md`(백엔드 계약), `docs/ADR.md`(정한 것과 이유), `src/features/<파트>/AGENTS.md`(기능 안내), `README.md` | `src/features/<파트>/CLAUDE.md` (`@AGENTS.md` 한 줄. 기능 안내를 불러오는 연결) |
 | Rules | 아키텍처, 코딩 규칙, 협업 규칙 | `AGENTS.md`(팀 규칙 원본), `docs/ARCHITECTURE.md`(폴더와 계약), 이 문서(담당, 규칙 바꾸는 절차) | `CLAUDE.md` (`@AGENTS.md`와 Claude 장치 안내) |
-| Design System | 디자인과 공통 컴포넌트 | `DESIGN.md`, `src/styles/tokens.css`(생성물), `scripts/gen-tokens.mjs`, `src/shared/ui/`(아직 비어 있음, `docs/FOUNDATION.md` 6) | 없음 |
+| Design System | 디자인과 공통 컴포넌트 | `DESIGN.md`, `src/styles/tokens.css`(생성물), `scripts/gen-tokens.mjs`, `src/shared/ui/`(남은 것은 `docs/FOUNDATION.md` 6) | 없음 |
 | Skills | 반복 작업 절차 | `.agents/skills/<이름>/SKILL.md`: `kift-review`, `new-feature`, `sync-api` | `.claude/skills` (`.agents/skills`를 가리키는 링크) |
 | Tools | 개발 도구 | `vite.config.js`(프록시, 가짜 응답), `src/mocks/`, `.env.example`, `.nvmrc`, `.editorconfig`, `.vscode/extensions.json` | `.claude/settings.json`의 `permissions` (묻지 않고 실행할 명령, 거부할 명령) |
 | Validation | 테스트와 자동 검증 | `scripts/hooks/`(6절), `.github/workflows/`(CI), `scripts/check-consistency.mjs`(8절), `scripts/check-design-usage.mjs`, `vitest.setup.js`, PR 템플릿, `.github/CODEOWNERS`, (공통 기반 이후) ESLint, lefthook | `.claude/settings.json`, `.codex/hooks.json` |
