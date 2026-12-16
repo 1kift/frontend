@@ -46,10 +46,9 @@
 - 확인: `AGENTS.md` "명령어"의 끝내기 전 명령
 
 ## 7. 앱 셸
-- 끝난 것: `app/providers/`(vue-query `retry`는 조회 2회, 변경 0회), `app/router/routes.js`(로그인이 필요한 라우트에 `meta.requiresAuth`), `ci.yml`(`test` → `design:check` → `consistency` → `build`).
+- 끝난 것: `app/providers/`(vue-query `retry`는 조회 2회, 변경 0회), `app/router/routes.js`(로그인이 필요한 라우트에 `meta.requiresAuth`), `App.vue`(공통 헤더 `AppHeader.vue`와 화면. 헤더 기준은 DESIGN.md "공통 헤더", 화면 폭과 여백은 페이지가 정한다), `ci.yml`(`test` → `design:check` → `consistency` → `build`).
 - 남은 일:
   - vue-query 조회 재시도 간격을 `shared/lib/retry.js`(지수 백오프 + 지터)로 연결.
-  - `App.vue`: DESIGN.md Layout을 따른 셸.
   - 로그인 가드(미로그인 시 `/login?redirect=`)는 8에서 `useAuthStore`와 함께 만든다.
 - 확인: `AGENTS.md` "명령어"의 끝내기 전 명령
 
