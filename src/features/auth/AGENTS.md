@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/auth/`, `src/pages/LoginPage.vue`, `src/pages/SignupPage.vue`, `src/mocks/handlers/auth.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 로그인, 회원가입, 로그인 가드가 있다. 2026-12-16에 실제 백엔드(`98ce1db`)에 붙여 화면에서 로그인과 로그아웃을 확인했다. 회원가입, 중복 검사, 토큰 만료(10분) 뒤 이동은 확인하지 않았다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
+| 상태 | 로그인, 회원가입, 로그인 가드가 있다. 2026-12-16에 실제 백엔드(`98ce1db`)에 붙여 화면에서 로그인과 로그아웃을 확인했다. 회원가입, 중복 검사, 토큰 만료는 같은 백엔드의 API를 직접 불러 응답을 확인했다: 가입 성공, 이메일·닉네임·휴대폰 중복, 필드별 검증 실패, 만료된 토큰으로 내 정보(`TOKEN_EXPIRED`)와 공개 API(200, 로그인 화면으로 보내지 않는다). 이 셋을 화면에서 눌러 보지는 않았다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
 | 쓰는 곳 | `pages/LoginPage.vue`, `pages/SignupPage.vue`, 공통 헤더(`src/app/AppHeader.vue`의 로그인 상태와 로그아웃), 라우터의 로그인 필요 화면(`meta.requiresAuth`), chat(STOMP 연결 토큰) |
 | 쓰는 백엔드 API | `POST /api/v1/auth/signup`, `POST /api/v1/auth/login`, `GET /api/v1/auth/check/{email,nickname,phone}`, `GET /api/v1/users/me`. 내 정보 수정·탈퇴·비밀번호 확인 API는 화면이 없어서 아직 계약에 없다 |
 | 가짜 응답 | `src/mocks/handlers/auth.js`. 시드 계정 `user1@gmail.com` / `asdf1234`로 로그인된다. 가입한 계정은 새로고침하면 사라진다 |
