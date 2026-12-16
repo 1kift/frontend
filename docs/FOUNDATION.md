@@ -44,6 +44,7 @@
 - 남은 것: `Card`, `Badge`, `Dialog`, `EmptyState`.
 - 결제 화면(`features/payment`와 그 페이지)은 아직 버튼, 스피너, 오류 안내를 직접 그린다 (`npm run consistency`의 "shared/ui 사용" 경고). payment 담당자가 있는 컴포넌트로 바꾼다.
 - props와 emits 이름은 ARCHITECTURE.md 3-3 공통 이름을 쓴다. 토큰 클래스만 사용한다.
+- `Dialog`는 쓰는 화면이 아직 없어서 미룬다. 필요한 화면이 생기면 DESIGN.md에 모양을 먼저 정하고 만든다.
 - 각 컴포넌트에 렌더·상태·접근성(포커스, `aria-*`) 테스트.
 - 확인: `AGENTS.md` "명령어"의 끝내기 전 명령
 
