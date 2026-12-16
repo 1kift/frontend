@@ -2,6 +2,7 @@
 // 홈 위쪽의 이벤트 한 건 (DESIGN.md card): 기간, 가격, 카운트다운. 구매 버튼은 order의 것이라 페이지가 action 슬롯에 넣는다.
 import { computed } from 'vue'
 import { formatKrw } from '@/shared/lib/format'
+import Card from '@/shared/ui/Card.vue'
 import { EVENT_PHASE, formatEventPeriod } from '../model/event.model'
 import EventCountdown from './EventCountdown.vue'
 
@@ -26,10 +27,7 @@ const countdown = computed(() => {
 </script>
 
 <template>
-  <section
-    aria-labelledby="event-feature-title"
-    class="grid gap-space-lg rounded-md bg-surface-container p-space-lg md:p-space-xl lg:grid-cols-2 lg:items-center"
-  >
+  <Card as="section" aria-labelledby="event-feature-title" class="grid gap-space-lg lg:grid-cols-2 lg:items-center">
     <div class="flex flex-col gap-space-sm">
       <h2
         id="event-feature-title"
@@ -45,5 +43,5 @@ const countdown = computed(() => {
       <EventCountdown v-if="countdown" :label="countdown.label" :until="countdown.until" :now="now" />
       <slot name="action" />
     </div>
-  </section>
+  </Card>
 </template>

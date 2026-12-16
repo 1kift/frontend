@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth'
 import { eventErrorMessage, EventFeature, EventList, useEventListQuery, useUpcomingEvent } from '@/features/event'
 import { OrderPurchaseButton, toCheckoutQuery, useOrderPurchase } from '@/features/order'
 import Button from '@/shared/ui/Button.vue'
+import Card from '@/shared/ui/Card.vue'
 import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
 
 const route = useRoute()
@@ -56,12 +57,12 @@ function retryList() {
         </div>
       </template>
     </EventFeature>
-    <section v-else aria-label="다음 이벤트" :aria-busy="loading" class="rounded-md bg-surface-container p-space-lg md:p-space-xl">
+    <Card v-else as="section" aria-label="다음 이벤트" :aria-busy="loading">
       <ErrorNotice v-if="errorMessage" :error-message="errorMessage" retry-label="다시 시도" @retry="retry" />
       <p v-else class="font-body-md text-body-md text-on-surface-variant">
         {{ loading ? '이벤트를 불러오는 중이에요.' : '예정된 이벤트가 없어요. 다음에 다시 들러 주세요.' }}
       </p>
-    </section>
+    </Card>
 
     <section aria-labelledby="event-list-title" class="flex flex-col gap-space-md">
       <h2 id="event-list-title" class="font-headline-md text-headline-md text-on-surface">전체 이벤트</h2>
