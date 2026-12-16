@@ -1,0 +1,77 @@
+// event 파트의 가짜 응답. 지금 백엔드(EventController의 공개 API)와 같게 유지한다 (docs/API.md "이벤트").
+// 상품 이름과 남은 수량은 공개 응답에 없다 (협의 13). 여기에도 넣지 않는다.
+import { http, HttpResponse } from 'msw'
+import { serverNow } from '@/shared/lib/server-time'
+
+const SECOND = 1_000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+const KOREA_OFFSET_MS = 9 * HOUR
+
+// 백엔드 시각은 초 단위로 등록된다. 앱을 연 때를 기준으로 잡아 카운트다운이 끝나고 열리는 것까지 볼 수 있다.
+const startedAt = Math.ceil(serverNow() / SECOND) * SECOND
+
+/** 시작 시각이 빠른 순. 끝난 이벤트, 앱을 열고 30초 뒤 열리는 이벤트, 2시간 뒤 열리는 이벤트 */
+export const MOCK_EVENTS = Object.freeze([
+  {
+    eventId: '11111111-1111-4111-8111-111111111110',
+    price: 1000,
+    openAt: startedAt - 24 * HOUR,
+    closeAt: startedAt - 23 * HOUR,
+  },
+  {
+    eventId: '11111111-1111-4111-8111-111111111111',
+    price: 1000,
+    openAt: startedAt + 30 * SECOND,
+    closeAt: startedAt + 30 * MINUTE,
+  },
+  {
+    eventId: '11111111-1111-4111-8111-111111111112',
+    price: 1000,
+    openAt: startedAt + 2 * HOUR,
+    closeAt: startedAt + 3 * HOUR,
+  },
+])
+
+/** epoch ms → 백엔드처럼 타임존 없는 한국 시간 문자열 */
+function toLocalDateTime(ms) {
+  return new Date(ms + KOREA_OFFSET_MS).toISOString().slice(0, 19)
+}
+
+function toResponse(event) {
+  return {
+    ...event,
+    openAt: toLocalDateTime(event.openAt),
+    closeAt: toLocalDateTime(event.closeAt),
+    status: 'OPEN', // 시각이 지나도 바뀌지 않는다
+  }
+}
+
+export const eventHandlers = [
+  // 진행 중인 이벤트, 없으면 가장 빨리 시작할 이벤트, 둘 다 없으면 data 없음.
+  // 시작 시각 순이라 아직 끝나지 않은 첫 이벤트가 그것이다.
+  http.get('*/api/v1/events/upcoming', () => {
+    const now = serverNow()
+    const event = MOCK_EVENTS.find((item) => now < item.closeAt)
+    return HttpResponse.json(event ? { success: true, data: toResponse(event) } : { success: true })
+  }),
+
+  // 목록. 끝난 이벤트도 포함한다.
+  http.get('*/api/v1/events', ({ request }) => {
+    const params = new URL(request.url).searchParams
+    const page = Number(params.get('page') ?? 0)
+    const size = Number(params.get('size') ?? 20)
+    const end = (page + 1) * size
+    return HttpResponse.json({
+      success: true,
+      data: {
+        content: MOCK_EVENTS.slice(page * size, end).map(toResponse),
+        page,
+        size,
+        totalElements: MOCK_EVENTS.length,
+        totalPages: Math.ceil(MOCK_EVENTS.length / size),
+        hasNext: end < MOCK_EVENTS.length,
+      },
+    })
+  }),
+]
