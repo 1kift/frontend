@@ -3,7 +3,7 @@
 > 하네스가 아니라 **할 일 목록**이다. 다 끝나면 이 파일을 지우고 `docs/HARNESS.md` 1절과 `AGENTS.md` 문서 지도에서도 뺀다.
 > 이유: 버튼, 카드, API 클라이언트, 서버 시각이 각자 따로 만들어지면 화면 모양과 데이터 형태가 갈라진다. 그래서 feature 담당자는 이것들을 feature 안에 만들지 않고, 아래에 정해진 이름과 시그니처로 기반 PR을 기다리거나 요청한다 (`docs/HARNESS.md` 5절). 기반 담당 한 사람이 `feature-shared-*` PR로 올리고, 8(견본 `features/auth`)은 auth 담당자의 첫 작업으로 한다.
 >
-> **진행 상황**: 1, 3, 4는 끝났다. 5는 `retry.js`, 7은 아래 "남은 일"만 남았다. 2, 6, 8이 남았다.
+> **진행 상황**: 1, 3, 4, 8은 끝났다. 5는 `retry.js`, 6은 일부 컴포넌트, 7은 재시도 간격만 남았다. 2는 시작 전이다.
 
 읽을 문서: `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ADR.md`, `docs/API.md`, `DESIGN.md`. 항목마다 PR을 따로 올려도 되고, 각 항목 끝의 확인 명령이 통과해야 머지한다.
 
@@ -39,30 +39,21 @@
 - 확인: `npm run test`
 
 ## 6. 디자인 시스템 컴포넌트 (`shared/ui`)
-- DESIGN.md "Kift 컴포넌트"와 front matter `components`에 정의된 공통 컴포넌트를 만든다. 최소: `Button`(variant, size, `loading`, `disabled`), `Card`, `Badge`, `TextField`(`modelValue`, `errorMessage`), `Dialog`, `Spinner`, `EmptyState`, `ErrorNotice`(`errorMessage`, `retry` emit).
-- 먼저 할 것: `Button`, `Spinner`, `ErrorNotice`. 지금 `features/order`·`features/payment`의 버튼이 같은 모양을 따로 그리고 있다 (`npm run consistency`의 shared/ui 후보 경고). 만들면 두 파트 담당자에게 알려 바꾸게 한다.
+- DESIGN.md "Kift 컴포넌트"와 front matter `components`에 정의된 공통 컴포넌트를 만든다.
+- 있는 것: `Button`, `TextField`, `Spinner`, `ErrorNotice`. props와 emits는 코드가 원본이고, `npm run consistency:context`로 볼 수 있다.
+- 남은 것: `Card`, `Badge`, `Dialog`, `EmptyState`.
+- 결제 화면(`features/payment`와 그 페이지)은 아직 버튼, 스피너, 오류 안내를 직접 그린다 (`npm run consistency`의 "shared/ui 사용" 경고). payment 담당자가 있는 컴포넌트로 바꾼다.
 - props와 emits 이름은 ARCHITECTURE.md 3-3 공통 이름을 쓴다. 토큰 클래스만 사용한다.
 - 각 컴포넌트에 렌더·상태·접근성(포커스, `aria-*`) 테스트.
 - 확인: `AGENTS.md` "명령어"의 끝내기 전 명령
 
 ## 7. 앱 셸
-- 끝난 것: `app/providers/`(vue-query `retry`는 조회 2회, 변경 0회), `app/router/routes.js`(로그인이 필요한 라우트에 `meta.requiresAuth`), `App.vue`(공통 헤더 `AppHeader.vue`와 화면. 헤더 기준은 DESIGN.md "공통 헤더", 화면 폭과 여백은 페이지가 정한다), `ci.yml`(`test` → `design:check` → `consistency` → `build`).
-- 남은 일:
-  - vue-query 조회 재시도 간격을 `shared/lib/retry.js`(지수 백오프 + 지터)로 연결.
-  - 로그인 가드(미로그인 시 `/login?redirect=`)는 8에서 `useAuthStore`와 함께 만든다.
+- 끝난 것: `app/providers/`(vue-query `retry`는 조회 2회, 변경 0회), `app/router/routes.js`(로그인이 필요한 라우트에 `meta.requiresAuth`), `App.vue`(공통 헤더 `AppHeader.vue`와 화면. 헤더 기준은 DESIGN.md "공통 헤더", 화면 폭과 여백은 페이지가 정한다), 로그인 가드(미로그인 시 `/login?redirect=`, auth의 `installAuth`), `ci.yml`(`test` → `design:check` → `consistency` → `build`).
+- 남은 일: vue-query 조회 재시도 간격을 `shared/lib/retry.js`(지수 백오프 + 지터)로 연결.
 - 확인: `AGENTS.md` "명령어"의 끝내기 전 명령
 
-## 8. 기준 구현: `features/auth`
-다른 담당자가 **복사해서 시작할 견본**이다. ARCHITECTURE.md 2절 템플릿의 모든 파일을 실제로 채운다. 백엔드에 이미 있는 API(회원가입, 로그인, 중복 검사)를 쓴다.
-- `api/auth.schema.js`, `api/auth.api.js`, `api/auth.queries.js`(`useLoginMutation`, `useSignupMutation`, `useAvailabilityQuery`)
-- `model/auth.model.js`: `decodeAccessToken(token)`, 회원가입 검증 규칙(`docs/API.md` 표와 같게)
-- `model/auth.store.js`: Pinia `useAuthStore` (토큰은 sessionStorage에 복사, ADR-006)
-- `composables/useSignupForm.js`: 입력, 중복 검사, 필드 에러
-- `components/AuthLoginForm.vue`, `components/AuthSignupForm.vue`: props/emits만
-- `index.js`, `src/mocks/handlers/auth.js`, 각 파일 옆 테스트
-- `pages/LoginPage.vue`, `pages/SignupPage.vue`: 컨테이너 역할의 견본
-- 확인: `AGENTS.md` "명령어"의 끝내기 전 명령 + 로컬 백엔드를 켜고 시드 계정(`user1@gmail.com`)으로 로그인 확인
-- 머지할 때 개발용 토큰을 지운다: `src/app/main.js`의 `kift.dev.accessToken` 연결을 auth의 토큰 provider로 바꾼다 (ADR-015).
+## 8. 기준 구현: `features/auth` (완료)
+- 다른 담당자가 **복사해서 시작할 견본**이다. ARCHITECTURE.md 2절 템플릿의 모든 파일이 있고, `pages/LoginPage.vue`와 `pages/SignupPage.vue`가 컨테이너 역할의 견본이다. 공개하는 것과 실제 백엔드로 확인한 범위는 `src/features/auth/AGENTS.md`에 있다.
 
 ## 끝난 뒤
 - `AGENTS.md` "명령어"의 "`lint`는 공통 기반 작업에서 추가된다" 안내를 지운다.

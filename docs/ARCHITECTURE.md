@@ -8,7 +8,8 @@
 src/
 ├── app/                        # 앱 조립 (공용 영역)
 │   ├── main.js                 # createApp, provider 등록
-│   ├── App.vue                 # 레이아웃 셸 (<RouterView>)
+│   ├── App.vue                 # 레이아웃 셸 (<AppHeader>, <RouterView>)
+│   ├── AppHeader.vue           # 모든 화면 위의 공통 헤더
 │   ├── router/index.js         # createRouter
 │   ├── router/routes.js        # 라우트 목록. 페이지 1개 = 1줄
 │   └── providers/index.js      # pinia, vue-query 설정
@@ -28,7 +29,7 @@ src/
     ├── tokens.css              # DESIGN.md에서 생성. 손으로 고치지 않는다
     └── main.css
 ```
-- 아직 파일이 없는 폴더(지금은 `shared/ui`)에는 `.gitkeep`을 둔다. 첫 파일을 넣을 때 지운다.
+- 아직 파일이 없는 폴더에는 `.gitkeep`을 둔다. 첫 파일을 넣을 때 지운다.
 
 ### 의존 방향
 ```
@@ -39,7 +40,7 @@ app → pages → features → shared
 - 지금은 일관성 검사(`npm run consistency`, `docs/HARNESS.md` 8절)가 CI에서 막는다. 공통 기반 작업에서 ESLint가 맡게 되면 옮긴다 (`docs/FOUNDATION.md` 2). 문서와 검사가 다르면 검사를 문서에 맞게 고친다.
 
 ## 2. feature 파일 템플릿 (모든 feature가 같은 모양)
-새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현 `features/auth`가 머지된 뒤에는 그것을 복사해서 시작하고, 그전에는 `features/payment`(api·composable·컴포넌트·MSW·테스트)와 `features/order`(model·컴포넌트)를 본보기로 따른다. 견본이 나오면 모양을 맞춘다. 본보기 feature는 이 문장에만 적고 다른 문서는 여기를 가리킨다. 시작 순서는 new-feature 스킬(`.agents/skills/new-feature/SKILL.md`).
+새 feature는 아래 구성과 이름을 그대로 쓴다. 필요 없는 파일은 만들지 않지만, **만든다면 이 위치와 이 이름**이다. 기준 구현인 `features/auth`를 본보기로 복사해서 시작한다. 본보기 feature는 이 문장에만 적고 다른 문서는 여기를 가리킨다. 시작 순서는 new-feature 스킬(`.agents/skills/new-feature/SKILL.md`).
 
 ```
 features/<feature>/
