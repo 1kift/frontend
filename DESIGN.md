@@ -371,6 +371,8 @@ Stitch 화면 코드는 위 토큰과 다른 모서리 표를 썼다 (화면의 
 
 **오류 안내** (`alert-error`): `role="alert"`. 다음 행동 버튼(`다시 시도`, `이벤트로 돌아가기`)을 바로 아래에 둔다.
 
+**빈 상태** (`EmptyState`, 목록을 불러왔는데 보여 줄 것이 없을 때): 배경과 테두리 없이 왼쪽 정렬하고, 문구와 버튼 사이는 `space-md`. 문구는 `body-md`, `on-surface-variant`로 무엇이 없는지 한 문장만 쓴다 (`아직 주문한 상품이 없어요.`). 다음에 할 일이 있을 때만 `button-secondary`를 하나 둔다 (`이벤트 보러 가기`). 불러오는 중이거나 오류일 때는 쓰지 않는다 (오류는 `alert-error`).
+
 **포커스 표시** (모든 버튼, 링크, 입력): `focus-visible`일 때 `secondary-container` 2px 실선 테두리를 2px 띄워 그린다. 바탕 위 대비 12.5:1.
 
 ## Do's and Don'ts
