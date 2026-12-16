@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/product/`, `src/pages/MyProductsPage.vue`, `src/mocks/handlers/product.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | `pages/MyProductsPage.vue`가 order의 주문 내역을 보여 준다. 이 폴더의 코드는 아직 없다: 구매한 기프티콘(쿠폰 번호 등)을 주는 백엔드 API와 엔티티가 없다 (협의 7). 실제 백엔드로는 확인하지 않았다 |
+| 상태 | `pages/MyProductsPage.vue`가 order의 주문 내역을 보여 준다. 이 폴더의 코드는 아직 없다: 구매한 기프티콘(쿠폰 번호 등)을 주는 백엔드 API와 엔티티가 없다 (협의 7). 2026-12-16에 실제 백엔드(`98ce1db`)에 붙여 화면에서 주문 내역, `더 보기`, `결제하기` → 체크아웃 이동을 확인했다 |
 | 쓰는 곳 | 없음 (`index.js`가 공개하는 것이 없다) |
 | 쓰는 백엔드 API | 없음. 페이지의 주문 내역은 order의 `useOrderListQuery`가 부른다 |
 | 가짜 응답 | 없음. 주문 내역은 `src/mocks/handlers/order.js` |
