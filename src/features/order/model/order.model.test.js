@@ -6,10 +6,13 @@ import {
   createOrderErrorMessage,
   getCheckoutPhase,
   getExpiresAt,
+  getOrderListRefetchInterval,
   getRemainingMs,
   ORDER_EXPIRE_MS,
   ORDER_STATUS,
   orderCheckoutErrorMessage,
+  orderListErrorMessage,
+  orderStatusLabel,
   parseExpiresAt,
   purchaseButtonLabel,
   resolveExpiresAt,
@@ -57,6 +60,25 @@ describe('order.model', () => {
     expect(message(0, CLIENT_ERROR_CODE.TIMEOUT)).toBe(unknown)
     expect(message(500)).toBe(unknown)
     expect(orderCheckoutErrorMessage(new Error('?'))).toBe(unknown)
+  })
+})
+
+describe('내 주문 목록', () => {
+  it('상태마다 정해진 이름이 있다', () => {
+    expect(Object.values(ORDER_STATUS).map(orderStatusLabel)).toEqual(['결제 대기', '결제 완료', '기한 만료', '환불됨'])
+  })
+
+  it('결제할 수 있는 주문이 있을 때만 다시 불러온다 (1분이 지나면 서버가 만료로 알려 준다)', () => {
+    expect(getOrderListRefetchInterval([{ payable: false }, { payable: true }])).toBe(10_000)
+    expect(getOrderListRefetchInterval([{ payable: false }])).toBe(false)
+    expect(getOrderListRefetchInterval([])).toBe(false)
+  })
+
+  it('불러오기 실패 문구', () => {
+    const message = (status, code = 'X') => orderListErrorMessage(new ApiError({ status, code }))
+    expect(message(0, CLIENT_ERROR_CODE.NETWORK_ERROR)).toBe('네트워크 연결을 확인해 주세요.')
+    expect(message(401, 'TOKEN_EXPIRED')).toBe('로그인이 필요해요. 로그인한 뒤 다시 시도해 주세요.')
+    expect(message(500)).toBe('주문 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
   })
 })
 

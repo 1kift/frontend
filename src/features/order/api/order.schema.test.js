@@ -1,6 +1,47 @@
 import { describe, expect, it } from 'vitest'
 import { ORDER_STATUS } from '../model/order.model'
-import { createdOrderSchema, orderCheckoutSchema } from './order.schema'
+import { createdOrderSchema, orderCheckoutSchema, orderPageSchema } from './order.schema'
+
+describe('orderPageSchema (GET /orders 응답 → 내 주문 한 페이지)', () => {
+  // 지금 백엔드 OrderSummaryResponse 그대로
+  const ITEM = {
+    orderNo: 'order-1',
+    productName: '아메리카노',
+    quantity: 1,
+    totalPrice: 1000,
+    displayStatus: 'PAID',
+    payable: false,
+    orderedAt: '2026-12-04T12:00:00.123456',
+    expiredAt: '2026-12-04T12:01:00.123456',
+  }
+  const toPage = (item) => ({ content: [item], page: 0, size: 10, totalElements: 1, totalPages: 1, hasNext: false })
+
+  it('화면이 쓰는 값만 남긴다. 서버 시각이 없어서 믿을 수 없는 결제 마감 시각은 내보내지 않는다', () => {
+    expect(orderPageSchema.parse(toPage(ITEM))).toEqual({
+      items: [
+        {
+          orderNo: 'order-1',
+          productName: '아메리카노',
+          quantity: 1,
+          totalAmount: 1000,
+          status: ORDER_STATUS.PAID,
+          payable: false,
+          orderedAt: Date.UTC(2026, 11, 4, 3, 0, 0, 123),
+        },
+      ],
+      page: 0,
+      hasNext: false,
+    })
+  })
+
+  it('상품을 찾지 못한 주문(productName null)도 받는다', () => {
+    expect(orderPageSchema.parse(toPage({ ...ITEM, productName: null })).items[0].productName).toBeNull()
+  })
+
+  it('모르는 상태면 추측하지 않고 실패한다', () => {
+    expect(orderPageSchema.safeParse(toPage({ ...ITEM, displayStatus: 'SHIPPED' })).success).toBe(false)
+  })
+})
 
 describe('createdOrderSchema (POST /orders 응답 → 주문)', () => {
   it('오프셋이 붙은 expiredAt을 epoch ms로 바꾼다', () => {

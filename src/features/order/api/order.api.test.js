@@ -3,9 +3,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MOCK_EVENT_ID, MOCK_ORDER_NO } from '@/mocks/handlers/order'
 import { server } from '@/mocks/server'
 import { ORDER_STATUS } from '../model/order.model'
-import { createOrder, getOrderCheckout } from './order.api'
+import { createOrder, getOrderCheckout, getOrders } from './order.api'
 
 const ORDER = { eventId: '3f2b8c1e-5a47-4d09-9b6e-7c1d2e3f4a5b' }
+
+describe('getOrders (GET /api/v1/orders)', () => {
+  it('페이지 번호와 크기를 보낸다', async () => {
+    let params
+    server.use(
+      http.get('*/api/v1/orders', ({ request }) => {
+        params = Object.fromEntries(new URL(request.url).searchParams)
+        return HttpResponse.json({ success: true, data: { content: [], page: 2, hasNext: false } })
+      }),
+    )
+    expect(await getOrders({ page: 2 })).toEqual({ items: [], page: 2, hasNext: false })
+    expect(params).toEqual({ page: '2', size: '10' })
+  })
+
+  it('가짜 응답: 방금 만든 주문이 맨 위에 결제 대기로 있고, 끝난 주문 상태도 모두 볼 수 있다', async () => {
+    const { orderNo } = await createOrder(ORDER)
+    const { items } = await getOrders()
+    expect(items[0]).toMatchObject({ orderNo, status: ORDER_STATUS.AWAITING_PAYMENT, payable: true })
+    expect(items.map((order) => order.status)).toEqual(expect.arrayContaining(['PAID', 'EXPIRED', 'REFUNDED']))
+  })
+})
 
 describe('createOrder (POST /api/v1/orders)', () => {
   it('보내는 값은 정확히 { eventId } UUID 하나다 (상품과 금액은 서버가 정한다)', async () => {

@@ -48,6 +48,15 @@ function getOrderedAt(orderNo) {
   return orderedAtByOrderNo.get(orderNo)
 }
 
+/** 주문의 시각과 상태. 이미 끝난 주문은 2분 전에 만든 것으로 본다. */
+function getOrderState(orderNo, now) {
+  const finalStatus = FINAL_STATUS[orderNo]
+  const orderedAt = finalStatus ? now - 2 * EXPIRE_MS : getOrderedAt(orderNo)
+  const expiredAt = orderedAt + EXPIRE_MS
+  const displayStatus = finalStatus ?? (now < expiredAt ? 'AWAITING_PAYMENT' : 'EXPIRED')
+  return { orderedAt, expiredAt, displayStatus, payable: displayStatus === 'AWAITING_PAYMENT' }
+}
+
 /** epoch ms → 백엔드처럼 타임존 없는 한국 시간 문자열 */
 function toLocalDateTime(ms) {
   return new Date(ms + KOREA_OFFSET_MS).toISOString().replace('Z', '')
@@ -86,17 +95,44 @@ export const orderHandlers = [
     )
   }),
 
+  // 내 주문 목록 (최신순). 이번에 만들거나 조회한 주문과, 끝난 주문 세 가지가 있다.
+  http.get('*/api/v1/orders', ({ request }) => {
+    const params = new URL(request.url).searchParams
+    const page = Number(params.get('page') ?? 0)
+    const size = Number(params.get('size') ?? 10)
+    const now = serverNow()
+    const orders = [...new Set([...[...orderedAtByOrderNo.keys()].reverse(), ...Object.keys(FINAL_STATUS)])]
+      .map((orderNo) => ({ orderNo, ...getOrderState(orderNo, now) }))
+      .sort((a, b) => b.orderedAt - a.orderedAt)
+    const end = (page + 1) * size
+    return HttpResponse.json({
+      success: true,
+      data: {
+        content: orders.slice(page * size, end).map((order) => ({
+          orderNo: order.orderNo,
+          productName: '아메리카노',
+          quantity: 1,
+          totalPrice: 1000,
+          displayStatus: order.displayStatus,
+          payable: order.payable,
+          orderedAt: toLocalDateTime(order.orderedAt),
+          expiredAt: toLocalDateTime(order.expiredAt),
+        })),
+        page,
+        size,
+        totalElements: orders.length,
+        totalPages: Math.ceil(orders.length / size),
+        hasNext: end < orders.length,
+      },
+    })
+  }),
+
   // 결제 전 확인. 만료되거나 결제된 주문도 200이다.
   http.get('*/api/v1/orders/:orderNo/checkout', ({ params }) => {
     const { orderNo } = params
     if (orderNo === MOCK_ORDER_NO.NOT_FOUND) return errorResponse(404, 'ORDER_NOT_FOUND', '주문을 찾을 수 없습니다.')
     const now = serverNow()
-    const finalStatus = FINAL_STATUS[orderNo]
-    // 이미 끝난 주문은 2분 전에 만든 것으로 본다.
-    const orderedAt = finalStatus ? now - 2 * EXPIRE_MS : getOrderedAt(orderNo)
-    const expiredAt = orderedAt + EXPIRE_MS
-    const displayStatus = finalStatus ?? (now < expiredAt ? 'AWAITING_PAYMENT' : 'EXPIRED')
-    const payable = displayStatus === 'AWAITING_PAYMENT'
+    const { orderedAt, expiredAt, displayStatus, payable } = getOrderState(orderNo, now)
     return HttpResponse.json({
       success: true,
       data: {
