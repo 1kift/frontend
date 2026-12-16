@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AuthSignupForm, useSignupForm } from '@/features/auth'
+import Card from '@/shared/ui/Card.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -20,9 +21,7 @@ async function signup() {
 <template>
   <main class="mx-auto w-full max-w-page px-margin py-space-lg md:px-margin-desktop md:py-space-xl">
     <div class="grid lg:grid-cols-12">
-      <section
-        class="flex flex-col gap-space-lg rounded-md bg-surface-container p-space-lg md:p-space-xl lg:col-span-6 lg:col-start-4"
-      >
+      <Card as="section" class="flex flex-col gap-space-lg lg:col-span-6 lg:col-start-4">
         <h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface">회원가입</h1>
         <AuthSignupForm
           v-model="form"
@@ -37,7 +36,7 @@ async function signup() {
             >로그인하기</RouterLink
           >
         </p>
-      </section>
+      </Card>
     </div>
   </main>
 </template>
