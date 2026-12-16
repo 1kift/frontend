@@ -1,8 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { join, resolve } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// 훅을 부를 때마다 셸, node, git을 새로 띄운다. 프로세스 시작이 느린 Windows에서는 기본 5초를 넘는 테스트가 있다.
+vi.setConfig({ testTimeout: 30_000 })
 
 let root
 const file = 'src/features/order/model/order.model.js'
@@ -18,6 +21,12 @@ beforeEach(() => {
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
+// 훅 명령은 POSIX 셸 문법(${…}, $(…))이다. Windows의 기본 셸인 cmd.exe는 이것을 풀지 못하므로
+// Claude Code처럼 Git Bash로 실행한다. PATH의 bash는 WSL일 수 있어서 Git 설치 폴더에서 찾는다.
+const shell = process.platform === 'win32'
+  ? resolve(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
+  : true
+
 // 설정에 등록한 명령만 임시 프로젝트에서 실행한다. 검사 대상 문자열은 stdin으로만 보낸다.
 function fire(client, event, payload = {}, cwd = root) {
   const settings = config[client]
@@ -28,8 +37,9 @@ function fire(client, event, payload = {}, cwd = root) {
   expect(commands, settings + ' ' + event).toHaveLength(1)
   const input = { hook_event_name: event, cwd, ...payload }
   const result = spawnSync(commands[0].command, {
-    cwd, shell: true, encoding: 'utf8', input: JSON.stringify(input),
-    env: { ...process.env, CLAUDE_PROJECT_DIR: root, TMPDIR: root },
+    cwd, shell, encoding: 'utf8', input: JSON.stringify(input),
+    // 임시 폴더 변수는 macOS·Linux가 TMPDIR, Windows가 TEMP·TMP다.
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root, TMPDIR: root, TEMP: root, TMP: root },
   })
   expect(result.status, result.stderr).toBe(0)
   return JSON.parse(result.stdout || '{}')
@@ -228,7 +238,8 @@ describe.each(clients)('$name 담당자 확인', ({ name, edit }) => {
   it('경로를 모르거나 저장소 밖이나 심볼릭 링크로 이어지면 거부한다', () => {
     const s = session(name)
     s.say('가람')
-    symlinkSync('../chat', join(root, 'src/features/order/link'), 'dir')
+    // junction은 Windows에서 권한 없이 만들 수 있는 폴더 링크다. 다른 OS에서는 일반 심볼릭 링크가 된다.
+    symlinkSync('../chat', join(root, 'src/features/order/link'), 'junction')
     denied(s.before(edit('src/features/order/link/new.js')))
     denied(s.before(edit('../outside.js')))
     denied(s.before({ ...edit(), tool_input: {} }))

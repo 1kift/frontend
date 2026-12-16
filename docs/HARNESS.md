@@ -63,7 +63,7 @@
 | Codex | 저장소 루트의 `AGENTS.md`를 자동으로 읽는다 | `.agents/skills`를 자동으로 읽는다. 설명을 보고 고르거나, "kift-review 스킬로 리뷰해 줘"처럼 이름으로 부른다 | 신뢰한 프로젝트에서 CLI의 `/hooks`로 새로 추가되거나 바뀐 훅을 검토하고 승인한다 |
 | Gemini CLI 등 | 기본 컨텍스트 파일 이름이 다를 수 있다 | 도구마다 다르다 | 각 도구 설정에서 컨텍스트 파일을 `AGENTS.md`로 지정한다 (개인 설정, 커밋하지 않음) |
 
-**스킬 링크** (`.claude/skills` → `../.agents/skills`): 스킬 파일은 한 벌이고, Claude Code가 `.claude/skills`만 읽어서 링크로 연결한다. CI(`harness.yml`)가 링크가 맞는지 검사한다. Windows에서는 git이 링크를 일반 파일로 받을 수 있다. Windows에서 Claude Code를 쓰면 개발자 모드를 켜고 `git config core.symlinks true`를 한 뒤, 일반 파일로 받아진 `.claude/skills`를 지우고 `git checkout -- .claude/skills`로 다시 받는다.
+**스킬 링크** (`.claude/skills` → `../.agents/skills`): 스킬 파일은 한 벌이고, Claude Code가 `.claude/skills`만 읽어서 링크로 연결한다. CI(`harness.yml`)가 링크가 맞는지 검사한다. Windows에서는 git이 링크를 일반 파일로 받을 수 있다. 이때 문서 검사는 경고만 하지만 Claude Code는 팀 스킬을 읽지 못한다. Windows에서 Claude Code를 쓰면 개발자 모드를 켜고 `git config core.symlinks true`를 한 뒤, 일반 파일로 받아진 `.claude/skills`를 지우고 `git checkout -- .claude/skills`로 다시 받는다.
 
 **기능 폴더 안내** (`src/features/<feature>/AGENTS.md`): Claude Code는 같은 폴더의 `CLAUDE.md`(`@AGENTS.md`)로, 그 폴더의 파일을 읽을 때 불러온다. Codex는 도구 버전과 실행 위치에 따라 하위 폴더의 AGENTS.md를 자동으로 읽지 않을 수 있다. 그래서 루트 AGENTS.md "작업 방식" 1번에 "작업할 기능 폴더의 AGENTS.md를 먼저 읽는다"를 적어 두었다. 새 feature 폴더에는 두 파일을 함께 만든다 (CI `harness.yml`이 검사한다).
 
@@ -153,7 +153,7 @@
 - 종료 시 의존성이 설치되어 있으면 `package.json`에 등록된 `lint`, `test`만 실행한다. 오류가 있으면 한 번만 수정을 요청한다. 경고만으로는 작업을 연장하지 않는다.
 - PR에서는 CI가 다시 검사한다: `ci.yml`(test → design:check → consistency → build), `harness.yml`(DESIGN.md lint, 문서 검사). 훅을 끈 환경의 변경도 여기서 걸린다.
 - 이 장치는 팀원의 실수로 PR이 섞이는 일을 줄인다. 입력한 이름의 실제 신원을 인증하지 않는다. 훅이 꺼진 환경, 별도 터미널·편집기, 연결하지 않은 도구와 임의의 셸 스크립트까지 통제할 수는 없다. 작업을 마치기 전에는 `AGENTS.md`의 끝내기 전 명령을 따른다.
-- `npm run test -- scripts/hooks/run.test.js scripts/check-consistency.test.js`로 임시 Git 저장소에서 두 설정의 명령과 응답을 검사한다. 실제 연결은 2절의 설정을 확인한 뒤 새 세션에서 팀 컨텍스트가 들어오는지 확인한다. [Claude Code](https://code.claude.com/docs/en/hooks) · [Codex](https://developers.openai.com/codex/hooks)
+- `npm run test -- scripts/hooks/run.test.js scripts/check-consistency.test.js`로 임시 Git 저장소에서 두 설정의 명령과 응답을 검사한다. 명령은 POSIX 셸 문법이라 Windows에서는 Git Bash로 실행한다. Windows의 Codex가 훅을 어떤 셸로 실행하는지는 확인하지 않았다. 실제 연결은 2절의 설정을 확인한 뒤 새 세션에서 팀 컨텍스트가 들어오는지 확인한다. [Claude Code](https://code.claude.com/docs/en/hooks) · [Codex](https://developers.openai.com/codex/hooks)
 
 ## 7. 백엔드와의 계약
 
@@ -177,7 +177,7 @@
 | 화면 사이 | DESIGN.md `components`(버튼, 카드, 오류 안내, 배지)와 다른 글자·모서리·높이, 같은 컴포넌트를 화면마다 다른 모양으로 그리기, shared/ui 후보(여러 파일에서 같은 모양), 페이지 틀(`<main>` 폭·여백, h1 하나), 화면마다 주 버튼 하나 | 경고 |
 | 문구 | 합쇼체(~니다), `₩`·쉼표 없는 금액·`EA`·영어 대문자 라벨, 금액을 글자로 박기 | 경고 |
 | 파트 범위 | 브랜치와 맞지 않는 변경을 편집 후·종료 시·`--changed`에서 검사한다. AI의 편집 전 차단은 6절을 따른다 | 경고 |
-| 문서 (`--docs`) | 하네스 필수 문서, AGENTS.md 150줄, 스킬 `name`·`description`과 `.claude/skills` 링크, 기능 폴더 `AGENTS.md`·`CLAUDE.md`, 이름 질문 문구, 문서 속 경로·스킬 이름·절·ADR·협의 번호·`npm run` 명령 | 오류 (기능 폴더 안내와 `src/` 경로는 경고) |
+| 문서 (`--docs`) | 하네스 필수 문서, AGENTS.md 150줄, 스킬 `name`·`description`과 `.claude/skills` 링크, 기능 폴더 `AGENTS.md`·`CLAUDE.md`, 이름 질문 문구, 문서 속 경로·스킬 이름·절·ADR·협의 번호·`npm run` 명령 | 오류 (기능 폴더 안내와 `src/` 경로, Windows에서 일반 파일로 받은 스킬 링크는 경고) |
 
 - 오류는 문서에 정해진 규칙을 확실히 어긴 것이라 CI가 실패한다. 경고는 화면끼리 어긋날 가능성이 큰 것이라 CI는 통과한다. 고치거나, 일부러라면 PR에 이유를 적는다.
 - 화면 기준은 DESIGN.md front matter의 `components`에서 읽는다. DESIGN.md가 바뀌면 검사 기준도 함께 바뀐다.

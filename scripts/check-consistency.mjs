@@ -97,7 +97,7 @@ function main() {
       console.log(formatFindings(findings, {
         title: '문서 검사',
         command: 'npm run consistency -- --docs',
-        warnNote: '경고: 기능 폴더 안내나 src 아래 경로예요. 하네스 CI는 막지 않아요. 파트 담당자에게 알리거나 고쳐요.',
+        warnNote: '경고: 하네스 CI는 막지 않아요. 고치거나, 기능 폴더 안내라면 파트 담당자에게 알려요.',
       }))
     } else console.log(`문서 검사: 문제 없어요 (문서 ${input.docs.size}개).`)
     if (findings.some((f) => f.level === 'error')) process.exitCode = 1
