@@ -2,6 +2,7 @@
 // 전체 이벤트 목록. 받은 순서(시작 시각이 빠른 순) 그대로 그린다.
 import { computed } from 'vue'
 import { formatKrw } from '@/shared/lib/format'
+import Card from '@/shared/ui/Card.vue'
 import { EVENT_PHASE, eventPhaseLabel, formatEventPeriod, getEventPhase } from '../model/event.model'
 
 const props = defineProps({
@@ -26,10 +27,12 @@ const rows = computed(() =>
 
 <template>
   <ul class="flex flex-col gap-space-sm">
-    <li
+    <Card
       v-for="row in rows"
       :key="row.eventId"
-      class="flex items-center justify-between gap-space-md rounded-md bg-surface-container-low p-space-md"
+      as="li"
+      variant="inset"
+      class="flex items-center justify-between gap-space-md"
     >
       <div class="flex flex-col gap-space-xs">
         <span
@@ -46,6 +49,6 @@ const rows = computed(() =>
         :class="row.closed ? 'text-on-surface-variant' : 'text-secondary-container'"
         >{{ row.price }}</span
       >
-    </li>
+    </Card>
   </ul>
 </template>
