@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/event/`, `src/pages/EventListPage.vue`, `src/pages/EventDetailPage.vue`, `src/mocks/handlers/event.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 홈(다음 이벤트, 카운트다운, 구매 버튼, 전체 목록)이 있다. 상세 화면은 자리표시자다. 실제 백엔드로는 아직 확인하지 않았다 |
+| 상태 | 홈(다음 이벤트, 카운트다운, 구매 버튼, 전체 목록)이 있다. 상세 화면은 자리표시자다. 2026-12-16에 실제 백엔드(`98ce1db`)로 `/upcoming`(있을 때, 없을 때)과 목록의 응답, 홈에 진행 중·예정 이벤트가 나오는 것과 구매를 확인했다. 열리는 순간과 마감 뒤 다음 이벤트로 바뀌는 것, 목록이 20건을 넘을 때는 확인하지 않았다 |
 | 쓰는 곳 | `pages/EventListPage.vue` (`/`). `pages/EventDetailPage.vue` (`/events/:eventId`)는 아직 쓰지 않는다 |
 | 쓰는 백엔드 API | `GET /api/v1/events`, `GET /api/v1/events/upcoming` (둘 다 로그인 없이). `docs/API.md` "이벤트" |
 | 가짜 응답 | `src/mocks/handlers/event.js`. 끝난 이벤트, 앱을 열고 30초 뒤 열리는 이벤트, 2시간 뒤 열리는 이벤트가 있다 (`MOCK_EVENTS`) |
