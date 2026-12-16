@@ -1,5 +1,6 @@
 // 이벤트 관련 순수 함수와 상수. 시각은 항상 now 인자로 받는다 (Date.now() 금지).
 import { CLIENT_ERROR_CODE } from '@/shared/api/errors'
+import { formatClock, formatDate } from '@/shared/lib/format'
 
 /** 화면에 보여 줄 이벤트 단계 (docs/ARCHITECTURE.md 3-1) */
 export const EVENT_PHASE = Object.freeze({
@@ -17,6 +18,37 @@ export function getEventPhase({ openAt, closeAt }, now) {
   if (now < openAt) return EVENT_PHASE.SCHEDULED
   if (now < closeAt) return EVENT_PHASE.OPEN
   return EVENT_PHASE.CLOSED
+}
+
+const PHASE_LABELS = Object.freeze({
+  [EVENT_PHASE.SCHEDULED]: '예정',
+  [EVENT_PHASE.OPEN]: '진행 중',
+  [EVENT_PHASE.SOLD_OUT]: '품절',
+  [EVENT_PHASE.CLOSED]: '마감',
+})
+
+/** 단계 → 목록에 보여 줄 이름 */
+export function eventPhaseLabel(phase) {
+  return PHASE_LABELS[phase]
+}
+
+/** 이벤트 기간 → "12월 4일 12:00 ~ 12:30". 마감이 다른 날이면 마감 날짜도 쓴다. */
+export function formatEventPeriod({ openAt, closeAt }) {
+  const openDate = formatDate(openAt)
+  const closeDate = formatDate(closeAt)
+  const close = openDate === closeDate ? formatClock(closeAt) : `${closeDate} ${formatClock(closeAt)}`
+  return `${openDate} ${formatClock(openAt)} ~ ${close}`
+}
+
+/** 남은 시간(ms) → 카운트다운 칸에 넣을 두 자리 글자. formatRemaining처럼 초를 올림하고, 하루가 넘으면 시간으로 센다. */
+export function getCountdownParts(ms) {
+  const totalSeconds = Math.max(0, Math.ceil(ms / 1000))
+  const pad = (value) => String(value).padStart(2, '0')
+  return {
+    hours: pad(Math.floor(totalSeconds / 3600)),
+    minutes: pad(Math.floor((totalSeconds % 3600) / 60)),
+    seconds: pad(totalSeconds % 60),
+  }
 }
 
 /** 이벤트를 불러오지 못했을 때의 화면 문구 */
