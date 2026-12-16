@@ -10,7 +10,7 @@ export const routes = [
     path: '/checkout/:orderNo',
     name: 'checkout',
     component: () => import('@/pages/CheckoutPage.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, logoOnly: true }, // logoOnly: 헤더에 로고만 (app/AppHeader.vue)
   },
   {
     path: '/payments/result',
