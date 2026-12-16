@@ -1,4 +1,5 @@
 // 주문 관련 순수 함수와 상수. 시각은 항상 now 인자로 받는다 (Date.now() 금지).
+import { EVENT_PHASE } from '@/features/event'
 import { CLIENT_ERROR_CODE } from '@/shared/api/errors'
 import { formatClock, formatKrw } from '@/shared/lib/format'
 
@@ -59,17 +60,6 @@ export function orderCheckoutErrorMessage(error) {
 
 // ── 구매(주문 만들기)
 
-/**
- * 구매 버튼의 이벤트 단계. event의 EVENT_PHASE(docs/ARCHITECTURE.md 3-1)와 같은 값이다.
- * event 파트가 EVENT_PHASE를 내보내면 그것을 쓰고 이 상수는 지운다. 요청 중은 단계가 아니라 loading이다.
- */
-export const PURCHASE_PHASE = Object.freeze({
-  SCHEDULED: 'scheduled', // 오픈 전
-  OPEN: 'open', // 살 수 있음
-  SOLD_OUT: 'soldOut', // 모두 팔림
-  CLOSED: 'closed', // 이벤트가 끝남
-})
-
 /** 결제 마감 시각 → 체크아웃 주소의 쿼리. parseExpiresAt의 반대다. */
 export function toCheckoutQuery(expiresAt) {
   return { expiresAt: String(expiresAt) }
@@ -80,12 +70,12 @@ export function resolveExpiresAt({ serverExpiresAt, requestedAt }) {
   return serverExpiresAt ?? getExpiresAt(requestedAt)
 }
 
-/** 구매 버튼 문구 (DESIGN.md "구매 버튼"). 요청 중이면 단계와 상관없이 요청 중 문구다. */
+/** 구매 버튼 문구 (DESIGN.md "구매 버튼"). phase는 EVENT_PHASE 값이다. 요청 중이면 단계와 상관없이 요청 중 문구다. */
 export function purchaseButtonLabel({ phase, openAt, price, loading }) {
   if (loading) return '주문하는 중이에요'
-  if (phase === PURCHASE_PHASE.SCHEDULED) return `${formatClock(openAt)} 오픈`
-  if (phase === PURCHASE_PHASE.SOLD_OUT) return '모두 팔렸어요'
-  if (phase === PURCHASE_PHASE.CLOSED) return '이벤트가 끝났어요'
+  if (phase === EVENT_PHASE.SCHEDULED) return `${formatClock(openAt)} 오픈`
+  if (phase === EVENT_PHASE.SOLD_OUT) return '모두 팔렸어요'
+  if (phase === EVENT_PHASE.CLOSED) return '이벤트가 끝났어요'
   return `${formatKrw(price)}에 구매하기`
 }
 
