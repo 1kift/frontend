@@ -11,3 +11,19 @@ export { EVENT_PHASE, eventErrorMessage, getEventPhase } from './model/event.mod
 // useUpcomingEventQuery() → vue-query 결과. data: 이벤트 | null (진행 중이거나 열릴 이벤트가 없음)
 // useEventListQuery() → vue-query 무한 조회 결과. data: 이벤트[] (끝난 이벤트 포함, 시작 시각이 빠른 순)
 export { useEventListQuery, useUpcomingEventQuery } from './api/event.queries'
+
+// ── 홈 화면 (pages/EventListPage.vue)
+//
+// useUpcomingEvent() → { event, phase, now, loading, errorMessage, retry }
+//   event: ComputedRef<이벤트 | null>, phase: ComputedRef<EVENT_PHASE 값 | null>, now: Ref<number>
+//   단계는 1초마다 바뀌고, 마감되면 다음 이벤트를 스스로 불러온다.
+//
+// EventFeature
+//   props: event (Object, required), phase (String, required, EVENT_PHASE 값), now (Number, required)
+//   slots: action (구매 버튼 자리)
+//
+// EventList
+//   props: events (Array, required), now (Number, required)
+export { useUpcomingEvent } from './composables/useUpcomingEvent'
+export { default as EventFeature } from './components/EventFeature.vue'
+export { default as EventList } from './components/EventList.vue'

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, CLIENT_ERROR_CODE } from '@/shared/api/errors'
-import { EVENT_PHASE, eventErrorMessage, getEventPhase } from './event.model'
+import {
+  EVENT_PHASE,
+  eventErrorMessage,
+  eventPhaseLabel,
+  formatEventPeriod,
+  getCountdownParts,
+  getEventPhase,
+} from './event.model'
 
 describe('event.model', () => {
   it('단계 값은 팀 계약과 같다 (docs/ARCHITECTURE.md 3-1)', () => {
@@ -15,6 +22,27 @@ describe('event.model', () => {
     ['마감 순간', 2_000, EVENT_PHASE.CLOSED],
   ])('%s (백엔드와 같은 기준: openAt <= now < closeAt)', (_, now, phase) => {
     expect(getEventPhase({ openAt: 1_000, closeAt: 2_000 }, now)).toBe(phase)
+  })
+
+  it('목록에 보여 줄 단계 이름', () => {
+    expect(Object.values(EVENT_PHASE).map(eventPhaseLabel)).toEqual(['예정', '진행 중', '품절', '마감'])
+  })
+
+  it('기간은 같은 날이면 날짜를 한 번만, 다른 날이면 둘 다 쓴다 (서울 기준)', () => {
+    const openAt = Date.UTC(2026, 11, 4, 3, 0) // 서울 12/4 12:00
+    expect(formatEventPeriod({ openAt, closeAt: openAt + 30 * 60_000 })).toBe('12월 4일 12:00 ~ 12:30')
+    expect(formatEventPeriod({ openAt, closeAt: openAt + 24 * 60 * 60_000 })).toBe('12월 4일 12:00 ~ 12월 5일 12:00')
+  })
+
+  it.each([
+    [30_000, ['00', '00', '30']],
+    [29_001, ['00', '00', '30']], // 조금이라도 남았으면 올림한다
+    [3_725_000, ['01', '02', '05']],
+    [50 * 60 * 60_000, ['50', '00', '00']], // 하루가 넘으면 시간으로 센다
+    [0, ['00', '00', '00']],
+    [-5_000, ['00', '00', '00']],
+  ])('카운트다운 %ims → 시간·분·초', (ms, [hours, minutes, seconds]) => {
+    expect(getCountdownParts(ms)).toEqual({ hours, minutes, seconds })
   })
 
   it('불러오기 실패 문구', () => {

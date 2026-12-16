@@ -5,8 +5,8 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/event/`, `src/pages/EventListPage.vue`, `src/pages/EventDetailPage.vue`, `src/mocks/handlers/event.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 계약(응답 변환, 조회, 단계 계산, 가짜 응답)이 있다. 화면은 아직 자리표시자다. 홈(`EventListPage.vue`)에 다음 이벤트·구매 버튼·목록을 만들 차례다. 실제 백엔드로는 아직 확인하지 않았다 |
-| 쓰는 곳 | `pages/EventListPage.vue` (`/`), `pages/EventDetailPage.vue` (`/events/:eventId`). 아직 연결 전 |
+| 상태 | 홈(다음 이벤트, 카운트다운, 구매 버튼, 전체 목록)이 있다. 상세 화면은 자리표시자다. 실제 백엔드로는 아직 확인하지 않았다 |
+| 쓰는 곳 | `pages/EventListPage.vue` (`/`). `pages/EventDetailPage.vue` (`/events/:eventId`)는 아직 쓰지 않는다 |
 | 쓰는 백엔드 API | `GET /api/v1/events`, `GET /api/v1/events/upcoming` (둘 다 로그인 없이). `docs/API.md` "이벤트" |
 | 가짜 응답 | `src/mocks/handlers/event.js`. 끝난 이벤트, 앱을 열고 30초 뒤 열리는 이벤트, 2시간 뒤 열리는 이벤트가 있다 (`MOCK_EVENTS`) |
 
@@ -18,6 +18,9 @@
 | `eventErrorMessage(error)` | 불러오기 실패 → 화면 문구 |
 | `useUpcomingEventQuery()` | 진행 중이거나 다음에 열릴 이벤트 한 건. 없으면 `data`가 `null` |
 | `useEventListQuery()` | 전체 이벤트 목록 (무한 조회). `data`는 이벤트 배열 |
+| `useUpcomingEvent()` | 홈 위쪽 이벤트. `{ event, phase, now, loading, errorMessage, retry }`. 단계는 1초마다 바뀌고, 마감되면 5~10초 뒤부터 다음 이벤트가 올 때까지 다시 불러온다 |
+| `EventFeature` | 이벤트 한 건 카드. props `event`, `phase`, `now` / 슬롯 `action`(페이지가 order의 구매 버튼을 넣는다) |
+| `EventList` | 전체 이벤트 목록. props `events`, `now` |
 
 ## 주의할 점
 - 공개 응답은 `{ eventId, price, openAt, closeAt, status }`뿐이다. 상품 이름과 남은 수량은 **지금은 보여 주지 않기로 했다** (`docs/PRD.md` 미정의 기본값, 협의 13). 가짜 값을 지어내지 않는다.
