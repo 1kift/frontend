@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { formatClock, formatCount, formatDate, formatKrw } from '@/shared/lib/format'
 import Button from '@/shared/ui/Button.vue'
+import Card from '@/shared/ui/Card.vue'
 import { ORDER_STATUS, orderStatusLabel } from '../model/order.model'
 
 const props = defineProps({
@@ -26,11 +27,7 @@ const rows = computed(() =>
 
 <template>
   <ul class="flex flex-col gap-space-sm">
-    <li
-      v-for="row in rows"
-      :key="row.orderNo"
-      class="flex flex-col gap-space-md rounded-md bg-surface-container-low p-space-md"
-    >
+    <Card v-for="row in rows" :key="row.orderNo" as="li" variant="inset" class="flex flex-col gap-space-md">
       <div class="flex items-center justify-between gap-space-md">
         <div class="flex min-w-0 flex-col gap-space-xs">
           <span
@@ -46,6 +43,6 @@ const rows = computed(() =>
       <Button v-if="row.payable" variant="secondary" class="w-full" @click="emit('select', row.orderNo)"
         >결제하기</Button
       >
-    </li>
+    </Card>
   </ul>
 </template>
