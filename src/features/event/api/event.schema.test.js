@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { eventPageSchema, upcomingEventSchema } from './event.schema'
+import { eventPageSchema, eventResultSchema, upcomingEventSchema } from './event.schema'
 
 // 지금 백엔드 EventSummaryResponse 그대로
 const RESPONSE = {
@@ -42,6 +42,36 @@ describe('upcomingEventSchema (GET /events/upcoming 응답 → 이벤트)', () =
     ['숫자가 아닌 가격', { price: '1000' }],
   ])('%s이면 실패한다', (_, patch) => {
     expect(upcomingEventSchema.safeParse({ ...RESPONSE, ...patch }).success).toBe(false)
+  })
+})
+
+describe('eventResultSchema (GET /events/{eventId}/result 응답 → 이벤트 결과)', () => {
+  const RESULT = {
+    eventId: RESPONSE.eventId,
+    productName: '아메리카노',
+    price: 1000,
+    totalStock: 10,
+    remainingStock: 9,
+    winners: [{ nickname: '커피좋아', wonAt: '2026-12-04T12:00:01.123', mine: true }],
+  }
+
+  it('상품, 수량과 당첨자(닉네임, 내 것인지)를 준다', () => {
+    expect(eventResultSchema.parse(RESULT)).toEqual({
+      ...RESULT,
+      winners: [{ nickname: '커피좋아', mine: true }],
+    })
+  })
+
+  it('결제한 사람이 없으면 당첨자는 빈 배열이다', () => {
+    expect(eventResultSchema.parse({ ...RESULT, winners: [] }).winners).toEqual([])
+  })
+
+  it.each([
+    ['없는 상품 이름', { productName: undefined }],
+    ['숫자가 아닌 남은 수량', { remainingStock: '9' }],
+    ['없는 당첨자 목록', { winners: undefined }],
+  ])('%s이면 실패한다', (_, patch) => {
+    expect(eventResultSchema.safeParse({ ...RESULT, ...patch }).success).toBe(false)
   })
 })
 

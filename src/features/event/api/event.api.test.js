@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MOCK_EVENTS } from '@/mocks/handlers/event'
 import { server } from '@/mocks/server'
-import { getEvents, getUpcomingEvent } from './event.api'
+import { getEventResult, getEvents, getEventSchedule, getUpcomingEvent } from './event.api'
 
 const [ENDED, FIRST, SECOND] = MOCK_EVENTS
 
@@ -41,6 +41,46 @@ describe('getUpcomingEvent (GET /api/v1/events/upcoming)', () => {
       ),
     )
     await expect(getUpcomingEvent()).rejects.toMatchObject({ status: 500, code: 'INTERNAL_ERROR' })
+  })
+})
+
+describe('getEventResult (GET /api/v1/events/{eventId}/result)', () => {
+  it('가짜 응답: 오픈 전에는 당첨자가 없고, 오픈 뒤에는 당첨자만큼 수량이 줄어 있다', async () => {
+    setNow(FIRST.openAt - 1_000)
+    expect(await getEventResult(FIRST.eventId)).toMatchObject({ totalStock: 10, remainingStock: 10, winners: [] })
+    setNow(FIRST.closeAt)
+    const result = await getEventResult(FIRST.eventId)
+    expect(result).toMatchObject({ eventId: FIRST.eventId, productName: '아메리카노', price: 1000, remainingStock: 7 })
+    expect(result.winners).toHaveLength(3)
+  })
+
+  it('없는 이벤트면 404 ApiError', async () => {
+    await expect(getEventResult('없는/이벤트')).rejects.toMatchObject({ status: 404, code: 'EVENT_NOT_FOUND' })
+  })
+})
+
+describe('getEventSchedule (목록에서 이벤트 한 건의 시각 찾기)', () => {
+  it('찾을 때까지만 다음 페이지를 부른다', async () => {
+    const pages = []
+    server.use(
+      http.get('*/api/v1/events', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'))
+        pages.push(page)
+        const event = {
+          eventId: `event-${page}`,
+          price: 1000,
+          openAt: '2026-12-04T12:00:00',
+          closeAt: '2026-12-04T12:30:00',
+        }
+        return HttpResponse.json({ success: true, data: { content: [event], page, hasNext: page < 5 } })
+      }),
+    )
+    expect(await getEventSchedule('event-1')).toMatchObject({ eventId: 'event-1', openAt: Date.UTC(2026, 11, 4, 3, 0) })
+    expect(pages).toEqual([0, 1])
+  })
+
+  it('끝까지 없으면 없는 이벤트와 같은 오류다', async () => {
+    await expect(getEventSchedule('없는-이벤트')).rejects.toMatchObject({ status: 404, code: 'EVENT_NOT_FOUND' })
   })
 })
 

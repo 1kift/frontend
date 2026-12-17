@@ -7,6 +7,8 @@ import {
   formatEventPeriod,
   getCountdownParts,
   getEventPhase,
+  isEventNotFound,
+  isEventResultChanging,
 } from './event.model'
 
 describe('event.model', () => {
@@ -52,5 +54,28 @@ describe('event.model', () => {
     )
     expect(eventErrorMessage(new ApiError({ status: 500, code: 'INTERNAL_ERROR' }))).toBe(unknown)
     expect(eventErrorMessage(new Error('?'))).toBe(unknown)
+  })
+
+  it.each([
+    [404, 'EVENT_NOT_FOUND'],
+    [400, 'INVALID_INPUT'], // 주소의 eventId가 UUID가 아님
+  ])('없는 이벤트(%i)는 다시 시도하지 않고 다른 이벤트를 고르게 안내한다', (status, code) => {
+    const error = new ApiError({ status, code })
+    expect(isEventNotFound(error)).toBe(true)
+    expect(eventErrorMessage(error)).toBe('이벤트를 찾을 수 없어요. 이벤트 목록에서 다시 골라 주세요.')
+  })
+
+  it('그 밖의 실패는 없는 이벤트가 아니다', () => {
+    expect(isEventNotFound(new ApiError({ status: 500, code: 'INTERNAL_ERROR' }))).toBe(false)
+    expect(isEventNotFound(null)).toBe(false)
+  })
+
+  it.each([
+    ['오픈 전', 999, false],
+    ['진행 중', 1_000, true],
+    ['마감 직후 (남은 결제가 끝날 수 있다)', 2_000, true],
+    ['마감 2분 뒤', 2_000 + 120_000, false],
+  ])('수량과 당첨자가 바뀔 수 있는 때: %s', (_, now, expected) => {
+    expect(isEventResultChanging({ openAt: 1_000, closeAt: 2_000 }, now)).toBe(expected)
   })
 })

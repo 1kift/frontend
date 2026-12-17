@@ -1,6 +1,7 @@
 <script setup>
-// 전체 이벤트 목록. 받은 순서(시작 시각이 빠른 순) 그대로 그린다.
+// 전체 이벤트 목록. 받은 순서(시작 시각이 빠른 순) 그대로 그린다. 한 줄을 누르면 상세로 간다.
 import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 import { formatKrw } from '@/shared/lib/format'
 import Card from '@/shared/ui/Card.vue'
 import { EVENT_PHASE, eventPhaseLabel, formatEventPeriod, getEventPhase } from '../model/event.model'
@@ -32,7 +33,7 @@ const rows = computed(() =>
       :key="row.eventId"
       as="li"
       variant="inset"
-      class="flex items-center justify-between gap-space-md"
+      class="relative flex items-center justify-between gap-space-md"
     >
       <div class="flex flex-col gap-space-xs">
         <span
@@ -40,9 +41,13 @@ const rows = computed(() =>
           :class="row.open ? 'text-secondary-container' : 'text-on-surface-variant'"
           >{{ row.phaseLabel }}</span
         >
-        <span class="font-body-md text-body-md" :class="row.closed ? 'text-on-surface-variant' : 'text-on-surface'">{{
-          row.period
-        }}</span>
+        <!-- after:inset-0: 글자만이 아니라 한 줄 전체를 누를 수 있다 -->
+        <RouterLink
+          :to="{ name: 'event-detail', params: { eventId: row.eventId } }"
+          class="font-body-md text-body-md after:absolute after:inset-0 after:rounded-md"
+          :class="row.closed ? 'text-on-surface-variant' : 'text-on-surface'"
+          >{{ row.period }}</RouterLink
+        >
       </div>
       <span
         class="shrink-0 font-label-numeric text-label-numeric"

@@ -27,3 +27,16 @@ export { useEventListQuery, useUpcomingEventQuery } from './api/event.queries'
 export { useUpcomingEvent } from './composables/useUpcomingEvent'
 export { default as EventFeature } from './components/EventFeature.vue'
 export { default as EventList } from './components/EventList.vue'
+
+// ── 상세 화면 (pages/EventDetailPage.vue). 로그인이 필요하다.
+//
+// 이벤트 상세: { eventId, productName, price, totalStock, remainingStock, winners: { nickname, mine }[], openAt, closeAt }
+//
+// useEventDetail(eventId: ref나 getter) → { event, phase, now, loading, notFound, errorMessage, retry }
+//   event: ComputedRef<이벤트 상세 | null>, phase: ComputedRef<EVENT_PHASE 값 | null>, now: Ref<number>
+//   notFound: 없는 이벤트라 다시 시도해도 소용없다
+//
+// EventDetail
+//   props: event (Object, required), phase (String, required, EVENT_PHASE 값), now (Number, required)
+export { useEventDetail } from './composables/useEventDetail'
+export { default as EventDetail } from './components/EventDetail.vue'

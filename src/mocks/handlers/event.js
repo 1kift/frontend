@@ -1,5 +1,5 @@
-// event 파트의 가짜 응답. 지금 백엔드(EventController의 공개 API)와 같게 유지한다 (docs/API.md "이벤트").
-// 상품 이름과 남은 수량은 공개 응답에 없다 (협의 13). 여기에도 넣지 않는다.
+// event 파트의 가짜 응답. 지금 백엔드(EventController)와 같게 유지한다 (docs/API.md "이벤트").
+// 상품 이름과 남은 수량은 공개 응답(목록, 다음 이벤트)에 없고, 로그인한 회원용 결과 응답에만 있다 (협의 13).
 import { http, HttpResponse } from 'msw'
 import { serverNow } from '@/shared/lib/server-time'
 
@@ -47,7 +47,42 @@ function toResponse(event) {
   }
 }
 
+const TOTAL_STOCK = 10
+const MOCK_WINNERS = [
+  { nickname: '커피좋아', mine: false },
+  { nickname: '나는당첨', mine: true },
+  { nickname: '천원의행복', mine: false },
+]
+
+/** 이벤트 결과. 백엔드는 시각을 확인하지 않아서 오픈 전이나 진행 중에도 답한다. 오픈·마감 시각은 주지 않는다. */
+function toResultResponse(event, now) {
+  const winners = now < event.openAt ? [] : MOCK_WINNERS
+  return {
+    eventId: event.eventId,
+    productName: '아메리카노',
+    price: event.price,
+    totalStock: TOTAL_STOCK,
+    remainingStock: TOTAL_STOCK - winners.length,
+    winners: winners.map((winner, index) => ({
+      ...winner,
+      wonAt: toLocalDateTime(event.openAt + (index + 1) * SECOND),
+    })),
+  }
+}
+
 export const eventHandlers = [
+  // 이벤트 결과 (로그인한 회원). 목록에 없는 eventId면 404.
+  http.get('*/api/v1/events/:eventId/result', ({ params }) => {
+    const event = MOCK_EVENTS.find((item) => item.eventId === params.eventId)
+    if (!event) {
+      return HttpResponse.json(
+        { success: false, error: { code: 'EVENT_NOT_FOUND', message: '이벤트를 찾을 수 없습니다.', errors: [] } },
+        { status: 404 },
+      )
+    }
+    return HttpResponse.json({ success: true, data: toResultResponse(event, serverNow()) })
+  }),
+
   // 진행 중인 이벤트, 없으면 가장 빨리 시작할 이벤트, 둘 다 없으면 data 없음.
   // 시작 시각 순이라 아직 끝나지 않은 첫 이벤트가 그것이다.
   http.get('*/api/v1/events/upcoming', () => {
