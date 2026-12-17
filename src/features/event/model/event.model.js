@@ -51,8 +51,22 @@ export function getCountdownParts(ms) {
   }
 }
 
+// 주문은 1분 동안 결제할 수 있어서, 마감 직전의 주문은 마감 뒤에 결제되거나 만료된다. 서버가 확인할 시간까지 더한다.
+const RESULT_SETTLE_MS = 2 * 60_000
+
+/** 남은 수량이나 당첨자가 바뀔 수 있는 때인가 (다시 불러올지 정할 때만 쓴다) */
+export function isEventResultChanging({ openAt, closeAt }, now) {
+  return openAt <= now && now < closeAt + RESULT_SETTLE_MS
+}
+
+/** 없는 이벤트인가. 주소의 eventId가 UUID가 아니면 400으로 온다. */
+export function isEventNotFound(error) {
+  return error?.status === 404 || error?.status === 400
+}
+
 /** 이벤트를 불러오지 못했을 때의 화면 문구 */
 export function eventErrorMessage(error) {
+  if (isEventNotFound(error)) return '이벤트를 찾을 수 없어요. 이벤트 목록에서 다시 골라 주세요.'
   if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
   return '이벤트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
 }

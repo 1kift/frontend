@@ -20,5 +20,25 @@ const eventSchema = z
 // GET /api/v1/events/upcoming. 진행 중이거나 열릴 이벤트가 없으면 data 없이 온다 → null
 export const upcomingEventSchema = eventSchema.nullish().transform((event) => event ?? null)
 
+// GET /api/v1/events/{eventId}/result (로그인한 회원) → 이벤트 결과. 오픈·마감 시각은 응답에 없다.
+// winners는 결제까지 끝낸 회원이고 주문한 순서다. 아무도 없으면 빈 배열이다.
+export const eventResultSchema = z
+  .object({
+    eventId: z.string().min(1),
+    productName: z.string(),
+    price: z.number().int(),
+    totalStock: z.number().int(),
+    remainingStock: z.number().int(),
+    winners: z.array(z.object({ nickname: z.string(), mine: z.boolean() })),
+  })
+  .transform((r) => ({
+    eventId: r.eventId,
+    productName: r.productName,
+    price: r.price,
+    totalStock: r.totalStock,
+    remainingStock: r.remainingStock,
+    winners: r.winners.map((winner) => ({ nickname: winner.nickname, mine: winner.mine })),
+  }))
+
 // GET /api/v1/events → { items, page, hasNext }
 export const eventPageSchema = pageSchema(eventSchema)
