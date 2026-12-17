@@ -219,7 +219,7 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 |---|---|---|---|
 | 1 | 이벤트 조회 API 없음 (목록·상세) | 홈·이벤트 화면을 만들 수 없음 | **부분 해결 (백엔드 #24)**: 목록·다음 이벤트는 공개. 로그인한 회원용 결과 API가 생겼다 (#44). **더 요청하지 않음 (ADR-019)**: 이벤트 상세는 로그인한 회원만 봐서 비로그인용 상세는 필요 없다 (13번) |
 | 2 | 이벤트 상태에 예정(`SCHEDULED`) 없음, 생성 즉시 `OPEN` | 예정 이벤트를 구분할 수 없음 | `SCHEDULED`/`OPEN`/`SOLD_OUT`/`CLOSED`를 서버가 계산해서 응답 |
-| 3 | `POST /orders`가 숫자 `eventId`·`productId`를 요구하지만, API는 UUID `eventId`와 상품 `code`만 노출 | 주문을 만들 수 없음 | **해결 (백엔드 #35, #36)**: `{ eventId: UUID }`만 받는다. 프론트 order 파트는 아직 예전 모양(숫자 `eventId`·`productId`)으로 보내서 실제 백엔드에서 주문이 실패한다. order 기능 PR에서 맞춰야 한다 |
+| 3 | `POST /orders`가 숫자 `eventId`·`productId`를 요구하지만, API는 UUID `eventId`와 상품 `code`만 노출 | 주문을 만들 수 없음 | **해결 (백엔드 #35, #36)**: `{ eventId: UUID }`만 받는다. 프론트 order 파트도 이 모양으로 보낸다 |
 | 4 | 서버 시각 API 없음. `Date` 헤더는 CORS에서 JS가 읽을 수 없음 | 카운트다운 기준이 기기 시계가 됨 | `GET /api/v1/time` → `{ now: ISO-8601 with offset }`, 또는 `Access-Control-Expose-Headers: Date`. **부분 해결 (백엔드 #42)**: 결제 전 확인 응답(`/orders/{orderNo}/checkout`)에 `serverTime`이 있다. 이벤트 카운트다운에 쓸 API는 아직 없다 |
 | 5 | 날짜가 `LocalDateTime`(타임존 없음)으로 직렬화되고 서버 JVM 타임존을 따른다 | 배포 환경에 따라 9시간 어긋날 수 있음 | `OffsetDateTime` 또는 `Instant`(ISO-8601 + 오프셋)로 응답 |
 | 6 | 결제 웹훅이 주문·결제를 `PAID`로 바꾸지 않음, 결제 상태 조회 API 없음 | 결제 성공을 확인할 수 없음 | **해결 (백엔드 #28, 결제 실패 상태는 #38)**: `POST /api/v1/payments/complete` (위 "결제 확인"). 프론트 결제 결과 화면이 쓰고, 완료는 `PAID`일 때만 보여 준다 |
