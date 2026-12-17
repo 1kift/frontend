@@ -7,6 +7,7 @@ import { eventErrorMessage, EventFeature, EventList, useEventListQuery, useUpcom
 import { OrderPurchaseButton, toCheckoutQuery, useOrderPurchase } from '@/features/order'
 import Button from '@/shared/ui/Button.vue'
 import Card from '@/shared/ui/Card.vue'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
 
 const route = useRoute()
@@ -59,9 +60,8 @@ function retryList() {
     </EventFeature>
     <Card v-else as="section" aria-label="다음 이벤트" :aria-busy="loading">
       <ErrorNotice v-if="errorMessage" :error-message="errorMessage" retry-label="다시 시도" @retry="retry" />
-      <p v-else class="font-body-md text-body-md text-on-surface-variant">
-        {{ loading ? '이벤트를 불러오는 중이에요.' : '예정된 이벤트가 없어요. 다음에 다시 들러 주세요.' }}
-      </p>
+      <p v-else-if="loading" class="font-body-md text-body-md text-on-surface-variant">이벤트를 불러오는 중이에요.</p>
+      <EmptyState v-else message="예정된 이벤트가 없어요." />
     </Card>
 
     <section aria-labelledby="event-list-title" class="flex flex-col gap-space-md">
@@ -70,9 +70,7 @@ function retryList() {
         목록을 불러오는 중이에요.
       </p>
       <EventList v-if="list.data.value?.length" :events="list.data.value" :now="now" />
-      <p v-else-if="list.isSuccess.value" class="font-body-md text-body-md text-on-surface-variant">
-        아직 이벤트가 없어요.
-      </p>
+      <EmptyState v-else-if="list.isSuccess.value" message="아직 이벤트가 없어요." />
       <ErrorNotice v-if="listErrorMessage" :error-message="listErrorMessage" retry-label="다시 시도" @retry="retryList" />
       <Button
         v-else-if="list.hasNextPage.value"
