@@ -3,7 +3,7 @@
 > 하네스가 아니라 **할 일 목록**이다. 다 끝나면 이 파일을 지우고 `docs/HARNESS.md` 1절과 `AGENTS.md` 문서 지도에서도 뺀다.
 > 이유: 버튼, 카드, API 클라이언트, 서버 시각이 각자 따로 만들어지면 화면 모양과 데이터 형태가 갈라진다. 그래서 feature 담당자는 이것들을 feature 안에 만들지 않고, 아래에 정해진 이름과 시그니처로 기반 PR을 기다리거나 요청한다 (`docs/HARNESS.md` 5절). 기반 담당 한 사람이 `feature-shared-*` PR로 올리고, 8(견본 `features/auth`)은 auth 담당자의 첫 작업으로 한다.
 >
-> **진행 상황**: 1, 3, 4, 5, 7, 8은 끝났다. 2는 ESLint가 들어왔고 Prettier, lefthook 등이 남았다. 6은 `Badge`, `Dialog`, `EmptyState`가 남았다.
+> **진행 상황**: 1, 3, 4, 5, 7, 8은 끝났다. 2는 ESLint가 들어왔고 Prettier, lefthook 등이 남았다. 6은 `Badge`, `Dialog`가 남았다.
 
 읽을 문서: `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/ADR.md`, `docs/API.md`, `DESIGN.md`. 항목마다 PR을 따로 올려도 되고, 각 항목 끝의 확인 명령이 통과해야 머지한다.
 
@@ -35,8 +35,8 @@
 
 ## 6. 디자인 시스템 컴포넌트 (`shared/ui`)
 - DESIGN.md "Kift 컴포넌트"와 front matter `components`에 정의된 공통 컴포넌트를 만든다.
-- 있는 것: `Button`, `TextField`, `Spinner`, `ErrorNotice`, `Card`. props와 emits는 코드가 원본이고, `npm run consistency:context`로 볼 수 있다.
-- 남은 것: `Badge`, `Dialog`, `EmptyState`.
+- 있는 것: `Button`, `TextField`, `Spinner`, `ErrorNotice`, `Card`, `EmptyState`. props와 emits는 코드가 원본이고, `npm run consistency:context`로 볼 수 있다.
+- 남은 것: `Badge`, `Dialog`.
 - 결제 화면(`features/payment`와 그 페이지)은 아직 버튼, 스피너, 오류 안내를 직접 그린다 (`npm run consistency`의 "shared/ui 사용" 경고). payment 담당자가 있는 컴포넌트로 바꾼다.
 - props와 emits 이름은 ARCHITECTURE.md 3-3 공통 이름을 쓴다. 토큰 클래스만 사용한다.
 - `Dialog`는 쓰는 화면이 아직 없어서 미룬다. 필요한 화면이 생기면 DESIGN.md에 모양을 먼저 정하고 만든다.
