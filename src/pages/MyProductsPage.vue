@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { OrderList, orderListErrorMessage, useOrderListQuery } from '@/features/order'
 import Button from '@/shared/ui/Button.vue'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
 
 const router = useRouter()
@@ -37,10 +38,11 @@ function pay(orderNo) {
         주문 내역을 불러오는 중이에요.
       </p>
       <OrderList v-if="list.data.value?.length" :orders="list.data.value" @select="pay" />
-      <div v-else-if="list.isSuccess.value" class="flex flex-col items-start gap-space-md">
-        <p class="font-body-md text-body-md text-on-surface-variant">아직 주문한 상품이 없어요.</p>
-        <Button variant="secondary" :to="{ name: 'event-list' }">이벤트 보러 가기</Button>
-      </div>
+      <EmptyState v-else-if="list.isSuccess.value" message="아직 주문한 상품이 없어요.">
+        <template #actions>
+          <Button variant="secondary" :to="{ name: 'event-list' }">이벤트 보러 가기</Button>
+        </template>
+      </EmptyState>
       <ErrorNotice v-if="errorMessage" :error-message="errorMessage" retry-label="다시 시도" @retry="retry" />
       <Button
         v-else-if="list.hasNextPage.value"
