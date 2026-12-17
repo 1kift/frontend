@@ -5,6 +5,7 @@ export const routes = [
     path: '/events/:eventId',
     name: 'event-detail',
     component: () => import('@/pages/EventDetailPage.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/checkout/:orderNo',
