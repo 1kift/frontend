@@ -1,5 +1,5 @@
 <script setup>
-// 내 상품: 지금은 내 주문 내역만 보여 준다. 구매한 기프티콘을 주는 API가 생기면 이 화면에 더한다. 조합: order
+// 내 상품: 내 주문 내역을 보여 준다. 기프티콘은 관리자가 문자로 보내서 이 화면에 없다. 조합: order
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { OrderList, orderListErrorMessage, useOrderListQuery } from '@/features/order'
@@ -28,9 +28,14 @@ function pay(orderNo) {
   <main
     class="mx-auto flex w-full max-w-page flex-col gap-space-xl px-margin py-space-lg md:px-margin-desktop md:py-space-xl"
   >
-    <h1 class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg">
-      내 상품
-    </h1>
+    <div class="flex flex-col gap-space-sm">
+      <h1
+        class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface md:font-headline-lg md:text-headline-lg"
+      >
+        내 상품
+      </h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">기프티콘은 가입한 휴대폰 번호로 보내 드려요.</p>
+    </div>
 
     <section aria-labelledby="order-list-title" class="flex flex-col gap-space-md">
       <h2 id="order-list-title" class="font-headline-md text-headline-md text-on-surface">주문 내역</h2>
