@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kift 로그인 계정으로 채팅 확인</title>
+  </head>
+  <body>
+    <main id="chat-preview" class="mx-auto w-full max-w-page px-margin md:px-margin-desktop"></main>
+    <script type="module">
+      import { createApp, h } from 'vue'
+      import { createPinia } from 'pinia'
+      import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+      import { VueQueryPlugin } from '@tanstack/vue-query'
+      import { AuthLoginForm, installAuth, useAuth, useLogin } from '@/features/auth'
+      import { useChatSanctions } from '@/features/chat'
+      import ChatPreview from '../components/ChatPreview.vue'
+      import Button from '@/shared/ui/Button.vue'
+      import Card from '@/shared/ui/Card.vue'
+      import { getRetryDelay } from '@/shared/lib/retry'
+      import '@/styles/main.css'
+
+      // 독립 미리보기에서도 앱의 토큰 처리와 로그인 화면을 쓴다.
+      const Login = {
+        setup() {
+          const { login, loggingIn, errorMessage } = useLogin()
+          return () => h(Card, { class: 'mx-auto mt-space-xl flex max-w-md flex-col gap-space-lg' }, () => [
+            h('h1', { class: 'font-headline-md text-headline-md' }, '채팅 미리보기 로그인'),
+            h(AuthLoginForm, {
+              loading: loggingIn.value,
+              errorMessage: errorMessage.value,
+              onSubmit: async (account) => {
+                if (await login(account)) router.replace('/')
+              },
+            }),
+          ])
+        },
+      }
+      const Account = {
+        setup() {
+          const { isLoggedIn, logout } = useAuth()
+          const state = useChatSanctions()
+          return () => isLoggedIn.value
+            ? h(ChatPreview, {
+                isAdmin: state.isAdmin.value,
+                sanctionedUsers: state.sanctionedUsers.value,
+                loading: state.loading.value,
+                errorMessage: state.errorMessage.value,
+                hasNext: state.hasNext.value,
+                onSelect: state.select,
+                onLoadMore: state.loadMore,
+                onRetry: state.retry,
+              }, () => h(Button, {
+                variant: 'secondary',
+                class: 'mt-space-md',
+                onClick: () => {
+                  logout()
+                  router.replace('/login')
+                },
+              }, () => '로그아웃'))
+            : null
+        },
+      }
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: [
+          { path: '/login', name: 'login', component: Login },
+          { path: '/', component: Account, meta: { requiresAuth: true } },
+        ],
+      })
+      const app = createApp(RouterView)
+      app.use(createPinia())
+      app.use(VueQueryPlugin, { queryClientConfig: { defaultOptions: { queries: { retryDelay: getRetryDelay } } } })
+      installAuth({ router })
+      app.use(router)
+      await router.push('/')
+      await router.isReady()
+      app.mount('#chat-preview')
+    </script>
+  </body>
+</html>
