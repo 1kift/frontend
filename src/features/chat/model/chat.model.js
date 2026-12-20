@@ -22,6 +22,8 @@ export function applyChatEvent(messages, event) {
 const LOGIN_ERRORS = ['UNAUTHORIZED', 'TOKEN_EXPIRED']
 const SANCTION_ERRORS = ['CHAT_RATE_LIMITED', 'CHAT_SANCTIONED']
 const REJECTED_MESSAGE = {
+  UNAUTHORIZED: '로그인을 확인하지 못해서 보내지 못했어요. 잠시 뒤에 다시 보내 주세요.',
+  TOKEN_EXPIRED: '로그인을 확인하지 못해서 보내지 못했어요. 잠시 뒤에 다시 보내 주세요.',
   VALIDATION_ERROR: '보낼 수 없는 메시지예요. 내용을 고쳐 주세요.',
   INVALID_MESSAGE_FORMAT: '보낼 수 없는 메시지예요. 내용을 고쳐 주세요.',
   CHAT_RATE_LIMITED: '메시지를 너무 빨리 보냈어요. 잠시 뒤에 다시 보내 주세요.',
@@ -29,14 +31,14 @@ const REJECTED_MESSAGE = {
   CHAT_RATE_LIMIT_UNAVAILABLE: '메시지를 보내지 못했어요. 잠시 뒤에 다시 보내 주세요.',
 }
 
-/** 다시 로그인해야 보낼 수 있는 실패인지 */
+/** 로그인이 만료됐을 수 있는 실패인지 */
 export function isLoginError({ code }) {
   return LOGIN_ERRORS.includes(code)
 }
 
 /** 서버가 받지 않은 것이 확실한 실패인지. 아니면 이미 보내졌을 수 있어서 다시 보내게 하지 않는다. */
-export function isRejected(error) {
-  return isLoginError(error) || error.code in REJECTED_MESSAGE
+export function isRejected({ code }) {
+  return code in REJECTED_MESSAGE
 }
 
 export function chatSendErrorMessage({ code, sanctionType }) {

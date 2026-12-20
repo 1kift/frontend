@@ -1,20 +1,24 @@
 // @vitest-environment jsdom
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { mount } from '@vue/test-utils'
+import { http, HttpResponse } from 'msw'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { server } from '@/mocks/server'
 import { setAuthTokenProvider, setUnauthorizedHandler } from '@/shared/api/http'
+import { serverNow } from '@/shared/lib/server-time'
 import { login } from '../api/auth.api'
 import { useMeQuery, useQuietMeQuery } from '../api/auth.queries'
 import { getAccessToken, useAuthStore } from '../model/auth.store'
 import { useAuth } from './useAuth'
 
+let wrapper
 function setup(useQueries = () => ({ me: useMeQuery() })) {
   let result
   const pinia = createPinia()
   setActivePinia(pinia)
   setAuthTokenProvider(getAccessToken)
-  mount(
+  wrapper = mount(
     {
       setup() {
         result = { auth: useAuth(), ...useQueries() }
@@ -28,6 +32,8 @@ function setup(useQueries = () => ({ me: useMeQuery() })) {
 
 beforeEach(() => sessionStorage.clear())
 afterEach(() => {
+  wrapper.unmount()
+  vi.useRealTimers()
   setAuthTokenProvider(() => null)
   setUnauthorizedHandler(() => {})
 })
@@ -61,23 +67,56 @@ describe('useQuietMeQuery', () => {
     await vi.waitFor(() => expect(me.data.value?.role).toBe('USER'))
   })
 
-  it('로그인이 만료돼도(401) 로그인 화면으로 보내지 않는다', async () => {
+  it('로그인이 만료되면(401) 로그인 화면으로 보내지 않고 로그아웃 상태로 바꾼다', async () => {
     const onUnauthorized = vi.fn()
     setUnauthorizedHandler(onUnauthorized)
     sessionStorage.setItem('kift.accessToken', 'expired')
-    const { auth, me } = setup(() => ({ me: useQuietMeQuery() }))
-    await vi.waitFor(() => expect(me.isError.value).toBe(true))
+    const { auth } = setup(() => ({ me: useQuietMeQuery() }))
+    expect([auth.isLoggedIn.value, auth.loginExpired.value]).toEqual([true, false])
+    await vi.waitFor(() => expect(auth.isLoggedIn.value).toBe(false))
+    expect(auth.loginExpired.value).toBe(true)
+    expect(getAccessToken()).toBeNull()
     expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
+  it('가만히 있어도 토큰의 만료 시각이 지나면 서버에 물어보고 로그아웃 상태로 바꾼다', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    let expired = false
+    const getMe = vi.fn(() =>
+      expired
+        ? HttpResponse.json({ success: false, error: { code: 'TOKEN_EXPIRED', message: '' } }, { status: 401 })
+        : HttpResponse.json({ success: true, data: { email: 'a@b.co', name: '', nickname: '', phone: '', role: 'USER' } }),
+    )
+    server.use(http.get('*/api/v1/users/me', getMe))
+    sessionStorage.setItem('kift.accessToken', `header.${btoa(JSON.stringify({ exp: serverNow() / 1000 + 600 }))}.sign`)
+    const { auth, me } = setup(() => ({ me: useQuietMeQuery() }))
+    await vi.waitFor(() => expect(me.isSuccess.value).toBe(true))
+    vi.advanceTimersByTime(590_000)
+    expect(getMe).toHaveBeenCalledOnce()
+
+    expired = true
+    vi.advanceTimersByTime(15_000)
+    await vi.waitFor(() => expect(auth.loginExpired.value).toBe(true))
+    expect(getMe).toHaveBeenCalledTimes(2)
+  })
+
+  it('서버 오류로 확인하지 못한 것은 만료가 아니다', async () => {
+    server.use(http.get('*/api/v1/users/me', () => new HttpResponse(null, { status: 503 })))
+    sessionStorage.setItem('kift.accessToken', 'tok')
+    const { auth, me } = setup(() => ({ me: useQuietMeQuery() }))
+    await vi.waitFor(() => expect(me.failureCount.value).toBe(1))
     expect(auth.isLoggedIn.value).toBe(true)
   })
 
-  it('useMeQuery와 한 화면에 있어도 useMeQuery의 401 처리는 그대로 한다', async () => {
-    const onUnauthorized = vi.fn()
-    setUnauthorizedHandler(onUnauthorized)
-    sessionStorage.setItem('kift.accessToken', 'expired')
-    // 헤더(조용한 조회)가 먼저, 관리자 화면(원래 조회)이 나중에 부르는 순서
-    const { quiet, me } = setup(() => ({ quiet: useQuietMeQuery(), me: useMeQuery() }))
-    await vi.waitFor(() => expect([quiet.isError.value, me.isError.value]).toEqual([true, true]))
-    expect(onUnauthorized).toHaveBeenCalledOnce()
+  it('다시 로그인하거나 로그아웃하면 만료 표시를 지운다', () => {
+    const { auth } = setup()
+    const store = useAuthStore()
+    store.expire()
+    expect(auth.loginExpired.value).toBe(true)
+    store.setAccessToken('tok')
+    expect(auth.loginExpired.value).toBe(false)
+    store.expire()
+    auth.logout()
+    expect(auth.loginExpired.value).toBe(false)
   })
 })

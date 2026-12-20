@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError, CLIENT_ERROR_CODE } from '@/shared/api/errors'
 import {
+  expiryCheckDelay,
   loginErrorMessage,
   signupErrorMessage,
   signupFieldErrors,
@@ -16,6 +17,31 @@ const SIGNUP = {
   nickname: '길동',
   phone: '01012345678',
 }
+
+describe('expiryCheckDelay (로그인이 만료됐는지 서버에 물어볼 때까지)', () => {
+  const NOW = 1_766_200_000_000
+  // JWT는 base64url이라 +와 / 대신 -와 _를 쓰고 =를 뺀다. 닉네임에 한글이 있어도 읽어야 한다.
+  const jwt = (payload) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(payload))
+    const body = btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
+    return `header.${body}.signature`
+  }
+
+  it('토큰에 적힌 만료 시각 1초 뒤에 묻는다', () => {
+    expect(expiryCheckDelay(jwt({ nickname: '다람쥐???>>>', exp: NOW / 1000 + 600 }), NOW)).toBe(601_000)
+  })
+
+  it('시각이 지났는데도 서버가 받아 주면 1분마다 다시 묻는다 (기기 시계가 빠를 때)', () => {
+    expect(expiryCheckDelay(jwt({ exp: NOW / 1000 }), NOW)).toBe(60_000)
+    expect(expiryCheckDelay(jwt({ exp: NOW / 1000 - 300 }), NOW)).toBe(60_000)
+  })
+
+  it('만료 시각을 읽을 수 없으면 묻지 않는다', () => {
+    for (const token of [null, '', 'mock-token-user1%40gmail.com', jwt({}), jwt({ exp: 'soon' })]) {
+      expect(expiryCheckDelay(token, NOW)).toBe(false)
+    }
+  })
+})
 
 describe('toSignupRequest (입력 → 보낼 값)', () => {
   it('앞뒤 공백과 휴대폰 하이픈을 없앤다. 비밀번호는 건드리지 않는다', () => {

@@ -27,9 +27,11 @@ export const useAuthStore = defineStore('auth', () => {
   // 로그인·로그아웃할 때마다 바뀌는 번호. 내 정보의 쿼리 키에 넣어 이전 사람의 캐시를 쓰지 않게 한다.
   const session = ref(0)
   const isLoggedIn = computed(() => accessToken.value !== null)
+  const loginExpired = ref(false) // 로그아웃한 것이 아니라 만료돼서 로그인이 풀렸는지
 
-  function replaceToken(token) {
+  function replaceToken(token, { expired = false } = {}) {
     accessToken.value = token
+    loginExpired.value = expired
     session.value += 1
     storeToken(token)
   }
@@ -38,8 +40,10 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken,
     session,
     isLoggedIn,
+    loginExpired,
     setAccessToken: (token) => replaceToken(token),
     clear: () => replaceToken(null),
+    expire: () => replaceToken(null, { expired: true }),
   }
 })
 

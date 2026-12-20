@@ -6,6 +6,7 @@ export function useAuth() {
   const store = useAuthStore()
   return {
     isLoggedIn: computed(() => store.isLoggedIn),
+    loginExpired: computed(() => store.loginExpired),
     logout: () => store.clear(),
   }
 }

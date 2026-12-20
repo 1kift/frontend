@@ -43,7 +43,7 @@ function setup({ token = null, history = [], enabled = ref(true) } = {}) {
   wrapper = mount(
     {
       setup() {
-        chat = { ...useChatRoom({ enabled }), logout: useAuth().logout }
+        chat = { ...useChatRoom({ enabled }), ...useAuth() }
         return () => null
       },
     },
@@ -62,6 +62,14 @@ function setup({ token = null, history = [], enabled = ref(true) } = {}) {
 const ids = (chat) => chat.messages.value.map(({ id }) => id)
 const connected = (chat) => vi.waitFor(() => expect(chat.connecting.value).toBe(false))
 const USER = 'mock-token-user1%40gmail.com'
+
+/** 이제부터 내 정보는 만료(401)로 답한다. */
+const respondExpired = () =>
+  server.use(
+    http.get('*/api/v1/users/me', () =>
+      HttpResponse.json({ success: false, error: { code: 'TOKEN_EXPIRED', message: '' } }, { status: 401 }),
+    ),
+  )
 
 describe('읽기', () => {
   it('로그인하지 않아도 최근 내역과 새 메시지를 본다', async () => {
@@ -265,14 +273,29 @@ describe('보내기', () => {
   it('접속 중에 로그인이 만료되면 연결은 두고 로그인을 안내한다', async () => {
     const chat = setup({ token: USER })
     await connected(chat)
+    respondExpired()
     chat.send('안녕')
     broadcastChat('/user/queue/errors', { code: 'TOKEN_EXPIRED', message: '만료' })
     await vi.waitFor(() =>
       expect(chat.loginMessage.value).toBe('로그인이 만료됐어요. 다시 로그인하면 채팅할 수 있어요.'),
     )
+    expect(chat.isLoggedIn.value).toBe(false) // 공통 헤더도 함께 바뀐다
     expect(chat.errorMessage.value).toBeNull()
     expect(chat.connecting.value).toBe(false)
+    expect(chat.getHistory).toHaveBeenCalledOnce()
     broadcastChat('/topic/chat', response('1'))
     await vi.waitFor(() => expect(ids(chat)).toContain('1'))
+  })
+
+  it('채팅 서버만 로그인이 만료됐다고 하면 보내지 못했다고 알리고 글을 돌려준다', async () => {
+    const chat = setup({ token: USER })
+    await connected(chat)
+    chat.send('안녕')
+    broadcastChat('/user/queue/errors', { code: 'TOKEN_EXPIRED', message: '만료' })
+    await vi.waitFor(() =>
+      expect(chat.errorMessage.value).toBe('로그인을 확인하지 못해서 보내지 못했어요. 잠시 뒤에 다시 보내 주세요.'),
+    )
+    expect(chat.draft.value).toBe('안녕')
+    expect(chat.loginMessage.value).toBeNull()
   })
 })

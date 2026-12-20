@@ -10,12 +10,11 @@ let nextConnectionId = 0
 
 /** @param {{ enabled: Ref<boolean> | (() => boolean) }} options 채팅이 화면에 보이는지. 보일 때만 연결한다 */
 export function useChatRoom({ enabled }) {
-  const { isLoggedIn } = useAuth()
-  const me = useQuietMeQuery()
+  const { isLoggedIn, loginExpired } = useAuth()
+  const me = useQuietMeQuery() // 로그인이 만료됐으면(401) isLoggedIn과 loginExpired를 바꾼다
   const messages = shallowRef([])
   const draft = ref('')
   const connected = ref(false)
-  const loginExpired = ref(false)
   const sendError = shallowRef(null)
   const connectionId = ref(null)
   const history = useChatHistoryQuery(connectionId)
@@ -28,7 +27,7 @@ export function useChatRoom({ enabled }) {
 
   function connect() {
     connection = connectChat({
-      token: loginExpired.value ? null : getAccessToken(),
+      token: getAccessToken(),
       onOpen() {
         failures = 0
         pending = []
@@ -39,15 +38,15 @@ export function useChatRoom({ enabled }) {
         pending?.push(event)
         messages.value = applyChatEvent(messages.value, event)
       },
-      onError(error) {
-        if (isLoginError(error)) loginExpired.value = true
-        else sendError.value = error
+      async onError(error) {
         if (isRejected(error) && lastSent && !draft.value) draft.value = lastSent
         lastSent = null
+        if (isLoginError(error) && isLoggedIn.value) await me.refetch()
+        if (isLoggedIn.value) sendError.value = error // 만료됐으면 오류 대신 로그인을 안내한다
       },
       onClose() {
         // 로그인이 만료돼서 연결하지 못했을 수 있다. 채팅 서버는 알려 주지 않아서 내 정보로 확인한다.
-        if (!connected.value && isLoggedIn.value && !loginExpired.value) me.refetch()
+        if (!connected.value && isLoggedIn.value) me.refetch()
         connection = null
         connected.value = false
         reconnectTimer = setTimeout(connect, getRetryDelay(failures++))
@@ -77,21 +76,12 @@ export function useChatRoom({ enabled }) {
     { immediate: true },
   )
   watch(isLoggedIn, () => {
-    loginExpired.value = false
     sendError.value = null
     draft.value = ''
     lastSent = null
-    reconnect()
+    // 이미 연결된 채로 만료됐으면 읽는 데 문제가 없어서 그대로 둔다.
+    if (!(loginExpired.value && connected.value)) reconnect()
   })
-  watch(
-    () => me.error.value?.status === 401,
-    (expired) => {
-      if (!expired) return
-      loginExpired.value = true
-      if (!connected.value) reconnect() // 이미 연결돼 있으면 읽는 데 문제가 없어서 그대로 둔다
-    },
-    { immediate: true },
-  )
   onScopeDispose(disconnect)
 
   // 끊긴 사이에 숨긴 메시지가 남지 않도록 다시 연결하면 목록을 내역으로 바꾸고, 그동안 온 것을 차례로 반영한다.
@@ -110,8 +100,10 @@ export function useChatRoom({ enabled }) {
 
   const connecting = computed(() => !connected.value || (history.isLoading.value && !messages.value.length))
   const loginMessage = computed(() => {
-    if (!isLoggedIn.value) return '로그인하면 채팅할 수 있어요.'
-    return loginExpired.value ? '로그인이 만료됐어요. 다시 로그인하면 채팅할 수 있어요.' : null
+    if (isLoggedIn.value) return null
+    return loginExpired.value
+      ? '로그인이 만료됐어요. 다시 로그인하면 채팅할 수 있어요.'
+      : '로그인하면 채팅할 수 있어요.'
   })
   const errorMessage = computed(() => {
     if (sendError.value) return chatSendErrorMessage(sendError.value)

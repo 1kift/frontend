@@ -1,4 +1,5 @@
 // 앱이 시작할 때 로그인 상태를 HTTP 클라이언트와 라우터에 연결한다 (src/app/main.js가 한 번 부른다).
+import { watch } from 'vue'
 import { setAuthTokenProvider, setUnauthorizedHandler } from '@/shared/api/http'
 import { getAccessToken, useAuthStore } from './auth.store'
 
@@ -18,6 +19,15 @@ export function installAuth({ router }) {
     const current = router.currentRoute.value
     if (current.name !== LOGIN_ROUTE) router.replace(loginLocation(current.fullPath))
   })
+
+  // 공통 헤더의 조회(useQuietMeQuery)가 만료를 먼저 알아냈다. 로그인이 필요한 화면에서만 로그인 화면으로 보낸다.
+  watch(
+    () => store.loginExpired,
+    (expired) => {
+      const current = router.currentRoute.value
+      if (expired && current.meta.requiresAuth) router.replace(loginLocation(current.fullPath))
+    },
+  )
 
   router.beforeEach((to) => {
     if (to.meta.requiresAuth && !store.isLoggedIn) return loginLocation(to.fullPath)
