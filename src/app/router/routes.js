@@ -27,6 +27,7 @@ export const routes = [
   },
   { path: '/login', name: 'login', component: () => import('@/pages/LoginPage.vue') },
   { path: '/signup', name: 'signup', component: () => import('@/pages/SignupPage.vue') },
+  { path: '/admin/products', name: 'admin-products', component: () => import('@/pages/AdminProductsPage.vue'), meta: { requiresAuth: true } },
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',

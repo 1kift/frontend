@@ -14,11 +14,22 @@
 export { useAdminAccess } from './composables/useAdminAccess'
 export { default as AdminGuard } from './components/AdminGuard.vue'
 
+// ── 상품 관리 (AdminProductsPage.vue)
+//
+// useAdminProducts({ enabled: isAdmin }) → 검색(search, submitSearch), 목록(list, emptyMessage),
+//   등록·수정 폼(editor, openCreate, openEdit), 삭제 확인 창(remove, askRemove),
+//   복구(restore, restoringCode, restoreErrorMessage), 방금 끝난 일(notice)
+//   list, editor, remove의 모양은 composables/의 useAdminList, useAdminEditor, useAdminConfirm에 있다.
+export { useAdminProducts } from './composables/useAdminProducts'
+export { default as AdminProductForm } from './components/AdminProductForm.vue'
+export { default as AdminProductSearch } from './components/AdminProductSearch.vue'
+export { default as AdminProductTable } from './components/AdminProductTable.vue'
+
 // ── 화면마다 추가할 것 (아직 없음). 화면 PR에서 api/admin.queries.js의 훅을 composable로 감싸 공개한다.
-//   composable은 관리자 확인을 enabled로 받는다: useAdminProducts({ enabled: isAdmin })
+//   상품 관리처럼 관리자 확인을 enabled로 받고, 목록·폼·확인 창은 useAdminList, useAdminEditor, useAdminConfirm과
+//   AdminList, AdminEditorForm을 다시 쓴다.
 //
 //   라우트 이름과 경로            페이지                    쓰는 훅
-//   admin-products  /admin/products  AdminProductsPage.vue  상품 목록·한 건, 등록·수정·삭제·복구
 //   admin-events    /admin/events    AdminEventsPage.vue    event의 useEventListQuery, 이벤트 한 건, 상품 선택지, 등록·수정·삭제
 //   admin-members   /admin/members   AdminMembersPage.vue   회원 목록
 //   admin-chats     /admin/chats     AdminChatsPage.vue     최근 채팅, 숨김·경고·정지, chat의 useChatSanctions, 제재 해제
