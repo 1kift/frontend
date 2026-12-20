@@ -6,12 +6,14 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AppHeader from './AppHeader.vue'
 import { routes } from './router/routes'
 
-const auth = vi.hoisted(() => ({ isLoggedIn: null, logout: null }))
-vi.mock('@/features/auth', () => ({ useAuth: () => auth }))
+const auth = vi.hoisted(() => ({ isLoggedIn: null, logout: null, me: null, useMeQuery: null }))
+vi.mock('@/features/auth', () => ({ useAuth: () => auth, useMeQuery: () => auth.useMeQuery() }))
 
 let wrapper
 beforeEach(() => {
   auth.isLoggedIn = ref(false)
+  auth.me = ref(undefined) // 내 정보. 확인하는 중이거나 실패하면 undefined
+  auth.useMeQuery = vi.fn(() => ({ data: auth.me }))
   auth.logout = vi.fn(() => {
     auth.isLoggedIn.value = false
   })
@@ -23,7 +25,10 @@ async function setup(path) {
   const page = { template: '<div />' }
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: routes.map((route) => ({ ...route, component: page })),
+    routes: [
+      ...routes.map((route) => ({ ...route, component: page })),
+      { path: '/admin/members', name: 'admin-members', component: page },
+    ],
   })
   await router.push(path)
   wrapper = mount(AppHeader, { global: { plugins: [router] } })
@@ -50,6 +55,41 @@ describe('AppHeader', () => {
       ['내 상품', '/me/products'],
     ])
     expect(wrapper.get('button').text()).toBe('로그아웃')
+  })
+
+  it('관리자에게만 관리자 메뉴를 보여 준다. 권한을 확인하기 전에는 보이지 않는다', async () => {
+    auth.isLoggedIn.value = true
+    await setup('/')
+    expect(wrapper.text()).not.toContain('관리자')
+    auth.me.value = { role: 'USER' }
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('관리자')
+    auth.me.value = { role: 'ADMIN' }
+    await flushPromises()
+    expect(links()).toEqual([
+      ['Kift', '/'],
+      ['관리자', '/admin/products'],
+      ['내 상품', '/me/products'],
+    ])
+  })
+
+  it.each([
+    ['/admin/products', 'page'],
+    ['/admin/members', 'page'],
+    ['/me/products', undefined],
+  ])('관리자 화면 어디에서나 관리자 메뉴를 지금 보는 화면으로 표시한다 (%s)', async (path, current) => {
+    auth.isLoggedIn.value = true
+    auth.me.value = { role: 'ADMIN' }
+    await setup(path)
+    expect(wrapper.get('a[href="/admin/products"]').attributes('aria-current')).toBe(current)
+  })
+
+  it('로그인하지 않았거나 결제 중이면 내 정보를 조회하지 않는다', async () => {
+    await setup('/')
+    wrapper.unmount()
+    auth.isLoggedIn.value = true
+    await setup('/checkout/order-1')
+    expect(auth.useMeQuery).not.toHaveBeenCalled()
   })
 
   it('로그아웃하면 토큰을 지우고 홈으로 간다', async () => {

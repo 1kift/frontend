@@ -4,6 +4,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth'
+import AppAdminLink from './AppAdminLink.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -37,6 +38,7 @@ const menuColor = (current) => (current ? 'text-on-surface' : 'text-on-surface-v
     >
     <nav v-if="showMenu" aria-label="주 메뉴" class="-mr-space-sm flex items-center gap-space-sm">
       <template v-if="isLoggedIn">
+        <AppAdminLink :class="menuItem" />
         <RouterLink :to="{ name: 'my-products' }" :class="[menuItem, menuColor(route.name === 'my-products')]"
           >내 상품</RouterLink
         >
