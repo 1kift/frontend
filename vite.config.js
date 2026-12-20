@@ -11,8 +11,13 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    // 개발 중 /api 요청은 로컬 백엔드(server-api)로 넘긴다.
-    proxy: { '/api': 'http://localhost:8080' },
+    // 개발 중 /api 요청은 로컬 백엔드(server-api)로, 채팅 REST는 채팅 서버(server-chat)로 넘긴다.
+    // 위에서부터 먼저 맞는 주소를 쓰므로 채팅 경로를 /api보다 앞에 둔다.
+    proxy: {
+      '/api/v1/admin/chats': 'http://127.0.0.1:8081',
+      '/api/v1/chats': 'http://127.0.0.1:8081',
+      '/api': 'http://localhost:8080',
+    },
   },
   test: {
     environment: 'node', // 컴포넌트 테스트는 파일 맨 위에 `// @vitest-environment jsdom`

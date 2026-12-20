@@ -5,3 +5,20 @@ import { server } from './src/mocks/server'
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
+
+// jsdom에는 <dialog>의 showModal()과 close()가 없다. 열림 상태, 포커스, close 알림만 브라우저처럼 흉내 낸다 (shared/ui/Dialog.vue).
+const { HTMLDialogElement, document } = globalThis
+if (HTMLDialogElement) {
+  const openers = new WeakMap()
+  HTMLDialogElement.prototype.showModal ??= function () {
+    openers.set(this, document.activeElement)
+    this.open = true
+    this.querySelector('[autofocus]')?.focus()
+  }
+  HTMLDialogElement.prototype.close ??= function () {
+    if (!this.open) return
+    this.open = false
+    openers.get(this)?.focus()
+    this.dispatchEvent(new Event('close'))
+  }
+}
