@@ -8,8 +8,11 @@ import { readAssignments } from '../consistency/project.mjs'
 const hash = value => createHash('sha256').update(value).digest('hex')
 export const question = '이름이 어떻게 되세요? 본인 이름을 한 줄로 입력해 주세요. 하네스 작업은 이름 대신 harness를 입력해 주세요.'
 
+// 이름 대신 한 줄로 입력하는 역할. 편집 범위는 edit-scope.mjs가 정한다.
+const ROLES = ['harness', 'all']
+
 function assignments(root) {
-  const team = new Map([['harness', []]])
+  const team = new Map(ROLES.map(role => [role, []]))
   let doc
   try {
     doc = readFileSync(join(root, 'docs/HARNESS.md'), 'utf8')
@@ -19,7 +22,7 @@ function assignments(root) {
   }
   for (const { part, names } of readAssignments(doc)) {
     for (const name of names) {
-      if (name === 'harness') continue
+      if (ROLES.includes(name)) continue
       if (!team.has(name)) team.set(name, [])
       team.get(name).push(part)
     }
@@ -51,7 +54,7 @@ export function member(root, client, input) {
   if (event !== 'UserPromptSubmit') return null
   const text = input.prompt?.trim().normalize()
   const name = text?.replace(/^이름[ \t]*[:：][ \t]*/, '')
-  if (name === 'harness' && text !== name) return null
+  if (ROLES.includes(name) && text !== name) return null
   if (!team.has(name)) return null
   writeFileSync(file, digest(name), { mode: 0o600, flag: 'wx' })
   return { name, parts: team.get(name) }
@@ -60,6 +63,7 @@ export function member(root, client, input) {
 export function memberContext(user) {
   if (!user) return '읽기만 가능해요. 먼저 사용자에게 물어보세요. “' + question + '”'
   if (user.name === 'harness') return '하네스 전용 세션이에요. feature-shared-* 브랜치에서 하네스 파일만 편집하세요. 역할 변경은 새 세션에서 하세요.'
+  if (user.name === 'all') return '전체 점검 세션이에요. feature-*나 fix-* 브랜치에서 기능·공용·하네스 파일을 모두 편집할 수 있어요. 역할 변경은 새 세션에서 하세요.'
   return user.name + ' 님의 담당 파트는 ' + user.parts.join(', ') +
     '예요. 담당 브랜치에서는 그 파트만, feature-shared-*에서는 하네스를 제외한 공용 파일만 편집하세요. 담당자 변경은 새 세션에서 하세요.'
 }
