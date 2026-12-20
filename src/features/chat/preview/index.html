@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kift 채팅 미리보기</title>
+  </head>
+  <body>
+    <main id="chat-preview" class="mx-auto w-full max-w-page px-margin md:px-margin-desktop"></main>
+    <script type="module">
+      import { createApp } from 'vue'
+      import '@/styles/main.css'
+      import ChatPreview from '../components/ChatPreview.vue'
+
+      createApp(ChatPreview, { demo: true }).mount('#chat-preview')
+    </script>
+  </body>
+</html>
