@@ -9,16 +9,24 @@ import ChatSanctionList from './ChatSanctionList.vue'
 const props = defineProps({
   messages: { type: Array, required: true },
   modelValue: { type: String, required: true },
+  connecting: { type: Boolean, default: false }, // 채팅 서버에 연결하는 중
+  loginMessage: { type: String, default: null }, // 있으면 읽기만 한다. 입력창 대신 이 안내와 로그인 버튼을 둔다
+  chatErrorMessage: { type: String, default: null }, // 대화 불러오기와 보내기의 오류
   dismissible: { type: Boolean, default: false },
   isAdmin: { type: Boolean, default: false },
+  // 아래 네 개는 관리자의 제재 목록에만 쓴다 (useChatSanctions)
   sanctionedUsers: { type: Array, default: () => [] },
   hasNext: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
   errorMessage: { type: String, default: null },
 })
 
-const emit = defineEmits(['update:modelValue', 'submit', 'close', 'select', 'loadMore', 'retry'])
+const emit = defineEmits(['update:modelValue', 'submit', 'login', 'close', 'select', 'loadMore', 'retry'])
 const admin = computed(() => props.isAdmin === true)
+const emptyMessage = computed(() => {
+  if (props.connecting || props.chatErrorMessage) return null
+  return props.loginMessage ? '아직 채팅이 없어요.' : '첫 메시지를 보내 보세요.'
+})
 const showingSanctions = ref(false)
 
 function showChat() {
@@ -98,8 +106,25 @@ watch(admin, showChat)
       />
     </section>
     <template v-else>
-      <ChatMessageList :messages="messages" />
+      <ChatMessageList :messages="messages" :empty-message="emptyMessage" />
+      <!-- 화면 읽기 프로그램이 바뀐 글자를 읽도록 자리는 늘 둔다 -->
+      <p
+        role="status"
+        class="bg-surface-container-low px-space-md font-body-sm text-body-sm text-on-surface-variant not-empty:pb-space-sm"
+      >{{ connecting ? '채팅에 연결하는 중이에요.' : '' }}</p>
+      <div v-if="chatErrorMessage" class="bg-surface-container-low px-space-md pb-space-sm">
+        <ErrorNotice :error-message="chatErrorMessage" />
+      </div>
+      <div
+        v-if="loginMessage"
+        class="flex items-center justify-between gap-space-md border-t border-outline-variant p-space-md"
+      >
+        <p class="font-body-sm text-body-sm text-on-surface-variant">{{ loginMessage }}</p>
+        <Button variant="secondary" class="shrink-0" @click="emit('login')">로그인</Button>
+      </div>
       <ChatComposer
+        v-else
+        :disabled="connecting"
         :model-value="modelValue"
         @update:model-value="emit('update:modelValue', $event)"
         @submit="emit('submit', $event)"

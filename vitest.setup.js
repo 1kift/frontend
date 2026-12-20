@@ -22,3 +22,10 @@ if (HTMLDialogElement) {
     this.dispatchEvent(new Event('close'))
   }
 }
+
+// jsdom은 크기를 계산하지 않아서 ResizeObserver도 없다. 알림이 필요한 테스트는 직접 바꿔 넣는다 (features/chat의 ChatMessageList.test.js).
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}

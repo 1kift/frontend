@@ -106,4 +106,35 @@ describe('ChatPanel', () => {
     await form.trigger('submit')
     expect(panel.emitted('submit')).toEqual([['안녕']])
   })
+
+  it('연결하는 동안에는 쓸 수는 있지만 보낼 수 없다', async () => {
+    const panel = mountPanel({ connecting: true, modelValue: '안녕' })
+    expect(panel.get('[role="status"]').text()).toBe('채팅에 연결하는 중이에요.')
+    expect(panel.text()).not.toContain('첫 메시지를 보내 보세요.')
+    expect(panel.get('input').element.disabled).toBe(false)
+    expect(panel.get('form button').element.disabled).toBe(true)
+    await panel.get('form').trigger('submit')
+    expect(panel.emitted('submit')).toBeUndefined()
+    await panel.setProps({ connecting: false })
+    expect(panel.get('[role="status"]').text()).toBe('')
+    expect(panel.text()).toContain('첫 메시지를 보내 보세요.')
+    expect(panel.get('form button').element.disabled).toBe(false)
+  })
+
+  it('로그인해야 하면 대화는 보여 주고 입력창 대신 로그인 버튼을 준다', async () => {
+    const panel = mountPanel({ loginMessage: '로그인하면 채팅할 수 있어요.' })
+    expect(panel.text()).toContain('아직 채팅이 없어요.')
+    expect(panel.find('form').exists()).toBe(false)
+    expect(panel.text()).toContain('로그인하면 채팅할 수 있어요.')
+    await panel.get('button').trigger('click')
+    expect(panel.emitted('login')).toHaveLength(1)
+    await panel.setProps({ messages: [{ id: '1', nickname: '다람쥐', content: '안녕하세요' }] })
+    expect(panel.get('[role="log"]').text()).toContain('안녕하세요')
+  })
+
+  it('채팅 오류는 제재 목록의 오류와 따로 보여 준다', () => {
+    const panel = mountPanel({ chatErrorMessage: '메시지를 보내지 못했어요.' })
+    expect(panel.get('[role="alert"]').text()).toBe('메시지를 보내지 못했어요.')
+    expect(panel.find('form').exists()).toBe(true)
+  })
 })

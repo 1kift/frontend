@@ -1,8 +1,9 @@
 <script setup>
-// 홈: 진행 중이거나 다음에 열릴 이벤트와 구매 버튼, 전체 이벤트 목록. 조합: event, order, auth
-import { computed } from 'vue'
+// 홈: 진행 중이거나 다음에 열릴 이벤트와 구매 버튼, 전체 이벤트 목록, 전체 채팅. 조합: event, order, chat, auth
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth'
+import { ChatLayout, ChatPanel, useChatRoom, useChatSanctions } from '@/features/chat'
 import { eventErrorMessage, EventFeature, EventList, useEventListQuery, useUpcomingEvent } from '@/features/event'
 import { OrderPurchaseButton, toCheckoutQuery, useOrderPurchase } from '@/features/order'
 import Button from '@/shared/ui/Button.vue'
@@ -16,13 +17,26 @@ const { isLoggedIn } = useAuth()
 const { event, phase, now, loading, errorMessage, retry } = useUpcomingEvent()
 const { purchase, purchasing, errorMessage: purchaseErrorMessage } = useOrderPurchase()
 const list = useEventListQuery()
+const chatVisible = ref(false)
+const chat = reactive(useChatRoom({ enabled: chatVisible }))
+const sanctions = reactive(useChatSanctions()) // 관리자에게만 보이는 제재 목록
 
 const listErrorMessage = computed(() => (list.error.value ? eventErrorMessage(list.error.value) : null))
 
+// 채팅을 닫으면 열어 둔 제재 원문도 지운다.
+watch(chatVisible, (visible) => {
+  if (!visible) sanctions.select(null)
+})
+
+/** 로그인하면 이 화면으로 돌아온다. */
+function goToLogin() {
+  router.push({ name: 'login', query: { redirect: route.fullPath } })
+}
+
 async function buy() {
-  // 로그인하면 이 화면으로 돌아온다. 주문은 자동으로 만들지 않고 사용자가 다시 누른다.
+  // 로그인하고 돌아와도 주문은 자동으로 만들지 않는다. 사용자가 다시 누른다.
   if (!isLoggedIn.value) {
-    router.push({ name: 'login', query: { redirect: route.fullPath } })
+    goToLogin()
     return
   }
   const order = await purchase({ eventId: event.value.eventId })
@@ -39,47 +53,78 @@ function retryList() {
 </script>
 
 <template>
-  <main
-    class="mx-auto flex w-full max-w-page flex-col gap-space-xl px-margin py-space-lg md:px-margin-desktop md:py-space-xl"
-  >
+  <main class="mx-auto w-full max-w-page px-margin py-space-lg md:px-margin-desktop md:py-space-xl">
     <h1 class="sr-only">이벤트</h1>
 
-    <EventFeature v-if="event" :event="event" :phase="phase" :now="now">
-      <template #action>
-        <div class="flex flex-col gap-space-md">
-          <OrderPurchaseButton
-            :phase="phase"
-            :open-at="event.openAt"
-            :price="event.price"
-            :loading="purchasing"
-            @submit="buy"
-          />
-          <ErrorNotice v-if="purchaseErrorMessage" :error-message="purchaseErrorMessage" />
-        </div>
-      </template>
-    </EventFeature>
-    <Card v-else as="section" aria-label="다음 이벤트" :aria-busy="loading">
-      <ErrorNotice v-if="errorMessage" :error-message="errorMessage" retry-label="다시 시도" @retry="retry" />
-      <p v-else-if="loading" class="font-body-md text-body-md text-on-surface-variant">이벤트를 불러오는 중이에요.</p>
-      <EmptyState v-else message="예정된 이벤트가 없어요." />
-    </Card>
+    <ChatLayout @toggle="chatVisible = $event">
+      <div class="flex flex-col gap-space-xl">
+        <EventFeature v-if="event" :event="event" :phase="phase" :now="now">
+          <template #action>
+            <div class="flex flex-col gap-space-md">
+              <OrderPurchaseButton
+                :phase="phase"
+                :open-at="event.openAt"
+                :price="event.price"
+                :loading="purchasing"
+                @submit="buy"
+              />
+              <ErrorNotice v-if="purchaseErrorMessage" :error-message="purchaseErrorMessage" />
+            </div>
+          </template>
+        </EventFeature>
+        <Card v-else as="section" aria-label="다음 이벤트" :aria-busy="loading">
+          <ErrorNotice v-if="errorMessage" :error-message="errorMessage" retry-label="다시 시도" @retry="retry" />
+          <p v-else-if="loading" class="font-body-md text-body-md text-on-surface-variant">
+            이벤트를 불러오는 중이에요.
+          </p>
+          <EmptyState v-else message="예정된 이벤트가 없어요." />
+        </Card>
 
-    <section aria-labelledby="event-list-title" class="flex flex-col gap-space-md">
-      <h2 id="event-list-title" class="font-headline-md text-headline-md text-on-surface">전체 이벤트</h2>
-      <p v-if="list.isLoading.value" class="font-body-md text-body-md text-on-surface-variant">
-        목록을 불러오는 중이에요.
-      </p>
-      <EventList v-if="list.data.value?.length" :events="list.data.value" :now="now" />
-      <EmptyState v-else-if="list.isSuccess.value" message="아직 이벤트가 없어요." />
-      <ErrorNotice v-if="listErrorMessage" :error-message="listErrorMessage" retry-label="다시 시도" @retry="retryList" />
-      <Button
-        v-else-if="list.hasNextPage.value"
-        variant="secondary"
-        class="self-center"
-        :loading="list.isFetchingNextPage.value"
-        @click="list.fetchNextPage()"
-        >더 보기</Button
-      >
-    </section>
+        <section aria-labelledby="event-list-title" class="flex flex-col gap-space-md">
+          <h2 id="event-list-title" class="font-headline-md text-headline-md text-on-surface">전체 이벤트</h2>
+          <p v-if="list.isLoading.value" class="font-body-md text-body-md text-on-surface-variant">
+            목록을 불러오는 중이에요.
+          </p>
+          <EventList v-if="list.data.value?.length" :events="list.data.value" :now="now" />
+          <EmptyState v-else-if="list.isSuccess.value" message="아직 이벤트가 없어요." />
+          <ErrorNotice
+            v-if="listErrorMessage"
+            :error-message="listErrorMessage"
+            retry-label="다시 시도"
+            @retry="retryList"
+          />
+          <Button
+            v-else-if="list.hasNextPage.value"
+            variant="secondary"
+            class="self-center"
+            :loading="list.isFetchingNextPage.value"
+            @click="list.fetchNextPage()"
+            >더 보기</Button
+          >
+        </section>
+      </div>
+
+      <template #chat="{ dismissible, close }">
+        <ChatPanel
+          v-model="chat.draft"
+          :messages="chat.messages"
+          :connecting="chat.connecting"
+          :login-message="chat.loginMessage"
+          :chat-error-message="chat.errorMessage"
+          :dismissible="dismissible"
+          :is-admin="sanctions.isAdmin"
+          :sanctioned-users="sanctions.sanctionedUsers"
+          :has-next="sanctions.hasNext"
+          :loading="sanctions.loading"
+          :error-message="sanctions.errorMessage"
+          @submit="chat.send"
+          @login="goToLogin"
+          @close="close"
+          @select="sanctions.select"
+          @load-more="sanctions.loadMore"
+          @retry="sanctions.retry"
+        />
+      </template>
+    </ChatLayout>
   </main>
 </template>

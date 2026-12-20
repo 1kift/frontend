@@ -1,7 +1,7 @@
 <script setup>
-import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue'
-import Button from '@/shared/ui/Button.vue'
+import { computed, ref } from 'vue'
 import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
+import ChatLayout from './ChatLayout.vue'
 import ChatPanel from './ChatPanel.vue'
 
 const props = defineProps({
@@ -46,9 +46,6 @@ const panelProps = computed(() => {
   }
 })
 
-const desktop = window.matchMedia('(width > 1024px)')
-const isDesktop = ref(desktop.matches)
-const sheetOpen = ref(false)
 const messages = ref(sampleMessages.map((message, index) => ({ id: String(index), ...message })))
 const drafts = ref({ user: '', admin: '' })
 const account = computed(() => panelProps.value.isAdmin ? 'admin' : 'user')
@@ -56,46 +53,17 @@ const draft = computed({
   get: () => drafts.value[account.value],
   set: (value) => { drafts.value[account.value] = value },
 })
-const dialog = useTemplateRef('dialog')
-const openButton = useTemplateRef('openButton')
 let nextMessageId = sampleMessages.length
 
 function submitMessage(content) {
   messages.value.push({ id: String(nextMessageId++), nickname: '미리보기 사용자', content })
   draft.value = ''
 }
-
-async function openSheet() {
-  dialog.value.showModal()
-  sheetOpen.value = true
-  await nextTick()
-  dialog.value?.querySelector('[autofocus]')?.focus()
-}
-
-function closeSheet() {
-  dialog.value.close()
-}
-
-function onSheetClosed() {
-  sheetOpen.value = false
-  emit('select', null)
-  openButton.value?.$el.focus()
-}
-
-function onViewportChange(event) {
-  if (dialog.value?.open) dialog.value.close()
-  emit('select', null)
-  sheetOpen.value = false
-  isDesktop.value = event.matches
-}
-
-onMounted(() => desktop.addEventListener('change', onViewportChange))
-onUnmounted(() => desktop.removeEventListener('change', onViewportChange))
 </script>
 
 <template>
-  <div class="grid h-dvh grid-cols-12 gap-gutter py-space-lg md:gap-gutter-desktop">
-    <div :class="isDesktop ? 'col-span-8' : 'col-span-full'" class="flex flex-col justify-between gap-space-lg">
+  <div class="py-space-lg">
+    <ChatLayout @toggle="emit('select', null)">
       <div v-if="demo">
         <h1 class="font-headline-lg-mobile text-headline-lg-mobile md:font-headline-lg md:text-headline-lg">
           채팅 미리보기
@@ -126,50 +94,20 @@ onUnmounted(() => desktop.removeEventListener('change', onViewportChange))
         <ErrorNotice v-if="!isAdmin && errorMessage" class="mt-space-md" :error-message="errorMessage" />
         <slot />
       </div>
-      <Button
-        v-if="!isDesktop"
-        ref="openButton"
-        variant="secondary"
-        aria-haspopup="dialog"
-        class="self-end"
-        @click="openSheet"
-      >
-        채팅 열기
-      </Button>
-    </div>
-
-    <aside v-if="isDesktop" class="col-span-4 min-h-0 overflow-hidden rounded-xl border border-outline-variant">
-      <ChatPanel
-        :key="account"
-        v-model="draft"
-        :messages="messages"
-        v-bind="panelProps"
-        @select="emit('select', $event)"
-        @load-more="emit('loadMore')"
-        @retry="emit('retry')"
-        @submit="submitMessage"
-      />
-    </aside>
-
-    <dialog
-      v-else
-      ref="dialog"
-      aria-label="전체 채팅"
-      class="fixed inset-x-0 top-auto bottom-0 m-0 h-3/4 max-h-dvh w-full max-w-full overflow-hidden rounded-md border border-outline-variant bg-surface-container text-on-surface backdrop:bg-surface-dim/80"
-      @close="onSheetClosed"
-    >
-      <ChatPanel
-        v-if="sheetOpen"
-        v-model="draft"
-        :messages="messages"
-        v-bind="panelProps"
-        dismissible
-        @select="emit('select', $event)"
-        @load-more="emit('loadMore')"
-        @retry="emit('retry')"
-        @submit="submitMessage"
-        @close="closeSheet"
-      />
-    </dialog>
+      <template #chat="{ dismissible, close }">
+        <ChatPanel
+          :key="account"
+          v-model="draft"
+          :messages="messages"
+          v-bind="panelProps"
+          :dismissible="dismissible"
+          @select="emit('select', $event)"
+          @load-more="emit('loadMore')"
+          @retry="emit('retry')"
+          @submit="submitMessage"
+          @close="close"
+        />
+      </template>
+    </ChatLayout>
   </div>
 </template>

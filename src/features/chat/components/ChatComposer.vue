@@ -6,6 +6,7 @@ const maxLength = 255
 
 const props = defineProps({
   modelValue: { type: String, required: true },
+  disabled: { type: Boolean, default: false }, // 보내기만 막는다. 연결을 기다리는 동안에도 글은 쓸 수 있다
 })
 const emit = defineEmits(['update:modelValue', 'submit'])
 
@@ -17,9 +18,10 @@ const draft = computed({
   set: (value) => emit('update:modelValue', value),
 })
 const content = computed(() => draft.value.trim())
+const sendable = computed(() => !props.disabled && Boolean(content.value) && draft.value.length <= maxLength)
 
 function submit() {
-  if (!content.value || draft.value.length > maxLength) return
+  if (!sendable.value) return
   emit('submit', content.value)
   input.value.focus()
 }
@@ -43,7 +45,7 @@ function submit() {
       <Button
         variant="secondary"
         type="submit"
-        :disabled="!content || draft.length > maxLength"
+        :disabled="!sendable"
         class="shrink-0"
       >
         보내기
