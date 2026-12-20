@@ -1,6 +1,6 @@
 ---
 name: new-feature
-description: 새 feature(event, order, payment, product, auth, chat 등)를 시작하거나 기능 폴더에 새 화면·계약을 처음 만들 때 사용한다. 계약(schema, index.js, MSW) → 테스트 → 구현 → 검증 순서를 따른다.
+description: 새 feature(event, order, payment, product, auth, chat, admin 등)를 시작하거나 기능 폴더에 새 화면·계약을 처음 만들 때 사용한다. 계약(schema, index.js, MSW) → 테스트 → 구현 → 검증 순서를 따른다.
 ---
 
 # 새 기능(feature) 만들기
@@ -10,6 +10,7 @@ description: 새 feature(event, order, payment, product, auth, chat 등)를 시�
 ## 0. 시작 전 확인
 - `AGENTS.md` "시작할 때"로 확인한 담당 파트가 이 feature인가? 아니면 편집하지 않고 `docs/HARNESS.md` 5절 분담 표의 담당자를 안내한다. 맡은 파트가 여럿이고 대상이 불분명하면 묻는다.
 - 브랜치: `develop`에서 `feature-<feature>-<작업>` (예: `feature-event-countdown`). 이름 규칙은 `AGENTS.md` "git 규칙".
+- 폴더가 아직 없는 파트: 분담 표에 있어야 시작할 수 있다. 기능 폴더의 `AGENTS.md`(고칠 수 있는 파일에 만들 페이지를 모두 적는다)와 `CLAUDE.md`부터 만든다. 훅은 거기 적힌 페이지만 편집을 허용한다.
 
 ## 1. 읽기
 - `src/features/<feature>/AGENTS.md`: 고칠 수 있는 파일, 상태, 쓰는 API, 주의할 점

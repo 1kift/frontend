@@ -266,6 +266,34 @@ describe.each(clients)('$name 담당자 확인', ({ name, edit }) => {
     expect(role.before(tokens)).toEqual({})
     denied(role.before(edit('src/styles/tokens.css')))
   })
+
+  it('분담 표에 등록한 새 파트는 폴더가 없어도 그 담당자가 자기 브랜치에서 시작할 수 있다', () => {
+    const table = readFileSync(join(root, 'docs/HARNESS.md'), 'utf8')
+    write('docs/HARNESS.md', table.replace('| `chat` | 나래 |', '| `admin` | 가람, 나래 | 파일 |\n| `chat` | 나래 |'))
+    const page = 'src/pages/AdminProductsPage.vue'
+    const outsider = session(name, 'outsider')
+    outsider.say('다솜')
+    const s = session(name)
+    expect(s.say('가람')).toContain('admin')
+
+    branch('feature-admin-products')
+    for (const path of ['src/features/admin/AGENTS.md', 'src/features/admin/index.js', 'src/mocks/handlers/admin.js']) {
+      expect(s.before(edit(path))).toEqual({})
+      denied(outsider.before(edit(path)))
+    }
+    for (const path of [file, 'src/features/chat/index.js', 'src/shared/lib/format.js', page]) denied(s.before(edit(path)))
+
+    // 페이지는 파트 안내의 "고칠 수 있는 파일"에 적은 뒤에 만들 수 있다.
+    mkdirSync(join(root, 'src/features/admin'))
+    write('src/features/admin/AGENTS.md', '| 고칠 수 있는 파일 | `src/features/admin/`, `' + page + '` |')
+    expect(s.before(edit(page))).toEqual({})
+
+    branch('feature-shared-admin')
+    denied(s.before(edit('src/mocks/handlers/admin.js')))
+    // 표에 없는 파트는 브랜치 이름만으로 시작할 수 없다.
+    branch('feature-coupon-list')
+    denied(s.before(edit('src/features/coupon/index.js')))
+  })
 })
 
 it('다른 파트가 이미 소유한 페이지를 내 안내에 중복 등록해도 편집할 수 없다', () => {

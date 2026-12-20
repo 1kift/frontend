@@ -56,7 +56,7 @@ npm run consistency -- --docs     # 문서 속 경로·스킬 이름·절 번호
 src/
   app/        # 진입점, 라우터, 전역 provider
   pages/      # 라우트 화면. features를 조합만 한다
-  features/   # 도메인 기능: event, order, payment, product, auth, chat
+  features/   # 도메인 기능: event, order, payment, product, auth, chat, admin
     <name>/   # api/<name>.schema.js .api.js .queries.js, model/, composables/, components/, index.js
   shared/     # api/(HTTP 클라이언트) ui/(디자인 시스템) lib/(순수 함수) config/(env)
   styles/     # tokens.css(생성물) main.css
