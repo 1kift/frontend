@@ -235,6 +235,45 @@ describe.each(clients)('$name 담당자 확인', ({ name, edit }) => {
     }
   })
 
+  it('all은 작업 브랜치에서 기능·공용·하네스 파일을 모두 편집하고, 생성 파일·저장소 밖·develop은 거부한다', () => {
+    const s = session(name)
+    for (const text of ['all 역할로 해 줘', '이름: all']) {
+      expect(s.say(text)).toContain('읽기만')
+      denied(s.before(edit()))
+    }
+    expect(s.say('all')).toContain('전체 점검')
+    const tokens = { tool_name: 'Bash', tool_input: { command: 'npm run design:tokens' } }
+    // 파트 브랜치(feature-order-test), 공용 브랜치, 표에 없는 이름의 브랜치에서 범위가 같다.
+    for (const work of [null, 'feature-shared-check', 'fix-review-all']) {
+      if (work) branch(work)
+      for (const path of [file, 'src/features/chat/index.js', 'src/pages/OrderDevPage.vue', 'src/mocks/handlers/chat.js',
+        'src/app/router/routes.js', 'src/shared/lib/format.js', 'package.json', 'AGENTS.md', 'scripts/hooks/member.mjs']) {
+        expect(s.before(edit(path))).toEqual({})
+      }
+      expect(s.before(tokens)).toEqual({})
+      for (const path of ['src/styles/tokens.css', 'src/styles/TOKENS.css', '../outside.js', '.git/config']) denied(s.before(edit(path)))
+      denied(s.before({ tool_name: 'Bash', tool_input: { command: 'git push --force' } }))
+    }
+    for (const base of ['develop', 'main']) {
+      branch(base)
+      denied(s.before(edit()))
+      denied(s.before(tokens))
+    }
+    // 역할은 세션 안에서 바뀌지 않고, 다른 세션에 옮겨 가지 않는다.
+    branch('feature-order-again')
+    s.say('가람')
+    expect(s.before(edit('AGENTS.md'))).toEqual({})
+    const person = session(name, 'person')
+    person.say('가람')
+    person.say('all')
+    denied(person.before(edit('AGENTS.md')))
+  })
+
+  it('분담 표의 담당자 칸에 역할 이름을 적어도 파트 담당자로 등록하지 않는다', () => {
+    write('docs/HARNESS.md', '## 5. 작업 분담\n| `order` | all, harness | 파일 |')
+    for (const role of ['all', 'harness']) expect(session(name, role).say(role)).not.toContain('담당 파트')
+  })
+
   it('경로를 모르거나 저장소 밖이나 심볼릭 링크로 이어지면 거부한다', () => {
     const s = session(name)
     s.say('가람')

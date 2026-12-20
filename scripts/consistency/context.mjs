@@ -15,7 +15,7 @@ export function buildContext(project, { findings = [], part = null, branch = nul
   out.push('')
 
   if (branch) {
-    if (part === 'shared') out.push(`브랜치 ${branch}: 이름을 입력한 팀원은 일반 공용 파일만, harness 역할은 하네스 파일만 편집한다.`)
+    if (part === 'shared') out.push(`브랜치 ${branch}: 이름을 입력한 팀원은 일반 공용 파일만, harness 역할은 하네스 파일만, all 역할(전체 점검)은 모든 파일을 편집한다.`)
     else if (part) out.push(`브랜치 ${branch}: ${part} 파트. 담당자 확인 후 편집 가능: ${editableFiles(part, project).join(', ')} (등록 파일은 내 줄만)`)
     else out.push(`브랜치 ${branch}: 편집 전 이름과 담당 파트를 확인하고 작업 브랜치를 정한다 (AGENTS.md "시작할 때").`)
     out.push('')
