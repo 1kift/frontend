@@ -16,7 +16,7 @@ src/
 ├── pages/                      # 라우트 화면 = 컨테이너. 데이터를 가져와 feature 컴포넌트에 넘긴다
 │   └── <Name>Page.vue          # 예: EventListPage.vue, CheckoutPage.vue
 ├── features/                   # 도메인 기능. 담당자가 나눠 맡는 단위
-│   └── <feature>/              # event, order, payment, product, auth, chat
+│   └── <feature>/              # event, order, payment, product, auth, chat, admin
 ├── shared/                     # 도메인을 모르는 공용 코드 (공용 영역)
 │   ├── api/                    # http.js, envelope.js, errors.js
 │   ├── ui/                     # 디자인 시스템 컴포넌트 (DESIGN.md Components와 1:1)

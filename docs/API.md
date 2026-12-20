@@ -84,12 +84,14 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | `GET /api/v1/events?page=&size=` | 공개 | | `PageResponse<EventSummary>` (끝난 이벤트 포함, 시작 시각 순) |
 | `GET /api/v1/events/upcoming` | 공개 | | `EventSummary` 또는 `data` 없음 (아래 "이벤트") |
 | `GET /api/v1/events/{eventId}/result` | 로그인 | | `EventResult` (아래 "이벤트") |
-| `GET·PUT·DELETE /api/v1/events/{eventId}` | ADMIN | (PUT) `{ productCode, price, stock, openAt, closeAt }` | `EventDetail` |
+| `GET·PUT·DELETE /api/v1/events/{eventId}` | ADMIN | (PUT) `{ productCode, price, stock, openAt, closeAt }` | `EventDetail`. DELETE는 없음 |
 | `POST /api/v1/events` | ADMIN | `{ productCode, price, stock, openAt, closeAt }` | `EventDetail`, 201 |
-| `GET /api/v1/products?keyword=&includeDeleted=&page=&size=` | ADMIN | | `PageResponse<{ code, name, price, stock, deleted, createdAt, updatedAt }>` |
-| `POST /api/v1/products` | ADMIN | `{ code, name, price, stock }` | `{ code, name, price, stock }` |
-| `GET·PUT·DELETE /api/v1/products/{code}` | ADMIN | (PUT) 위와 같음 | 상품 |
-| `POST /api/v1/products/{code}/restore` | ADMIN | | 상품 |
+| `GET /api/v1/products?keyword=&includeDeleted=&page=&size=` | ADMIN | | `PageResponse<ProductDetail>` (상품 코드 순. 아래 "상품·이벤트 관리") |
+| `GET /api/v1/products/{code}` | ADMIN | | `ProductDetail` (삭제한 상품도 온다) |
+| `POST /api/v1/products` | ADMIN | `{ code, name, price, stock }` | `{ code, name, price, stock }`, 201 |
+| `PUT /api/v1/products/{code}` | ADMIN | `{ name, price, stock }` (코드는 바꿀 수 없다) | `{ code, name, price, stock }` |
+| `DELETE /api/v1/products/{code}` | ADMIN | | 없음 (soft delete) |
+| `POST /api/v1/products/{code}/restore` | ADMIN | | `{ code, name, price, stock }` |
 | `POST /api/v1/orders` | 로그인 | `{ eventId: string }` (이벤트 API의 UUID) | `{ orderNo, status: "PENDING", totalPrice, expiredAt }`, 201 |
 | `GET /api/v1/orders?page=&size=` | 로그인 | | `PageResponse<OrderSummary>` (내 주문, 최신순. 아래 "주문") |
 | `GET /api/v1/orders/{orderNo}` | 로그인 | | `OrderDetail` |
@@ -106,6 +108,21 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | name | 최대 10자 |
 | nickname | 최대 20자 |
 | phone | 하이픈 없이 `010` + 숫자 8자리 (`^010\d{8}$`) |
+
+### 상품·이벤트 관리 (ADMIN. 백엔드 `ProductFieldRules`, `EventFieldRules`와 같게 맞춘다)
+`ProductDetail = { code: string, name: string, price: number, stock: number, deleted: boolean, createdAt: LocalDateTime, updatedAt: LocalDateTime }`
+
+| 필드 | 규칙 |
+|---|---|
+| 상품 code | 영문 대문자, 숫자, 하이픈 1~20자 (`^[A-Z0-9-]{1,20}$`) |
+| 상품 name, 검색어 keyword | 최대 20자 |
+| 상품 price(정가), stock | 0 이상 정수 |
+| 이벤트 price | 0 이상 정수 |
+| 이벤트 stock | 1 이상 정수. 상품에 남은 재고보다 많으면 `INSUFFICIENT_PRODUCT_STOCK` |
+| 이벤트 openAt, closeAt | 타임존 없는 한국 시각 (`2026-12-04T12:00:00`). openAt이 더 빨라야 한다 (`INVALID_EVENT_PERIOD`) |
+
+- 상품 수정(PUT)은 `stock`을 보낸 값으로 덮어쓴다. 이벤트를 만들거나 지우면 상품 재고가 바뀌므로, 수정 폼을 열 때 상품을 다시 조회한다.
+- 회원 목록의 `withdrawn`은 없으면 전체, `true`면 탈퇴 회원만, `false`면 활성 회원만이다. `name`은 최대 10자다.
 
 ### 결제 요청 값 변환 (PortOne V2 브라우저 SDK)
 | `/payments` 응답 | `PortOne.requestPayment` 인자 |

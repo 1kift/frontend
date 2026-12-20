@@ -50,8 +50,8 @@
 | 바꿀 것 | 파일 |
 |---|---|
 | 두 도구의 훅 연결 | `.claude/settings.json`, `.codex/hooks.json` → `scripts/hooks/run.mjs`(`hook_event_name`으로 나눈다). Codex는 CLI의 `/hooks`에서 바뀐 훅을 다시 승인한다 |
-| 이름·역할 확인, 편집 범위 | `scripts/hooks/member.mjs`(5절 분담 표를 읽는다, 이름 질문 문구), `scripts/hooks/edit-scope.mjs`(하네스 파일 목록 `harnessFile`은 `AGENTS.md` "작업 분담"의 하네스 줄과 같게) |
-| 일관성 규칙 | `scripts/consistency/project.mjs`(코드·라우트·DESIGN.md 수집) → `parse.mjs`(소스 구조) → `rules.mjs`(판정). 옆의 `rules.test.js`도 함께 고친다 |
+| 이름·역할 확인, 편집 범위 | `scripts/hooks/member.mjs`(이름과 역할, 이름 질문 문구), `scripts/hooks/edit-scope.mjs`(하네스 파일 목록 `harnessFile`은 `AGENTS.md` "작업 분담"의 하네스 줄과 같게). 훅은 작업 폴더의 코드를 바로 실행하므로, 두 파일과 여기서 불러오는 파일은 저장할 때마다 실행되는 상태여야 한다 (`import`를 먼저 넣는다). 오류가 나면 모든 편집이 거부된다 |
+| 일관성 규칙, 분담 표 읽기 | `scripts/consistency/project.mjs`(코드·라우트·DESIGN.md·5절 분담 표 수집) → `parse.mjs`(소스 구조) → `rules.mjs`(판정). 옆의 `rules.test.js`도 함께 고친다 |
 | 문서 검사 | `scripts/consistency/docs.mjs`와 `docs.test.js` |
 | 디자인 기준 | `DESIGN.md` → `scripts/gen-tokens.mjs` → `src/styles/tokens.css`(생성물). 화면 코드의 임의값은 `scripts/check-design-usage.mjs` |
 
@@ -107,8 +107,11 @@
 | `payment` | 이상진 | `src/features/payment/AGENTS.md` |
 | `product` | 조태준 | `src/features/product/AGENTS.md` |
 | `chat` | 이승재 | `src/features/chat/AGENTS.md` |
+| `admin` | 이상진, 조태준, 이승재 | `src/features/admin/AGENTS.md` (첫 계약 PR에서 폴더를 만들 때 함께 쓴다. 범위와 화면은 ADR-020) |
 | 일반 공용 영역 | 위에 등록된 팀원 모두 | `feature-shared-*` 별도 PR. 하네스·기능 파일은 제외한다 |
 | 하네스 | `harness` 역할만 | `feature-shared-*` 별도 PR. 대상 파일은 루트 `AGENTS.md`의 "작업 분담"을 따른다 |
+
+**새 파트를 더할 때**: 이 표에 줄을 넣는 하네스 PR을 먼저 머지한다. 훅은 폴더가 아직 없어도 표에 있는 파트를 인정하므로, 그다음부터 담당자가 `feature-<파트>-*` 브랜치에서 폴더를 만들 수 있다. 첫 PR에서 `AGENTS.md`를 먼저 만들고 "고칠 수 있는 파일"에 이 파트의 페이지를 적는다. 훅은 거기 적힌 페이지만 편집을 허용한다.
 
 **공통 기반이 아직 없을 때** (분담과 기반 작업이 동시에 진행되므로)
 - 필요한 공용 코드(`shared/api/http.js`, `shared/lib/server-time.js`, `shared/ui` 컴포넌트 등)가 없으면 **feature 안에 임시로 만들지 않는다.** 사람마다 다른 것이 생겨 나중에 합칠 수 없다.
