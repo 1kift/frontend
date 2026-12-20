@@ -72,7 +72,7 @@ describe('AdminEditorForm', () => {
   it('수정할 값을 불러오는 중이거나 못 불러왔으면 입력 칸을 보여 주지 않는다', async () => {
     render({ ready: false })
     expect(wrapper.find('form').exists()).toBe(false)
-    expect(wrapper.get('[role="status"]').text()).toBe('지금 값을 불러오는 중이에요.')
+    expect(wrapper.get('[role="status"]').text()).toBe('불러오는 중이에요.')
     await wrapper.setProps({ loadErrorMessage: '불러오지 못했어요.' })
     expect(wrapper.get('[role="alert"]').text()).toBe('불러오지 못했어요.')
     await button('다시 시도').trigger('click')
