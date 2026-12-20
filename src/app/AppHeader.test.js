@@ -6,14 +6,15 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import AppHeader from './AppHeader.vue'
 import { routes } from './router/routes'
 
-const auth = vi.hoisted(() => ({ isLoggedIn: null, logout: null, me: null, useMeQuery: null }))
-vi.mock('@/features/auth', () => ({ useAuth: () => auth, useMeQuery: () => auth.useMeQuery() }))
+const auth = vi.hoisted(() => ({ isLoggedIn: null, logout: null, me: null, useQuietMeQuery: null }))
+// useMeQuery는 일부러 넣지 않는다. 헤더가 그것을 쓰면 로그인이 만료됐을 때 홈에서도 로그인 화면으로 이동한다.
+vi.mock('@/features/auth', () => ({ useAuth: () => auth, useQuietMeQuery: () => auth.useQuietMeQuery() }))
 
 let wrapper
 beforeEach(() => {
   auth.isLoggedIn = ref(false)
   auth.me = ref(undefined) // 내 정보. 확인하는 중이거나 실패하면 undefined
-  auth.useMeQuery = vi.fn(() => ({ data: auth.me }))
+  auth.useQuietMeQuery = vi.fn(() => ({ data: auth.me }))
   auth.logout = vi.fn(() => {
     auth.isLoggedIn.value = false
   })
@@ -89,7 +90,7 @@ describe('AppHeader', () => {
     wrapper.unmount()
     auth.isLoggedIn.value = true
     await setup('/checkout/order-1')
-    expect(auth.useMeQuery).not.toHaveBeenCalled()
+    expect(auth.useQuietMeQuery).not.toHaveBeenCalled()
   })
 
   it('로그아웃하면 토큰을 지우고 홈으로 간다', async () => {

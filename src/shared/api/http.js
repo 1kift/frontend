@@ -35,10 +35,12 @@ function invalidResponse(status) {
  * 요청을 보내고 envelope를 풀어 dataSchema로 검증한 값만 돌려준다. 실패하면 ApiError를 던진다.
  * @param {string} path 예: '/api/v1/payments'
  * @param {import('zod').ZodType} dataSchema 응답 data의 스키마 (feature의 <feature>.schema.js)
- * @param {{ method?: string, body?: unknown, timeoutMs?: number, signal?: AbortSignal }} [options]
+ * @param {{ method?: string, body?: unknown, timeoutMs?: number, signal?: AbortSignal, handleUnauthorized?: boolean }} [options]
+ *   handleUnauthorized: false면 401이어도 등록한 처리(로그인 화면으로 이동)를 하지 않는다. 사용자가 누르지 않은,
+ *   없어도 화면을 볼 수 있는 조회에만 쓴다 (features/auth의 useQuietMeQuery).
  */
 export async function request(path, dataSchema, options = {}) {
-  const { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options
+  const { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal, handleUnauthorized = true } = options
 
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -71,7 +73,7 @@ export async function request(path, dataSchema, options = {}) {
     clearTimeout(timer)
   }
 
-  if (response.status === 401) onUnauthorized()
+  if (response.status === 401 && handleUnauthorized) onUnauthorized()
 
   let json
   try {

@@ -10,10 +10,14 @@
 // useMeQuery() → vue-query 결과. data: { email, name, nickname, phone, role: 'USER' | 'ADMIN' }
 //   GET /api/v1/users/me. 로그인했을 때만 부른다.
 //
+// useQuietMeQuery() → useMeQuery와 같은 결과
+//   로그인이 만료돼도(401) 로그인 화면으로 보내지 않고 isError만 된다. 토큰도 지우지 않는다.
+//   로그인 없이도 보는 화면(홈)에서, 없어도 되는 정보를 얻을 때만 쓴다 (공통 헤더의 관리자 메뉴, 채팅).
+//
 // getAccessToken(): string | null
 //   채팅의 STOMP CONNECT 헤더 전용 (shared/api/http.js를 지나지 않는 유일한 연결).
 //   REST 요청에는 쓰지 않는다: http.js가 알아서 싣는다. 값을 저장하지 말고 연결할 때마다 부른다.
-export { useMeQuery } from './api/auth.queries'
+export { useMeQuery, useQuietMeQuery } from './api/auth.queries'
 export { useAuth } from './composables/useAuth'
 export { getAccessToken } from './model/auth.store'
 

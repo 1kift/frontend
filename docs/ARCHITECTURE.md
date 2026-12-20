@@ -158,7 +158,7 @@ const emit = defineEmits(['submit'])
 ## 6. API 통신
 - 모든 요청은 `shared/api/http.js`를 지난다: base URL, `Authorization: Bearer`, JSON, 타임아웃.
 - 응답 처리: HTTP 응답 → envelope 검증 → `success: false`면 `ApiError` → `data`를 feature schema로 검증·변환해서 반환.
-- 401은 `http.js`가 공통 처리한다: 토큰 제거 → 로그인 화면으로 이동(돌아올 경로 보존).
+- 401은 `http.js`가 공통 처리한다: 토큰 제거 → 로그인 화면으로 이동(돌아올 경로 보존). 사용자가 누르지 않았고 없어도 화면을 볼 수 있는 조회만 `handleUnauthorized: false`로 이 처리를 끈다 (공통 헤더의 관리자 메뉴).
 - 개발 서버는 Vite 프록시로 `/api`를 `localhost:8080`에 넘긴다.
 
 ## 7. 결제 흐름

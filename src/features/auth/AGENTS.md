@@ -15,6 +15,7 @@
 |---|---|
 | `useAuth()` | `{ isLoggedIn, logout }` |
 | `useMeQuery()` | 내 정보 `{ email, name, nickname, phone, role }`. 로그인했을 때만 부른다 |
+| `useQuietMeQuery()` | 같은 내 정보. 로그인이 만료돼도 로그인 화면으로 보내지 않는다. 로그인 없이도 보는 화면에서 쓴다 (공통 헤더의 관리자 메뉴, 채팅) |
 | `getAccessToken()` | chat의 STOMP CONNECT 헤더 전용. 로그인하지 않았으면 `null` |
 | `installAuth({ router })` | 앱 시작 때 한 번. 토큰 provider, 401 처리, 로그인 가드 |
 | `useLogin()` | `{ login({ email, password }), loggingIn, errorMessage }`. 성공 뒤에도 `loggingIn`은 `true`로 남는다 |
@@ -25,7 +26,8 @@
 
 ## 주의할 점
 - 토큰은 Pinia + sessionStorage에 둔다 (ADR-006). `shared/api/http.js`에 `setAuthTokenProvider`, `setUnauthorizedHandler`로 연결한다. 다른 feature가 토큰을 직접 읽지 않게 한다. 예외는 `http.js`를 지나지 않는 chat의 STOMP 연결 하나다 (`getAccessToken()`).
-- `http.js`는 모든 401에서 401 처리를 부른다. 로그인 실패(`LOGIN_FAILED`)도 401이므로, 로그인 화면에서는 다시 이동시키지 않는다.
+- `http.js`는 401에서 401 처리를 부른다. 로그인 실패(`LOGIN_FAILED`)도 401이므로, 로그인 화면에서는 다시 이동시키지 않는다.
+- 예외는 `handleUnauthorized: false`로 보낸 요청 하나다 (`useQuietMeQuery`). 쿼리 키를 `useMeQuery`와 나눠 둔다: 같으면 요청이 합쳐져서 관리자 화면의 401 처리까지 사라진다.
 - 중복 검사는 입력 중 안내일 뿐이다. 검사가 실패해도 가입을 막지 않고, 가입할 때 서버가 돌려주는 `DUPLICATE_*`로 판단한다.
 - 가입 응답에는 토큰이 없다. 가입하면 `/login?joined=1`로 보내 직접 로그인하게 한다.
 - 로그인 뒤 돌아갈 `?redirect=` 값은 누구나 바꿀 수 있다. 우리 사이트 경로만 받는다 (`toSafeRedirect`).

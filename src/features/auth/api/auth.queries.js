@@ -32,14 +32,26 @@ export function useAvailabilityQuery(field, value, enabled) {
   })
 }
 
-/** 내 정보. 로그인했을 때만 부른다. 로그인이 바뀌면 키가 바뀌어 이전 사람의 정보를 보여 주지 않는다. */
-export function useMeQuery() {
+function useMe(name, options) {
   const store = useAuthStore()
   return useQuery({
-    queryKey: ['auth', 'me', computed(() => store.session)],
-    queryFn: ({ signal }) => getMe({ signal }),
+    queryKey: ['auth', name, computed(() => store.session)],
+    queryFn: ({ signal }) => getMe({ signal, ...options }),
     enabled: computed(() => store.isLoggedIn),
     // 401은 다시 불러도 같다 (다시 로그인해야 한다).
     retry: (failureCount, error) => error.status !== 401 && failureCount < ME_RETRY_COUNT,
   })
+}
+
+/** 내 정보. 로그인했을 때만 부른다. 로그인이 바뀌면 키가 바뀌어 이전 사람의 정보를 보여 주지 않는다. */
+export function useMeQuery() {
+  return useMe('me')
+}
+
+/**
+ * 로그인이 만료돼도(401) 로그인 화면으로 보내지 않는 내 정보. 로그인 없이도 보는 화면에서 쓴다.
+ * 키가 useMeQuery와 다르다: 같으면 두 조회가 요청 하나로 합쳐져서, 로그인 화면으로 보내야 하는 쪽까지 조용해진다.
+ */
+export function useQuietMeQuery() {
+  return useMe('me-quiet', { handleUnauthorized: false })
 }
