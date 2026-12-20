@@ -5,8 +5,8 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/admin/`, `src/pages/AdminProductsPage.vue`, `src/pages/AdminEventsPage.vue`, `src/pages/AdminMembersPage.vue`, `src/pages/AdminChatsPage.vue`, `src/mocks/handlers/admin.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 네 화면의 계약(schema, api, queries, 가짜 응답), 관리자 확인, 상품·이벤트·회원 관리 화면이 있다. 채팅 화면은 아직 없다. 2026-12-20에 로컬 백엔드로 상품의 검색·등록·수정·삭제·복구, 이벤트의 상세·등록·수정·삭제, 회원의 목록·검색을 화면에서 확인했다. 시작했거나 마감한 이벤트와 탈퇴한 회원의 표시는 테스트로만 확인했고, 채팅은 실제 백엔드로 확인하지 않았다 |
-| 쓰는 곳 | `AdminProductsPage`(`/admin/products`), `AdminEventsPage`(`/admin/events`), `AdminMembersPage`(`/admin/members`). 나머지 페이지는 위 "고칠 수 있는 파일"에 있다 (범위와 경로는 ADR-020) |
+| 상태 | ADR-020의 네 화면(상품, 이벤트, 회원, 채팅)이 모두 있다. 2026-12-20에 로컬 백엔드로 상품의 검색·등록·수정·삭제·복구, 이벤트의 상세·등록·수정·삭제, 회원의 목록·검색, 채팅의 숨김·경고·정지·원문·해제를 화면에서 확인했다. 시작했거나 마감한 이벤트, 탈퇴한 회원, 경고가 쌓여 정지되는 것, 더 보기는 테스트로만 확인했다 |
+| 쓰는 곳 | `AdminProductsPage`(`/admin/products`), `AdminEventsPage`(`/admin/events`), `AdminMembersPage`(`/admin/members`), `AdminChatsPage`(`/admin/chats`). 범위와 경로는 ADR-020 |
 | 쓰는 백엔드 API | 상품 `/api/v1/products/**`, 이벤트 `POST /api/v1/events`와 `GET·PUT·DELETE /api/v1/events/{eventId}`, 회원 `GET /api/v1/users`, 채팅 서버(8081)의 `GET /api/v1/chats`와 `/api/v1/admin/chats/**`. 요청과 응답은 `docs/API.md` "상품·이벤트 관리", "채팅 관리자 API" |
 | 가짜 응답 | `src/mocks/handlers/admin.js`. 상품, 회원, 채팅, 제재는 메모리에 있어서 바꾸면 목록에도 반영되고 새로고침하면 처음으로 돌아간다. 이벤트 목록은 event 파트의 가짜 응답이라서 등록·수정·삭제해도 목록은 그대로다. 로그인 가짜 응답(auth 파트)에 관리자 계정이 없어서, 가짜 응답만으로는 관리자 화면에 들어갈 수 없다 |
 
@@ -27,8 +27,13 @@
 | `useAdminMembers({ enabled })` | 회원 관리 화면의 이름 검색, 탈퇴 여부로 거르기, 목록. 조회만 한다 |
 | `AdminMemberSearch` | 회원 검색 칸. `v-model`은 `{ keyword, filter }` / emits `submit` |
 | `AdminMemberTable` | 회원 목록 표 / emits `loadMore`, `retry` |
+| `useAdminChats({ enabled })` | 채팅 관리 화면의 최근 채팅, 제재 목록과 원문, 새로고침, 숨김·경고·정지·해제 확인 창 |
+| `SANCTION_TYPE` | 제재 종류 `WARNING`, `BAN` |
+| `AdminChatTable` | 최근 채팅 표 / emits `hide`, `warn`, `ban`(채팅을 넘긴다), `retry` |
+| `AdminSanctionDialog` | 경고·정지 확인 창. `v-model`은 고른 이유 / emits `submit`, `close` |
+| `AdminSanctionTable` | 제재 중인 회원 표 / emits `select`(원문 여닫기), `revoke`(제재를 넘긴다), `loadMore`, `retry` |
 
-## 다음 화면에서 다시 쓸 것 (공개하지 않는다)
+## 화면들이 함께 쓰는 것 (공개하지 않는다)
 | 이름 | 하는 일 |
 |---|---|
 | `useAdminList`, `AdminList` | 목록 하나의 불러오는 중, 빈 상태, 오류, 더 보기와 표 |
@@ -49,4 +54,6 @@
 - `AdminMenu`는 라우트가 등록된 화면만 보여 준다. 화면 PR이 어떤 순서로 머지돼도 깨지지 않게 하기 위해서다.
 - 관리자가 쓴 채팅에는 경고와 정지를 할 수 없다 (서버가 `FORBIDDEN`). 이미 정지된 회원의 다른 채팅을 제재하면 `CONFLICT`다.
 - 같은 채팅을 같은 종류로 다시 제재하면 서버는 새로 만들지 않고 예전 제재를 돌려준다. 정지를 푼 뒤 같은 채팅으로 다시 정지하면 성공으로 오지만 정지되지 않는다. 경고·정지 결과의 `active`가 `false`면 "제재했어요"라고 쓰지 않는다.
+- 같은 날 세 번째 경고는 서버가 정지로 바꾼다. 안내는 보낸 것이 아니라 결과의 `type`으로 쓴다.
+- 최근 채팅은 새로 쓴 채팅이 저절로 들어오지 않는다. 누르려던 줄이 밀리지 않게 `새로고침`을 눌렀을 때 다시 불러온다.
 - 채팅 API는 개발 서버의 프록시가 8081로 보내야 부를 수 있다 (`vite.config.js`, `docs/FOUNDATION.md` 9절 1번).

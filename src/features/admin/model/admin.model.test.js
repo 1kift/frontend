@@ -6,10 +6,12 @@ import {
   adminEventFieldErrors,
   adminEventLoadErrorMessage,
   adminLoadErrorMessage,
+  chatErrorMessage,
   emptyEventForm,
   emptyMemberSearch,
   emptyProductForm,
   emptyProductSearch,
+  formatChatTime,
   formatEventTime,
   formatJoinDate,
   formatPhone,
@@ -20,6 +22,10 @@ import {
   productErrorMessage,
   productFieldErrors,
   productLoadErrorMessage,
+  SANCTION_NOT_APPLIED,
+  SANCTION_TYPE,
+  sanctionErrorMessage,
+  sanctionNotice,
   toEventForm,
   toEventRequest,
   toMemberFilters,
@@ -229,5 +235,27 @@ describe('회원 표기', () => {
   it('날짜는 한국 시각의 연도까지 쓴다', () => {
     expect(formatJoinDate(Date.parse('2026-12-04T12:00:00+09:00'))).toBe('2026년 12월 4일')
     expect(formatJoinDate(Date.parse('2027-01-01T00:00:00+09:00'))).toBe('2027년 1월 1일')
+  })
+})
+
+describe('채팅', () => {
+  it('최근 24시간의 채팅이라 날짜와 시각만 쓴다', () => {
+    expect(formatChatTime(Date.parse('2026-12-04T09:05:00+09:00'))).toBe('12월 4일 09:05')
+  })
+
+  it('요청한 것이 아니라 서버가 실제로 건 제재를 알린다', () => {
+    const { WARNING, BAN } = SANCTION_TYPE
+    expect(sanctionNotice('길동', WARNING, WARNING)).toBe('길동 님에게 경고했어요.')
+    expect(sanctionNotice('길동', BAN, BAN)).toBe('길동 님을 정지했어요.')
+    expect(sanctionNotice('길동', WARNING, BAN)).toBe('길동 님의 경고가 쌓여서 정지됐어요.')
+    expect(sanctionNotice('길동', WARNING, null)).toBe('길동 님에게 경고했어요.')
+  })
+
+  it('같은 코드라도 채팅을 제재할 때와 제재를 풀 때의 이유를 다르게 쓴다', () => {
+    expect(chatErrorMessage(errorOf('NOT_FOUND', 404))).toContain('이미 숨겼거나')
+    expect(chatErrorMessage(errorOf('CONFLICT'))).toContain('이미 정지된 회원')
+    expect(chatErrorMessage({ code: SANCTION_NOT_APPLIED })).toContain('다른 채팅')
+    expect(sanctionErrorMessage(errorOf('NOT_FOUND', 404))).toContain('없는 제재')
+    expect(sanctionErrorMessage(errorOf('CONFLICT'))).toContain('이미 끝난 제재')
   })
 })

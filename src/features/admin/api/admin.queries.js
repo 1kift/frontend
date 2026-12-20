@@ -125,6 +125,9 @@ export function useAdminChatListQuery({ enabled }) {
     queryKey: ['admin', 'chats', 'list'],
     queryFn: ({ signal }) => getRecentChats({ signal }),
     enabled: computed(() => toValue(enabled)),
+    // 저절로 다시 불러오면 누르려던 줄이 밀려 다른 채팅을 제재할 수 있다. chat의 제재 목록과 같게 맞춘다.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   })
 }
 

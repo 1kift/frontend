@@ -260,3 +260,55 @@ const seoulFullDate = new Intl.DateTimeFormat('ko-KR', {
 export function formatJoinDate(epochMs) {
   return seoulFullDate.format(epochMs)
 }
+
+// ── 채팅
+
+/** 제재 종류 (백엔드 SanctionType) */
+export const SANCTION_TYPE = Object.freeze({ WARNING: 'WARNING', BAN: 'BAN' })
+
+export const SANCTION_TYPE_LABEL = Object.freeze({ WARNING: '경고', BAN: '정지' })
+
+/** 제재 이유 (백엔드 SanctionReason) → 화면 문구. 순서는 고르는 순서다. */
+export const SANCTION_REASON_LABEL = Object.freeze({
+  SPAM: '도배',
+  ABUSE: '욕설·비방',
+  ADVERTISEMENT: '광고',
+  PRIVACY: '개인정보 노출',
+  OTHER: '기타',
+})
+
+/** epoch ms → "12월 4일 12:00" */
+export function formatChatTime(epochMs) {
+  return `${formatDate(epochMs)} ${formatClock(epochMs)}`
+}
+
+/** 제재한 뒤의 안내. appliedType: 서버가 실제로 건 제재. 모르면 null */
+export function sanctionNotice(nickname, requestedType, appliedType) {
+  if (requestedType === SANCTION_TYPE.BAN) return `${nickname} 님을 정지했어요.`
+  if (appliedType === SANCTION_TYPE.BAN) return `${nickname} 님의 경고가 쌓여서 정지됐어요.`
+  return `${nickname} 님에게 경고했어요.`
+}
+
+/** 서버가 성공이라고 했지만 제재가 걸려 있지 않음 (admin.schema.js의 sanctionResultSchema) */
+export const SANCTION_NOT_APPLIED = 'SANCTION_NOT_APPLIED'
+
+const CHAT_MESSAGES = {
+  NOT_FOUND: '이미 숨겼거나 보관 기간이 지난 채팅이에요. 목록을 확인해 주세요.',
+  CONFLICT: '이미 정지된 회원이에요. 제재 목록을 확인해 주세요.',
+  [SANCTION_NOT_APPLIED]: '이 채팅으로 한 제재는 이미 끝나서 다시 걸 수 없어요. 이 회원의 다른 채팅으로 제재해 주세요.',
+}
+
+const SANCTION_MESSAGES = {
+  NOT_FOUND: '없는 제재예요. 제재 목록을 확인해 주세요.',
+  CONFLICT: '이미 끝난 제재예요. 제재 목록을 확인해 주세요.',
+}
+
+/** 채팅 숨김, 경고, 정지 실패 → 화면 문구 */
+export function chatErrorMessage(error) {
+  return adminActionErrorMessage(error, CHAT_MESSAGES)
+}
+
+/** 제재 해제 실패 → 화면 문구 */
+export function sanctionErrorMessage(error) {
+  return adminActionErrorMessage(error, SANCTION_MESSAGES)
+}
