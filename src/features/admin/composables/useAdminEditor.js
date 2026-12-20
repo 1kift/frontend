@@ -59,8 +59,9 @@ export function useAdminEditor(options) {
   }
 
   // 처음 불러온 값만 채운다. 고치는 중에 다시 불러온 값으로 입력한 글자를 덮어쓰지 않는다.
-  watch([id, item.data], ([currentId, data]) => {
-    if (currentId !== null && data && !ready.value) fill(toValues(data))
+  // 같은 것을 상세에서 보고 있었으면 예전 값(data)이 먼저 온다. 조회가 끝날 때까지 기다리고, 실패하면 쓰지 않는다.
+  watch([id, item.data, item.isFetching, item.error], ([currentId, data, isFetching, error]) => {
+    if (currentId !== null && data && !isFetching && !error && !ready.value) fill(toValues(data))
   })
 
   const fieldErrors = computed(() => {

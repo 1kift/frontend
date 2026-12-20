@@ -5,8 +5,8 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/admin/`, `src/pages/AdminProductsPage.vue`, `src/pages/AdminEventsPage.vue`, `src/pages/AdminMembersPage.vue`, `src/pages/AdminChatsPage.vue`, `src/mocks/handlers/admin.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 네 화면의 계약(schema, api, queries, 가짜 응답), 관리자 확인, 상품 관리와 채팅 관리 화면이 있다. 이벤트·회원 화면은 아직 없다. 2026-12-20에 로컬 백엔드로 상품의 검색·등록·수정·삭제·복구와 채팅의 숨김·경고·정지·원문·해제를 화면에서 확인했고, 회원 목록과 없는 이벤트(404)는 응답이 schema와 맞는지만 확인했다. 경고가 쌓여 정지되는 것과 제재 목록의 더 보기는 테스트로만 확인했다. 이벤트 상세와 등록·수정·삭제는 실제 백엔드로 확인하지 않았다 |
-| 쓰는 곳 | `AdminProductsPage`(`/admin/products`), `AdminChatsPage`(`/admin/chats`). 나머지 페이지는 위 "고칠 수 있는 파일"에 있다 (범위와 경로는 ADR-020) |
+| 상태 | ADR-020의 네 화면(상품, 이벤트, 회원, 채팅)이 모두 있다. 2026-12-20에 로컬 백엔드로 상품의 검색·등록·수정·삭제·복구, 이벤트의 상세·등록·수정·삭제, 회원의 목록·검색, 채팅의 숨김·경고·정지·원문·해제를 화면에서 확인했다. 시작했거나 마감한 이벤트, 탈퇴한 회원, 경고가 쌓여 정지되는 것, 더 보기는 테스트로만 확인했다 |
+| 쓰는 곳 | `AdminProductsPage`(`/admin/products`), `AdminEventsPage`(`/admin/events`), `AdminMembersPage`(`/admin/members`), `AdminChatsPage`(`/admin/chats`). 범위와 경로는 ADR-020 |
 | 쓰는 백엔드 API | 상품 `/api/v1/products/**`, 이벤트 `POST /api/v1/events`와 `GET·PUT·DELETE /api/v1/events/{eventId}`, 회원 `GET /api/v1/users`, 채팅 서버(8081)의 `GET /api/v1/chats`와 `/api/v1/admin/chats/**`. 요청과 응답은 `docs/API.md` "상품·이벤트 관리", "채팅 관리자 API" |
 | 가짜 응답 | `src/mocks/handlers/admin.js`. 상품, 회원, 채팅, 제재는 메모리에 있어서 바꾸면 목록에도 반영되고 새로고침하면 처음으로 돌아간다. 이벤트 목록은 event 파트의 가짜 응답이라서 등록·수정·삭제해도 목록은 그대로다. 로그인 가짜 응답(auth 파트)에 관리자 계정이 없어서, 가짜 응답만으로는 관리자 화면에 들어갈 수 없다 |
 
@@ -19,17 +19,27 @@
 | `AdminProductSearch` | 상품 검색 칸. `v-model`은 `{ keyword, filter }` / emits `submit` |
 | `AdminProductForm` | 상품 등록·수정 폼. `v-model`은 `{ code, name, price, stock }`(모두 글자) / emits `submit`, `close`, `retry` |
 | `AdminProductTable` | 상품 목록 표 / emits `edit`, `remove`, `restore`(상품을 넘긴다), `loadMore`, `retry` |
+| `useAdminEvents({ enabled })` | 이벤트 관리 화면의 목록, 상세, 등록·수정 폼과 상품 선택지, 삭제 확인 창 |
+| `AdminEventTable` | 이벤트 목록 표. 시작 전 이벤트에만 수정과 삭제가 있다 / emits `select`, `edit`, `remove`(이벤트를 넘긴다), `loadMore`, `retry` |
+| `AdminEventDetail` | 이벤트 상세 카드. 목록에 없는 상품 이름과 수량을 보여 준다 / emits `close`, `retry` |
+| `AdminEventForm` | 이벤트 등록·수정 폼. `v-model`은 `{ productCode, price, stock, openAt, closeAt }`(모두 글자, 시각은 한국 시각) / emits `submit`, `close`, `retry` |
+| `formatEventTime(epochMs)` | 연도까지 쓴 시각. `2026년 12월 4일 12:00` |
+| `useAdminMembers({ enabled })` | 회원 관리 화면의 이름 검색, 탈퇴 여부로 거르기, 목록. 조회만 한다 |
+| `AdminMemberSearch` | 회원 검색 칸. `v-model`은 `{ keyword, filter }` / emits `submit` |
+| `AdminMemberTable` | 회원 목록 표 / emits `loadMore`, `retry` |
 | `useAdminChats({ enabled })` | 채팅 관리 화면의 최근 채팅, 제재 목록과 원문, 새로고침, 숨김·경고·정지·해제 확인 창 |
 | `SANCTION_TYPE` | 제재 종류 `WARNING`, `BAN` |
 | `AdminChatTable` | 최근 채팅 표 / emits `hide`, `warn`, `ban`(채팅을 넘긴다), `retry` |
 | `AdminSanctionDialog` | 경고·정지 확인 창. `v-model`은 고른 이유 / emits `submit`, `close` |
 | `AdminSanctionTable` | 제재 중인 회원 표 / emits `select`(원문 여닫기), `revoke`(제재를 넘긴다), `loadMore`, `retry` |
 
-## 다음 화면에서 다시 쓸 것 (공개하지 않는다)
+## 화면들이 함께 쓰는 것 (공개하지 않는다)
 | 이름 | 하는 일 |
 |---|---|
 | `useAdminList`, `AdminList` | 목록 하나의 불러오는 중, 빈 상태, 오류, 더 보기와 표 |
-| `useAdminEditor`, `AdminEditorForm` | 등록·수정 폼. 수정할 값을 다시 조회해 한 번만 채우고, 열고 닫을 때 포커스를 옮긴다 |
+| `AdminSearchForm` | 목록 위의 검색 줄. 검색어는 찾기를 눌러야, 보기 조건은 고르면 바로 적용한다 |
+| `AdminPanel` | 표 위에 여는 카드의 틀. 열고 닫을 때 포커스를 옮기고, 불러오는 중과 실패를 보여 준다 |
+| `useAdminEditor`, `AdminEditorForm` | 등록·수정 폼. 수정할 값을 다시 조회해 한 번만 채운다 |
 | `useAdminConfirm` | `shared/ui/Dialog`로 묻고 실행하는 행동 (삭제, 숨김, 제재 해제) |
 | `adminLoadErrorMessage`, `adminActionErrorMessage` | 불러오기 실패와 변경 실패의 문구. 변경의 시간 초과는 실패라고 쓰지 않는다 |
 
