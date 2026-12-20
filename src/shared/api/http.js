@@ -32,11 +32,12 @@ function invalidResponse(status) {
 }
 
 /**
+ * 실패 응답에도 data가 오는 API는 options.errorDataSchema(zod)를 넘긴다. 변환한 값이 ApiError의 data에 담긴다.
+ *
  * 요청을 보내고 envelope를 풀어 dataSchema로 검증한 값만 돌려준다. 실패하면 ApiError를 던진다.
  * @param {string} path 예: '/api/v1/payments'
  * @param {import('zod').ZodType} dataSchema 응답 data의 스키마 (feature의 <feature>.schema.js)
  * @param {{ method?: string, body?: unknown, timeoutMs?: number, signal?: AbortSignal }} [options]
- * options.errorDataSchema: 실패 응답에도 data가 오는 API에서 그 data의 zod 스키마. 변환한 값이 ApiError의 data에 담긴다.
  */
 export async function request(path, dataSchema, options = {}) {
   const { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options
