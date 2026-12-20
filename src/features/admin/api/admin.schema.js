@@ -96,7 +96,8 @@ export const changeResultSchema = z.unknown().transform(() => null)
 
 // 경고·정지의 응답. 같은 채팅을 같은 종류로 다시 제재하면 새로 만들지 않고 예전 제재를 돌려준다.
 // 그 제재가 이미 풀렸거나 끝났으면 active가 false다: 성공으로 왔지만 지금 걸려 있는 제재는 없다.
+// type은 실제로 걸린 제재다: 같은 날 세 번째 경고는 서버가 정지로 바꾼다. 알 수 없으면 null
 export const sanctionResultSchema = z
-  .object({ active: z.boolean() })
-  .transform((r) => ({ active: r.active }))
-  .catch({ active: true })
+  .object({ active: z.boolean(), sanctionType: z.enum(['WARNING', 'BAN']).nullable().catch(null) })
+  .transform((r) => ({ active: r.active, type: r.sanctionType }))
+  .catch({ active: true, type: null })

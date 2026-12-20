@@ -116,10 +116,15 @@ describe('최근 채팅', () => {
 })
 
 describe('제재 결과', () => {
-  it('제재가 실제로 걸려 있는지만 알려 준다. 모양이 달라도 이미 반영됐으므로 실패시키지 않는다', () => {
-    expect(sanctionResultSchema.parse({ id: 1, sanctionType: 'BAN', active: false })).toEqual({ active: false })
-    expect(sanctionResultSchema.parse({ id: 1, active: true })).toEqual({ active: true })
-    expect(sanctionResultSchema.parse(undefined)).toEqual({ active: true })
+  it('제재가 실제로 걸려 있는지와 종류를 알려 준다. 경고를 보내도 경고가 쌓였으면 정지로 온다', () => {
+    const parse = (value) => sanctionResultSchema.parse(value)
+    expect(parse({ id: 1, sanctionType: 'BAN', active: false })).toEqual({ active: false, type: 'BAN' })
+    expect(parse({ id: 1, sanctionType: 'WARNING', active: true })).toEqual({ active: true, type: 'WARNING' })
+  })
+
+  it('모양이 달라도 이미 반영됐으므로 실패시키지 않는다', () => {
+    expect(sanctionResultSchema.parse({ id: 1, active: true })).toEqual({ active: true, type: null })
+    expect(sanctionResultSchema.parse(undefined)).toEqual({ active: true, type: null })
   })
 })
 
