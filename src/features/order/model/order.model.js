@@ -87,9 +87,17 @@ export function orderListErrorMessage(error) {
 
 // ── 구매(주문 만들기)
 
-/** 결제 마감 시각 → 체크아웃 주소의 쿼리. parseExpiresAt의 반대다. */
+/** 한 계정은 한 이벤트에 유효한 주문을 하나만 가질 수 있다 (docs/API.md "주문"). 또 주문하면 이 코드로 실패한다. */
+const ALREADY_ORDERED = 'ALREADY_ORDERED'
+
+/** 결제 마감 시각 → 체크아웃 주소의 쿼리. parseExpiresAt의 반대다. 마감 시각을 모르면(null) 빈 쿼리. */
 export function toCheckoutQuery(expiresAt) {
-  return { expiresAt: String(expiresAt) }
+  return expiresAt === null ? {} : { expiresAt: String(expiresAt) }
+}
+
+/** 주문 만들기 실패 → 결제를 이어 갈 수 있는 기존 주문 번호. 없으면 null. 이어 갈 수 있는지는 서버가 정한다(payable). */
+export function getUnpaidOrderNo(error) {
+  return error?.code === ALREADY_ORDERED && error.data?.payable ? error.data.orderNo : null
 }
 
 /** 결제 마감 시각: 주문 응답의 값을 쓰고, 없으면 요청 직전 서버 기준 시각 + 1분 (ADR-013, API 협의 12). */
@@ -106,6 +114,13 @@ export function purchaseButtonLabel({ phase, openAt, price, loading }) {
   return `${formatKrw(price)}에 구매하기`
 }
 
+function alreadyOrderedMessage(existingOrder) {
+  if (existingOrder?.status === ORDER_STATUS.PAID) return '이미 참여한 이벤트예요. 내 상품에서 확인해 주세요.'
+  // 기한이 지난 주문을 서버가 정리하면(30초마다) 다시 주문할 수 있다.
+  if (existingOrder?.status === ORDER_STATUS.EXPIRED) return '지난 주문을 정리하는 중이에요. 잠시 후 다시 시도해 주세요.'
+  return '이미 주문한 이벤트예요. 내 상품에서 주문을 확인해 주세요.'
+}
+
 /**
  * 주문 만들기 실패 → 화면 문구. 주문 에러 코드(docs/API.md "에러 코드")로 먼저 나누고, 나머지는 상태 코드로 나눈다.
  * 시간 초과·응답 모양 오류는 서버에서 주문이 만들어졌을 수 있으므로 "결과를 모른다"고 알린다.
@@ -115,6 +130,7 @@ export function createOrderErrorMessage(error) {
   if (error?.code === CLIENT_ERROR_CODE.TIMEOUT || error?.code === CLIENT_ERROR_CODE.INVALID_RESPONSE) {
     return '주문 결과를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
   }
+  if (error?.code === ALREADY_ORDERED) return alreadyOrderedMessage(error.data)
   if (error?.code === 'EVENT_NOT_OPEN') return '지금은 판매 시간이 아니에요. 이벤트 시간을 확인해 주세요.'
   // 결제하지 않은 주문이 만료되면 재고가 돌아올 수 있어서 "모두 끝났다"고 하지 않는다.
   if (error?.code === 'OUT_OF_STOCK') return '지금은 남은 수량이 없어요. 잠시 후 다시 확인해 주세요.'

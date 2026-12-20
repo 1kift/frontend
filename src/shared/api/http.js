@@ -36,6 +36,7 @@ function invalidResponse(status) {
  * @param {string} path 예: '/api/v1/payments'
  * @param {import('zod').ZodType} dataSchema 응답 data의 스키마 (feature의 <feature>.schema.js)
  * @param {{ method?: string, body?: unknown, timeoutMs?: number, signal?: AbortSignal }} [options]
+ * options.errorDataSchema: 실패 응답에도 data가 오는 API에서 그 data의 zod 스키마. 변환한 값이 ApiError의 data에 담긴다.
  */
 export async function request(path, dataSchema, options = {}) {
   const { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = options
@@ -90,6 +91,8 @@ export async function request(path, dataSchema, options = {}) {
       status: response.status,
       message: error?.message ?? '',
       fieldErrors: toFieldErrors(error?.errors),
+      // 모양이 달라도 원래 실패(code)를 알리는 것이 먼저라서 INVALID_RESPONSE로 바꾸지 않는다.
+      data: options.errorDataSchema?.safeParse(envelope.data.data).data ?? null,
     })
   }
 

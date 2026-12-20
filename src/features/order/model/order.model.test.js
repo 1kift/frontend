@@ -8,6 +8,7 @@ import {
   getExpiresAt,
   getOrderListRefetchInterval,
   getRemainingMs,
+  getUnpaidOrderNo,
   ORDER_EXPIRE_MS,
   ORDER_STATUS,
   orderCheckoutErrorMessage,
@@ -86,6 +87,17 @@ describe('구매(주문 만들기)', () => {
   it('toCheckoutQuery는 parseExpiresAt의 반대다', () => {
     expect(toCheckoutQuery(1_700_000_060_000)).toEqual({ expiresAt: '1700000060000' })
     expect(parseExpiresAt(toCheckoutQuery(1_700_000_060_000).expiresAt)).toBe(1_700_000_060_000)
+    expect(toCheckoutQuery(null)).toEqual({}) // 마감 시각을 모르면 주소에 넣지 않는다
+  })
+
+  it('결제를 이어 갈 주문은 서버가 결제할 수 있다고 한 기존 주문뿐이다', () => {
+    const error = (code, data) => new ApiError({ status: 409, code, data })
+    const unpaid = { orderNo: 'order-1', status: ORDER_STATUS.AWAITING_PAYMENT, payable: true }
+    expect(getUnpaidOrderNo(error('ALREADY_ORDERED', unpaid))).toBe('order-1')
+    expect(getUnpaidOrderNo(error('ALREADY_ORDERED', { ...unpaid, payable: false }))).toBeNull()
+    expect(getUnpaidOrderNo(error('ALREADY_ORDERED'))).toBeNull()
+    expect(getUnpaidOrderNo(error('OUT_OF_STOCK'))).toBeNull()
+    expect(getUnpaidOrderNo(new Error('?'))).toBeNull()
   })
 
   it('결제 마감 시각은 서버 값을 쓰고, 없으면 요청 시각 + 1분', () => {
@@ -144,6 +156,16 @@ describe('구매(주문 만들기)', () => {
           '요청이 몰려서 주문하지 못했어요. 잠시 후 다시 시도해 주세요.',
         )
       }
+    })
+
+    it('이미 주문한 이벤트는 산 것과 기한이 지난 것을 나눠서 알려 준다', () => {
+      const message = (data) => createOrderErrorMessage(new ApiError({ status: 409, code: 'ALREADY_ORDERED', data }))
+      expect(message({ status: ORDER_STATUS.PAID })).toBe('이미 참여한 이벤트예요. 내 상품에서 확인해 주세요.')
+      expect(message({ status: ORDER_STATUS.EXPIRED })).toBe(
+        '지난 주문을 정리하는 중이에요. 잠시 후 다시 시도해 주세요.',
+      )
+      // 기존 주문 정보가 없을 수도 있다 (docs/API.md "주문")
+      expect(message(null)).toBe('이미 주문한 이벤트예요. 내 상품에서 주문을 확인해 주세요.')
     })
 
     it('네트워크 실패', () => {
