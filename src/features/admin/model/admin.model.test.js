@@ -3,13 +3,19 @@ import { ApiError, CLIENT_ERROR_CODE } from '@/shared/api/errors'
 import {
   adminActionErrorMessage,
   adminLoadErrorMessage,
+  chatErrorMessage,
   emptyProductForm,
   emptyProductSearch,
+  formatChatTime,
   parseCount,
   PRODUCT_FILTER,
   productErrorMessage,
   productFieldErrors,
   productLoadErrorMessage,
+  SANCTION_NOT_APPLIED,
+  SANCTION_TYPE,
+  sanctionErrorMessage,
+  sanctionNotice,
   toProductFilters,
   toProductForm,
   toProductRequest,
@@ -109,5 +115,27 @@ describe('상품 폼', () => {
     expect(Object.keys(productFieldErrors(errorOf('DUPLICATE_PRODUCT_CODE')))).toEqual(['code'])
     expect(Object.keys(productFieldErrors(errorOf('INVALID_INPUT', 400, { name: 'x', unknown: 'y' })))).toEqual(['name'])
     expect(productFieldErrors(errorOf('INTERNAL_ERROR', 500))).toEqual({})
+  })
+})
+
+describe('채팅', () => {
+  it('최근 24시간의 채팅이라 날짜와 시각만 쓴다', () => {
+    expect(formatChatTime(Date.parse('2026-12-04T09:05:00+09:00'))).toBe('12월 4일 09:05')
+  })
+
+  it('요청한 것이 아니라 서버가 실제로 건 제재를 알린다', () => {
+    const { WARNING, BAN } = SANCTION_TYPE
+    expect(sanctionNotice('길동', WARNING, WARNING)).toBe('길동 님에게 경고했어요.')
+    expect(sanctionNotice('길동', BAN, BAN)).toBe('길동 님을 정지했어요.')
+    expect(sanctionNotice('길동', WARNING, BAN)).toBe('길동 님의 경고가 쌓여서 정지됐어요.')
+    expect(sanctionNotice('길동', WARNING, null)).toBe('길동 님에게 경고했어요.')
+  })
+
+  it('같은 코드라도 채팅을 제재할 때와 제재를 풀 때의 이유를 다르게 쓴다', () => {
+    expect(chatErrorMessage(errorOf('NOT_FOUND', 404))).toContain('이미 숨겼거나')
+    expect(chatErrorMessage(errorOf('CONFLICT'))).toContain('이미 정지된 회원')
+    expect(chatErrorMessage({ code: SANCTION_NOT_APPLIED })).toContain('다른 채팅')
+    expect(sanctionErrorMessage(errorOf('NOT_FOUND', 404))).toContain('없는 제재')
+    expect(sanctionErrorMessage(errorOf('CONFLICT'))).toContain('이미 끝난 제재')
   })
 })

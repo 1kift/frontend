@@ -172,14 +172,14 @@ describe('가짜 응답 (docs/API.md와 같은 모양)', () => {
   it('정지를 풀고 같은 채팅으로 다시 정지하면, 성공으로 오지만 정지되지 않는다', async () => {
     const chats = await api.getRecentChats()
     const [first, second] = chats.filter((chat) => chat.nickname === '도배왕')
-    expect(await api.banChat({ chatId: first.chatId, reason: 'SPAM' })).toEqual({ active: true })
+    expect(await api.banChat({ chatId: first.chatId, reason: 'SPAM' })).toEqual({ active: true, type: 'BAN' })
     // 이미 정지된 회원의 다른 채팅
     await expect(api.banChat({ chatId: second.chatId, reason: 'SPAM' })).rejects.toMatchObject({ code: 'CONFLICT' })
 
     const response = await fetch('http://api.test/api/v1/admin/chats/sanctions')
     const sanction = (await response.json()).data.content.find((item) => item.chatId === first.chatId)
     await api.revokeSanction(String(sanction.id))
-    expect(await api.banChat({ chatId: first.chatId, reason: 'SPAM' })).toEqual({ active: false })
+    expect(await api.banChat({ chatId: first.chatId, reason: 'SPAM' })).toEqual({ active: false, type: 'BAN' })
   })
 
   it('채팅을 숨기면 최근 채팅에서 빠지고, 없는 채팅과 관리자 제재는 거절한다', async () => {

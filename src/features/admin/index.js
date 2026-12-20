@@ -25,6 +25,18 @@ export { default as AdminProductForm } from './components/AdminProductForm.vue'
 export { default as AdminProductSearch } from './components/AdminProductSearch.vue'
 export { default as AdminProductTable } from './components/AdminProductTable.vue'
 
+// ── 채팅 관리 (AdminChatsPage.vue)
+//
+// useAdminChats({ enabled: isAdmin }) → 최근 채팅(chats), 제재 목록과 원문(sanctions), 새로고침(refresh, refreshing),
+//   숨김 확인 창(hide, askHide), 경고·정지 확인 창(sanction, askSanction, submitSanction, reason, reasonErrorMessage),
+//   해제 확인 창(revoke, askRevoke), 방금 끝난 일(notice)
+// SANCTION_TYPE: 'WARNING' | 'BAN'
+export { useAdminChats } from './composables/useAdminChats'
+export { SANCTION_TYPE } from './model/admin.model'
+export { default as AdminChatTable } from './components/AdminChatTable.vue'
+export { default as AdminSanctionDialog } from './components/AdminSanctionDialog.vue'
+export { default as AdminSanctionTable } from './components/AdminSanctionTable.vue'
+
 // ── 화면마다 추가할 것 (아직 없음). 화면 PR에서 api/admin.queries.js의 훅을 composable로 감싸 공개한다.
 //   상품 관리처럼 관리자 확인을 enabled로 받고, 목록·폼·확인 창은 useAdminList, useAdminEditor, useAdminConfirm과
 //   AdminList, AdminEditorForm을 다시 쓴다.
@@ -32,7 +44,6 @@ export { default as AdminProductTable } from './components/AdminProductTable.vue
 //   라우트 이름과 경로            페이지                    쓰는 훅
 //   admin-events    /admin/events    AdminEventsPage.vue    event의 useEventListQuery, 이벤트 한 건, 상품 선택지, 등록·수정·삭제
 //   admin-members   /admin/members   AdminMembersPage.vue   회원 목록
-//   admin-chats     /admin/chats     AdminChatsPage.vue     최근 채팅, 숨김·경고·정지, chat의 useChatSanctions, 제재 해제
 //
 // 주고받는 값 (시각은 epoch ms)
 //   상품   { code, name, price, stock, deleted }
