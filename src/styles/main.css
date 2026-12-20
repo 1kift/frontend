@@ -2,9 +2,11 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
-/* DESIGN.md "Kift: 빛나는 그림자", "Kift: 페이지 폭": 화면 코드에 shadow-[...], max-w-[...]를 쓰지 않고 이 이름을 쓴다. */
+/* DESIGN.md "Kift: 빛나는 그림자", "Kift: 페이지 폭", "채팅": 화면 코드에 shadow-[...], max-w-[...], h-[...]를 쓰지 않고 이 이름을 쓴다. */
 @theme {
   --container-page: 1200px;
+  /* 화면 높이에서 공통 헤더(56px)와 페이지의 위아래 여백을 뺀다. 스크롤하지 않아도 입력창까지 보인다. */
+  --height-chat-dock: calc(100dvh - 56px - 2 * var(--spacing-space-xl));
   --shadow-glow-primary: 0 0 28px color-mix(in srgb, var(--color-primary-container) 55%, transparent);
   --shadow-glow-primary-strong: 0 0 40px color-mix(in srgb, var(--color-primary-container) 75%, transparent);
 }

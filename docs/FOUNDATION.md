@@ -54,7 +54,7 @@
 
 ## 9. 관리자 화면 준비 (ADR-020)
 범위와 페이지 이름은 ADR-020, 모양은 DESIGN.md "Kift 컴포넌트"에 있다. 아래 순서로 PR을 나눈다.
-1. 공용 PR: 6의 남은 컴포넌트. 그리고 `vite.config.js` 프록시에서 `/api/v1/admin/chats`와 `/api/v1/chats`를 8081(server-chat)로 보낸다. 지금은 `/api` 전체가 8080으로 가서 채팅 관리 API를 부를 수 없다.
+1. 공용 PR: 6의 남은 컴포넌트. 그리고 `vite.config.js` 프록시에서 `/api/v1/admin/chats`와 `/api/v1/chats`를 8081(server-chat)로 보낸다 (프록시는 끝났다).
 2. admin 계약 PR(`feature-admin-contract`): 기능 폴더, 네 화면의 schema·api·queries, 가짜 응답. 공용 PR을 기다리지 않고 시작할 수 있다.
 3. admin 화면 PR: 화면마다 하나씩 (`feature-admin-products`, `feature-admin-events`, `feature-admin-members`, `feature-admin-chats`).
 4. 공용 PR: `AppHeader.vue`에 관리자에게만 보이는 `관리자` 메뉴. 연결할 `/admin/products` 라우트가 있어야 하므로 상품 관리 화면 다음에 한다.

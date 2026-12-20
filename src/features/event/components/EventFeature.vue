@@ -27,7 +27,8 @@ const countdown = computed(() => {
 </script>
 
 <template>
-  <Card as="section" aria-labelledby="event-feature-title" class="grid gap-space-lg lg:grid-cols-2 lg:items-center">
+  <!-- 1024px부터 1280px까지는 옆에 채팅이 있어 좁다. 두 칸으로 나누면 구매 버튼의 글자가 두 줄이 된다. -->
+  <Card as="section" aria-labelledby="event-feature-title" class="grid gap-space-lg xl:grid-cols-2 xl:items-center">
     <div class="flex flex-col gap-space-sm">
       <h2
         id="event-feature-title"

@@ -1,12 +1,13 @@
 import { computed, ref, watch } from 'vue'
-import { useAuth, useMeQuery } from '@/features/auth'
+import { useAuth, useQuietMeQuery } from '@/features/auth'
 import { useEvidenceQuery, useSanctionsQuery } from '../api/chat.queries'
 
 let nextSession = 0
 
 export function useChatSanctions() {
   const { isLoggedIn } = useAuth()
-  const me = useMeQuery()
+  // 홈의 채팅은 로그인이 만료돼도 읽을 수 있어야 해서 로그인 화면으로 보내지 않는다. 관리자 화면은 useAdminAccess가 보낸다.
+  const me = useQuietMeQuery()
   const session = ref(++nextSession)
   const selected = ref(null)
   const denied = ref(false)
