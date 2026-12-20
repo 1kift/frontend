@@ -222,3 +222,41 @@ export function adminEventLoadErrorMessage(error) {
 export function adminEventErrorMessage(error) {
   return adminActionErrorMessage(error, EVENT_MESSAGES)
 }
+
+// ── 회원
+
+/** 회원 목록에서 무엇을 볼지 */
+export const MEMBER_FILTER = Object.freeze({ ALL: 'all', ACTIVE: 'active', WITHDRAWN: 'withdrawn' })
+
+/** 검색 칸의 값 */
+export function emptyMemberSearch() {
+  return { keyword: '', filter: MEMBER_FILTER.ALL }
+}
+
+/** 검색 칸의 값 → 목록 조회 조건. withdrawn이 null이면 탈퇴 여부를 가리지 않는다. */
+export function toMemberFilters({ keyword, filter }) {
+  return { name: keyword.trim(), withdrawn: filter === MEMBER_FILTER.ALL ? null : filter === MEMBER_FILTER.WITHDRAWN }
+}
+
+/** 조회 조건 → 회원이 한 명도 없을 때의 문구 */
+export function memberEmptyMessage({ name, withdrawn }) {
+  if (name) return '찾는 회원이 없어요.'
+  return withdrawn ? '탈퇴한 회원이 없어요.' : '아직 가입한 회원이 없어요.'
+}
+
+/** "01012345678" → "010-1234-5678". 모양이 다르면 그대로 둔다. */
+export function formatPhone(phone) {
+  return phone.replace(/^(\d{3})(\d{4})(\d{4})$/, '$1-$2-$3')
+}
+
+const seoulFullDate = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+})
+
+/** epoch ms → "2026년 12월 4일". 가입한 날은 몇 년 전일 수 있어서 연도까지 쓴다. */
+export function formatJoinDate(epochMs) {
+  return seoulFullDate.format(epochMs)
+}

@@ -37,12 +37,18 @@ export { default as AdminEventDetail } from './components/AdminEventDetail.vue'
 export { default as AdminEventForm } from './components/AdminEventForm.vue'
 export { default as AdminEventTable } from './components/AdminEventTable.vue'
 
+// ── 회원 관리 (AdminMembersPage.vue). 조회만 한다.
+//
+// useAdminMembers({ enabled: isAdmin }) → 검색(search, submitSearch), 목록(list, emptyMessage)
+export { useAdminMembers } from './composables/useAdminMembers'
+export { default as AdminMemberSearch } from './components/AdminMemberSearch.vue'
+export { default as AdminMemberTable } from './components/AdminMemberTable.vue'
+
 // ── 화면마다 추가할 것 (아직 없음). 화면 PR에서 api/admin.queries.js의 훅을 composable로 감싸 공개한다.
 //   상품 관리처럼 관리자 확인을 enabled로 받고, 목록·폼·확인 창은 useAdminList, useAdminEditor, useAdminConfirm과
 //   AdminList, AdminEditorForm을 다시 쓴다.
 //
 //   라우트 이름과 경로            페이지                    쓰는 훅
-//   admin-members   /admin/members   AdminMembersPage.vue   회원 목록
 //   admin-chats     /admin/chats     AdminChatsPage.vue     최근 채팅, 숨김·경고·정지, chat의 useChatSanctions, 제재 해제
 //
 // 주고받는 값 (시각은 epoch ms)

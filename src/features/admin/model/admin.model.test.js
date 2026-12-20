@@ -7,9 +7,14 @@ import {
   adminEventLoadErrorMessage,
   adminLoadErrorMessage,
   emptyEventForm,
+  emptyMemberSearch,
   emptyProductForm,
   emptyProductSearch,
   formatEventTime,
+  formatJoinDate,
+  formatPhone,
+  MEMBER_FILTER,
+  memberEmptyMessage,
   parseCount,
   PRODUCT_FILTER,
   productErrorMessage,
@@ -17,6 +22,7 @@ import {
   productLoadErrorMessage,
   toEventForm,
   toEventRequest,
+  toMemberFilters,
   toProductFilters,
   toProductForm,
   toProductRequest,
@@ -194,5 +200,34 @@ describe('이벤트 폼', () => {
   it('연도를 잘못 넣은 것을 알아볼 수 있게 한국 시각의 연도까지 쓴다', () => {
     expect(formatEventTime(event.openAt)).toBe('2026년 12월 4일 12:00')
     expect(formatEventTime(Date.parse('2027-01-01T00:00:00+09:00'))).toBe('2027년 1월 1일 00:00')
+  })
+})
+
+describe('회원 검색', () => {
+  it('처음에는 모든 회원을 보고, 이름의 앞뒤 공백은 없앤다', () => {
+    expect(toMemberFilters(emptyMemberSearch())).toEqual({ name: '', withdrawn: null })
+    expect(toMemberFilters({ keyword: ' 홍길동 ', filter: MEMBER_FILTER.ACTIVE })).toEqual({
+      name: '홍길동',
+      withdrawn: false,
+    })
+    expect(toMemberFilters({ keyword: '', filter: MEMBER_FILTER.WITHDRAWN })).toEqual({ name: '', withdrawn: true })
+  })
+
+  it('조건에 맞게 무엇이 없는지 알려 준다', () => {
+    expect(memberEmptyMessage({ name: '홍길동', withdrawn: true })).toBe('찾는 회원이 없어요.')
+    expect(memberEmptyMessage({ name: '', withdrawn: true })).toBe('탈퇴한 회원이 없어요.')
+    expect(memberEmptyMessage({ name: '', withdrawn: null })).toBe('아직 가입한 회원이 없어요.')
+  })
+})
+
+describe('회원 표기', () => {
+  it('휴대폰 번호는 끊어서 쓰고, 모양이 다르면 그대로 둔다', () => {
+    expect(formatPhone('01012345678')).toBe('010-1234-5678')
+    expect(formatPhone('0212345678')).toBe('0212345678')
+  })
+
+  it('날짜는 한국 시각의 연도까지 쓴다', () => {
+    expect(formatJoinDate(Date.parse('2026-12-04T12:00:00+09:00'))).toBe('2026년 12월 4일')
+    expect(formatJoinDate(Date.parse('2027-01-01T00:00:00+09:00'))).toBe('2027년 1월 1일')
   })
 })
