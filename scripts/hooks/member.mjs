@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readAssignments } from '../consistency/project.mjs'
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 export const question = '이름이 어떻게 되세요? 본인 이름을 한 줄로 입력해 주세요. 하네스 작업은 이름 대신 harness를 입력해 주세요.'
@@ -16,11 +17,9 @@ function assignments(root) {
     if (error.code === 'ENOENT') return team
     throw error
   }
-  const section = doc.split(/^## 5\. /m)[1]?.split(/^## /m)[0] ?? ''
-  for (const row of section.matchAll(/^\| *`([a-z0-9]+)`[^|\n]*\| *([^|\n]+)\|/gm)) {
-    const [, part, names] = row
-    for (const name of names.split(',').map(value => value.trim())) {
-      if (!name || name === '미정' || name === 'harness') continue
+  for (const { part, names } of readAssignments(doc)) {
+    for (const name of names) {
+      if (name === 'harness') continue
       if (!team.has(name)) team.set(name, [])
       team.get(name).push(part)
     }

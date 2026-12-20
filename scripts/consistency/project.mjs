@@ -29,12 +29,24 @@ export function loadProject(root) {
     tokensCss: read('src/styles/tokens.css'),
     mainCss: read('src/styles/main.css'),
     designMd: read('DESIGN.md'),
+    parts: readAssignments(read('docs/HARNESS.md')).map(({ part }) => part),
   })
 }
 
-export function createProject({ files, tokensCss = '', mainCss = '', designMd = '' }) {
+/** docs/HARNESS.md 5절 분담 표 → [{ part, names }]. 담당이 없는 파트(`미정`)는 names가 비어 있다. */
+export function readAssignments(harnessMd) {
+  const section = harnessMd.split(/^## 5\. /m)[1]?.split(/^## /m)[0] ?? ''
+  return [...section.matchAll(/^\| *`([a-z0-9]+)`[^|\n]*\| *([^|\n]+)\|/gm)].map(([, part, names]) => ({
+    part,
+    names: names.split(',').map((name) => name.trim()).filter((name) => name && name !== '미정'),
+  }))
+}
+
+/** parts: 분담 표에 있는 파트. 폴더가 아직 없는 새 파트도 담당자가 시작할 수 있게 features에 넣는다. */
+export function createProject({ files, tokensCss = '', mainCss = '', designMd = '', parts = [] }) {
   const tokens = readTokens(tokensCss, mainCss)
-  const features = [...new Set([...files.keys()].map((p) => /^src\/features\/([^/]+)\//.exec(p)?.[1]).filter(Boolean))].sort()
+  const folders = [...files.keys()].map((p) => /^src\/features\/([^/]+)\//.exec(p)?.[1]).filter(Boolean)
+  const features = [...new Set([...folders, ...parts])].sort()
   const featureDocs = new Map(features.map((f) => [f, readFeatureDoc(files.get(`src/features/${f}/AGENTS.md`) ?? '')]))
   const sharedUi = new Set(
     [...files.keys()].map((p) => /^src\/shared\/ui\/([A-Z]\w*)\.vue$/.exec(p)?.[1]).filter(Boolean),
