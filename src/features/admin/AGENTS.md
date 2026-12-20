@@ -5,8 +5,8 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/admin/`, `src/pages/AdminProductsPage.vue`, `src/pages/AdminEventsPage.vue`, `src/pages/AdminMembersPage.vue`, `src/pages/AdminChatsPage.vue`, `src/mocks/handlers/admin.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 네 화면의 계약(schema, api, queries, 가짜 응답), 관리자 확인, 상품 관리 화면이 있다. 이벤트·회원·채팅 화면은 아직 없다. 2026-12-20에 로컬 백엔드로 상품의 검색·등록·수정·삭제·복구를 화면에서 확인했고, 회원 목록과 없는 이벤트(404)는 응답이 schema와 맞는지만 확인했다. 이벤트 상세와 등록·수정·삭제, 채팅은 실제 백엔드로 확인하지 않았다 |
-| 쓰는 곳 | `AdminProductsPage`(`/admin/products`). 나머지 페이지는 위 "고칠 수 있는 파일"에 있다 (범위와 경로는 ADR-020) |
+| 상태 | 네 화면의 계약(schema, api, queries, 가짜 응답), 관리자 확인, 상품 관리와 회원 관리 화면이 있다. 이벤트·채팅 화면은 아직 없다. 2026-12-20에 로컬 백엔드로 상품의 검색·등록·수정·삭제·복구와 회원의 목록·검색을 화면에서 확인했고, 없는 이벤트(404)는 응답이 schema와 맞는지만 확인했다. 탈퇴한 회원의 표시는 테스트로만 확인했다. 이벤트 상세와 등록·수정·삭제, 채팅은 실제 백엔드로 확인하지 않았다 |
+| 쓰는 곳 | `AdminProductsPage`(`/admin/products`), `AdminMembersPage`(`/admin/members`). 나머지 페이지는 위 "고칠 수 있는 파일"에 있다 (범위와 경로는 ADR-020) |
 | 쓰는 백엔드 API | 상품 `/api/v1/products/**`, 이벤트 `POST /api/v1/events`와 `GET·PUT·DELETE /api/v1/events/{eventId}`, 회원 `GET /api/v1/users`, 채팅 서버(8081)의 `GET /api/v1/chats`와 `/api/v1/admin/chats/**`. 요청과 응답은 `docs/API.md` "상품·이벤트 관리", "채팅 관리자 API" |
 | 가짜 응답 | `src/mocks/handlers/admin.js`. 상품, 회원, 채팅, 제재는 메모리에 있어서 바꾸면 목록에도 반영되고 새로고침하면 처음으로 돌아간다. 이벤트 목록은 event 파트의 가짜 응답이라서 등록·수정·삭제해도 목록은 그대로다. 로그인 가짜 응답(auth 파트)에 관리자 계정이 없어서, 가짜 응답만으로는 관리자 화면에 들어갈 수 없다 |
 
@@ -19,11 +19,15 @@
 | `AdminProductSearch` | 상품 검색 칸. `v-model`은 `{ keyword, filter }` / emits `submit` |
 | `AdminProductForm` | 상품 등록·수정 폼. `v-model`은 `{ code, name, price, stock }`(모두 글자) / emits `submit`, `close`, `retry` |
 | `AdminProductTable` | 상품 목록 표 / emits `edit`, `remove`, `restore`(상품을 넘긴다), `loadMore`, `retry` |
+| `useAdminMembers({ enabled })` | 회원 관리 화면의 이름 검색, 탈퇴 여부로 거르기, 목록. 조회만 한다 |
+| `AdminMemberSearch` | 회원 검색 칸. `v-model`은 `{ keyword, filter }` / emits `submit` |
+| `AdminMemberTable` | 회원 목록 표 / emits `loadMore`, `retry` |
 
 ## 다음 화면에서 다시 쓸 것 (공개하지 않는다)
 | 이름 | 하는 일 |
 |---|---|
 | `useAdminList`, `AdminList` | 목록 하나의 불러오는 중, 빈 상태, 오류, 더 보기와 표 |
+| `AdminSearchForm` | 목록 위의 검색 줄. 검색어는 찾기를 눌러야, 보기 조건은 고르면 바로 적용한다 |
 | `useAdminEditor`, `AdminEditorForm` | 등록·수정 폼. 수정할 값을 다시 조회해 한 번만 채우고, 열고 닫을 때 포커스를 옮긴다 |
 | `useAdminConfirm` | `shared/ui/Dialog`로 묻고 실행하는 행동 (삭제, 숨김, 제재 해제) |
 | `adminLoadErrorMessage`, `adminActionErrorMessage` | 불러오기 실패와 변경 실패의 문구. 변경의 시간 초과는 실패라고 쓰지 않는다 |
