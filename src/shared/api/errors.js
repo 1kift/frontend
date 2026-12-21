@@ -10,15 +10,17 @@ export const CLIENT_ERROR_CODE = Object.freeze({
 
 export class ApiError extends Error {
   /**
-   * @param {{ code: string, status: number, message?: string, fieldErrors?: Record<string, string> }} init
+   * @param {{ code: string, status: number, message?: string, fieldErrors?: Record<string, string>, data?: unknown }} init
    * status 0은 응답을 받지 못한 경우(네트워크, 타임아웃).
+   * data는 실패 응답에 함께 온 값을 request의 errorDataSchema로 변환한 것이다. 없거나 모양이 다르면 null.
    */
-  constructor({ code, status, message = '', fieldErrors = {} }) {
+  constructor({ code, status, message = '', fieldErrors = {}, data = null }) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.status = status
     this.fieldErrors = fieldErrors
+    this.data = data
   }
 }
 

@@ -39,6 +39,21 @@ describe('EventFeature', () => {
     expect(render(EVENT_PHASE.CLOSED, event.closeAt, '아메리카노').get('h2').text()).toBe('이벤트가 끝났어요')
   })
 
+  it('모두 결제 중: 상품 이름과 마감까지 남은 시간은 그대로 두고, 다시 살 수 있다고 알린다', () => {
+    const wrapper = render(EVENT_PHASE.ALL_RESERVED, OPEN_AT, '아메리카노')
+    expect(wrapper.get('h2').text()).toBe('아메리카노')
+    expect(wrapper.text()).toContain('마감까지 남은 시간')
+    expect(wrapper.text()).toContain('결제되지 않은 수량이 나오면 다시 살 수 있어요.')
+    expect(render(EVENT_PHASE.ALL_RESERVED, OPEN_AT).get('h2').text()).toBe('모두 결제 중이에요')
+  })
+
+  it('품절: 카운트다운과 다시 살 수 있다는 안내가 없다', () => {
+    const wrapper = render(EVENT_PHASE.SOLD_OUT, OPEN_AT, '아메리카노')
+    expect(wrapper.get('h2').text()).toBe('아메리카노')
+    expect(wrapper.find('[role="timer"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('다시 살 수 있어요')
+  })
+
   it('마감: 카운트다운이 없다', () => {
     const wrapper = render(EVENT_PHASE.CLOSED, event.closeAt)
     expect(wrapper.get('h2').text()).toBe('이벤트가 끝났어요')

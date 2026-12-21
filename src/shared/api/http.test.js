@@ -48,6 +48,33 @@ describe('request', () => {
     expect(error).toMatchObject({ code: 'INVALID_INPUT', status: 400, fieldErrors: { email: '형식 오류' } })
   })
 
+  describe('실패 응답에 data가 함께 올 때', () => {
+    const failWith = async (data, options) => {
+      server.use(
+        http.get('*/api/v1/things', () =>
+          HttpResponse.json({ success: false, data, error: { code: 'ALREADY', message: '' } }, { status: 409 }),
+        ),
+      )
+      return request('/api/v1/things', z.string(), options).catch((error) => error)
+    }
+
+    it('errorDataSchema로 변환한 값을 error.data에 담는다', async () => {
+      const error = await failWith({ id: 'a1' }, { errorDataSchema: itemSchema })
+      expect(error).toMatchObject({ code: 'ALREADY', status: 409, data: { itemId: 'a1' } })
+    })
+
+    it('스키마를 주지 않았으면 백엔드 응답을 그대로 내보내지 않는다', async () => {
+      expect((await failWith({ id: 'a1' })).data).toBeNull()
+    })
+
+    it('모양이 다르거나 없으면 data만 null이고, 원래 실패는 그대로 알린다', async () => {
+      for (const data of [{ id: 1 }, undefined]) {
+        const error = await failWith(data, { errorDataSchema: itemSchema })
+        expect(error).toMatchObject({ code: 'ALREADY', status: 409, data: null })
+      }
+    })
+  })
+
   it('401이면 등록한 처리 함수를 부른다', async () => {
     const onUnauthorized = vi.fn()
     setUnauthorizedHandler(onUnauthorized)

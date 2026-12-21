@@ -1,7 +1,7 @@
 // 주문 API (docs/API.md "주문")
 import { request } from '@/shared/api/http'
 import { computeOffset, serverNow } from '@/shared/lib/server-time'
-import { createdOrderSchema, orderCheckoutSchema, orderPageSchema } from './order.schema'
+import { createdOrderSchema, existingOrderSchema, orderCheckoutSchema, orderPageSchema } from './order.schema'
 
 const PAGE_SIZE = 10
 
@@ -13,9 +13,14 @@ export function getOrders({ page = 0, signal } = {}) {
 /**
  * 주문 만들기. eventId는 이벤트 API가 주는 UUID다.
  * 상품과 금액은 보내지 않는다: 서버가 이벤트에서 정한다 (AGENTS.md CRITICAL).
+ * 이미 주문한 이벤트면 ALREADY_ORDERED로 실패하고, error.data에 기존 주문 { orderNo, status, payable }이 있다 (없으면 null).
  */
 export function createOrder({ eventId }) {
-  return request('/api/v1/orders', createdOrderSchema, { method: 'POST', body: { eventId } })
+  return request('/api/v1/orders', createdOrderSchema, {
+    method: 'POST',
+    body: { eventId },
+    errorDataSchema: existingOrderSchema,
+  })
 }
 
 /**

@@ -6,6 +6,8 @@ import { ORDER_STATUS } from '../model/order.model'
 import { createOrder, getOrderCheckout, getOrders } from './order.api'
 
 const ORDER = { eventId: '3f2b8c1e-5a47-4d09-9b6e-7c1d2e3f4a5b' }
+/** 아직 주문하지 않은 이벤트. 한 이벤트에는 한 번만 주문할 수 있다. */
+const newOrder = () => ({ eventId: crypto.randomUUID() })
 
 describe('getOrders (GET /api/v1/orders)', () => {
   it('페이지 번호와 크기를 보낸다', async () => {
@@ -21,7 +23,7 @@ describe('getOrders (GET /api/v1/orders)', () => {
   })
 
   it('가짜 응답: 방금 만든 주문이 맨 위에 결제 대기로 있고, 끝난 주문 상태도 모두 볼 수 있다', async () => {
-    const { orderNo } = await createOrder(ORDER)
+    const { orderNo } = await createOrder(newOrder())
     const { items } = await getOrders()
     expect(items[0]).toMatchObject({ orderNo, status: ORDER_STATUS.AWAITING_PAYMENT, payable: true })
     expect(items.map((order) => order.status)).toEqual(expect.arrayContaining(['PAID', 'EXPIRED', 'REFUNDED']))
@@ -29,6 +31,10 @@ describe('getOrders (GET /api/v1/orders)', () => {
 })
 
 describe('createOrder (POST /api/v1/orders)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('보내는 값은 정확히 { eventId } UUID 하나다 (상품과 금액은 서버가 정한다)', async () => {
     let body
     server.use(
@@ -42,7 +48,7 @@ describe('createOrder (POST /api/v1/orders)', () => {
   })
 
   it('가짜 응답: 백엔드처럼 마감 시각에 오프셋이 없어서 쓰지 않는다', async () => {
-    const order = await createOrder(ORDER)
+    const order = await createOrder(newOrder())
     expect(order.orderNo).toMatch(/^order-mock-/)
     expect(order.expiresAt).toBeNull()
   })
@@ -59,6 +65,51 @@ describe('createOrder (POST /api/v1/orders)', () => {
     ['BUSY', 503, 'ORDER_LOCK_TIMEOUT'],
   ])('가짜 응답: MOCK_EVENT_ID.%s는 %i %s', async (key, status, code) => {
     await expect(createOrder({ eventId: MOCK_EVENT_ID[key] })).rejects.toMatchObject({ status, code })
+  })
+
+  it('이미 주문한 이벤트면(409) 실패에 기존 주문을 담는다. 결제 기한은 서버 시각이 없어서 내보내지 않는다', async () => {
+    server.use(
+      http.post('*/api/v1/orders', () =>
+        HttpResponse.json(
+          {
+            success: false,
+            data: {
+              orderNo: 'order-1',
+              displayStatus: 'AWAITING_PAYMENT',
+              payable: true,
+              expiredAt: '2026-12-20T12:01:00.123',
+            },
+            error: { code: 'ALREADY_ORDERED', message: '결제를 기다리는 주문이 있습니다.' },
+          },
+          { status: 409 },
+        ),
+      ),
+    )
+    const error = await createOrder(ORDER).catch((e) => e)
+    expect(error).toMatchObject({ status: 409, code: 'ALREADY_ORDERED' })
+    expect(error.data).toEqual({ orderNo: 'order-1', status: ORDER_STATUS.AWAITING_PAYMENT, payable: true })
+  })
+
+  it('가짜 응답: 같은 이벤트에 다시 주문하면 처음 주문을 알려 주고, 기한이 지나면 새로 주문할 수 있다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const order = newOrder()
+    const { orderNo } = await createOrder(order)
+    await expect(createOrder(order)).rejects.toMatchObject({
+      code: 'ALREADY_ORDERED',
+      data: { orderNo, status: ORDER_STATUS.AWAITING_PAYMENT, payable: true },
+    })
+    vi.setSystemTime(Date.now() + 60_000)
+    expect((await createOrder(order)).orderNo).not.toBe(orderNo)
+  })
+
+  it.each([
+    ['PAID', ORDER_STATUS.PAID],
+    ['EXPIRING', ORDER_STATUS.EXPIRED],
+  ])('가짜 응답: MOCK_EVENT_ID.%s는 결제할 수 없는 기존 주문(%s)이 있다', async (key, status) => {
+    await expect(createOrder({ eventId: MOCK_EVENT_ID[key] })).rejects.toMatchObject({
+      code: 'ALREADY_ORDERED',
+      data: { status, payable: false },
+    })
   })
 })
 
@@ -119,7 +170,7 @@ describe('getOrderCheckout (GET /api/v1/orders/{orderNo}/checkout)', () => {
   })
 
   it('가짜 응답: 방금 만든 주문은 1분 동안 결제할 수 있고, 지나면 만료다', async () => {
-    const { orderNo } = await createOrder(ORDER)
+    const { orderNo } = await createOrder(newOrder())
     vi.setSystemTime(NOW + 20_000)
     expect(await getOrderCheckout(orderNo)).toMatchObject({
       orderNo,
