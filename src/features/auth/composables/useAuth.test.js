@@ -39,6 +39,19 @@ afterEach(() => {
 })
 
 describe('useAuth, useMeQuery', () => {
+  it('로그인 상태가 그대로여도 계정을 바꾸거나 만료되면 조회 세션을 바꾼다', () => {
+    const { auth } = setup(() => ({}))
+    const store = useAuthStore()
+    store.setAccessToken('first')
+    const first = auth.session?.value
+    expect(first).toEqual(expect.any(Number))
+    store.setAccessToken('second')
+    const second = auth.session.value
+    expect(second).not.toBe(first)
+    store.expire()
+    expect(auth.session.value).not.toBe(second)
+  })
+
   it('로그인하기 전에는 내 정보를 부르지 않는다', () => {
     const { auth, me } = setup()
     expect(auth.isLoggedIn.value).toBe(false)

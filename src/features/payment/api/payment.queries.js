@@ -1,35 +1,30 @@
 import { useQuery } from '@tanstack/vue-query'
 import { computed, toValue } from 'vue'
+import { useAuth } from '@/features/auth'
 import { completePayment, preparePayment } from './payment.api'
 
-/**
- * 주문의 결제 준비 정보(상품명, 금액, PortOne 값). 체크아웃 화면에 들어오면 한 번 부른다.
- * POST지만 같은 주문이면 같은 결과라서 조회처럼 쓴다. 자동 재시도는 하지 않는다 (AGENTS.md CRITICAL).
- */
-export function usePreparedPaymentQuery(orderNo) {
+// 두 요청 모두 POST다. 화면에 다시 들어오면 새로 확인하고, 포커스·재연결·실패로 다시 보내지는 않는다.
+// 세션이 바뀌거나 화면을 떠나면 이전 요청을 취소하고 구매자 정보와 결제 결과를 버린다.
+function usePaymentQuery(kind, id, requestPayment) {
+  const { session, isLoggedIn } = useAuth()
+  const target = computed(() => toValue(id))
   return useQuery({
-    queryKey: ['payment', 'prepared', orderNo],
-    queryFn: () => preparePayment(toValue(orderNo)),
+    queryKey: ['payment', kind, session, target],
+    queryFn: ({ queryKey, signal }) => requestPayment(queryKey[3], { signal }),
+    enabled: computed(() => isLoggedIn.value && Boolean(target.value)),
     retry: false,
-    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
 }
 
-/**
- * 결제 확인 결과. 결제 결과 화면에 들어오면 한 번 부른다. paymentId가 없으면 부르지 않는다.
- * POST지만 여러 번 불러도 같은 결과라서 조회처럼 쓴다. 자동 재시도·포커스 때 다시 부르기는 하지 않고,
- * 사람이 "다시 확인"을 누를 때만 refetch한다 (AGENTS.md CRITICAL).
- */
+/** 주문을 확인하기 전에는 orderNo를 null로 둔다. */
+export function usePreparedPaymentQuery(orderNo) {
+  return usePaymentQuery('prepared', orderNo, preparePayment)
+}
+
 export function usePaymentCompletionQuery(paymentId) {
-  return useQuery({
-    queryKey: ['payment', 'complete', paymentId],
-    queryFn: () => completePayment(toValue(paymentId)),
-    enabled: computed(() => Boolean(toValue(paymentId))),
-    retry: false,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-  })
+  return usePaymentQuery('complete', paymentId, completePayment)
 }

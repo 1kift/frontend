@@ -1,5 +1,8 @@
 // payment: PortOne 결제 요청, 결제 결과 확인
 // 바깥에 공개할 것만 여기서 export한다 (docs/ARCHITECTURE.md 3-4).
+// useCheckoutPayment(orderNo) → { now, expiresAt, prepared, paying, stoppedMessage, errorMessage, canRetry, retry, pay }
+//   pay(redirectUrl) → Promise<string | null>. 결과 화면에서 서버에 확인할 paymentId만 돌려준다.
+export { useCheckoutPayment } from './composables/useCheckoutPayment'
 export { usePreparedPaymentQuery } from './api/payment.queries'
 export { usePaymentWindow } from './composables/usePaymentWindow'
 export { preparePaymentErrorMessage } from './model/payment.model'

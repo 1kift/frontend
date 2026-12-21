@@ -8,8 +8,7 @@ import { PAYMENT_RESULT_PHASE, PaymentResult, usePaymentResult } from '@/feature
 const route = useRoute()
 const { phase, errorMessage, orderNo, retry } = usePaymentResult(() => route.query)
 
-// 다시 결제하기: 같은 주문의 체크아웃으로 돌아간다. 같은 paymentId로 다시 결제할 수 있다.
-// 백엔드가 결제 마감 시각을 주지 않아 남은 시간은 모른다. 결제 시간이 지났으면 체크아웃의 결제 준비가 409로 알린다.
+// 같은 주문의 체크아웃에서 결제 가능 여부와 기한을 다시 확인한다. FAILED 뒤에는 새 결제 번호를 받는다.
 const retryLocation = computed(() => (orderNo.value ? { name: 'checkout', params: { orderNo: orderNo.value } } : null))
 
 // 가장 중요한 행동 하나 (DESIGN.md button-primary)와 보조 행동 (button-secondary). shared/ui가 생기면 옮긴다.

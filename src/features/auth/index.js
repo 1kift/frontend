@@ -3,7 +3,8 @@
 
 // ── 다른 feature와 페이지가 쓰는 것
 //
-// useAuth() → { isLoggedIn, loginExpired, logout }
+// useAuth() → { session, isLoggedIn, loginExpired, logout }
+//   session: ComputedRef<number>  로그인·로그아웃·만료마다 바뀌는 캐시 구분용 번호. 토큰은 포함하지 않는다.
 //   isLoggedIn: ComputedRef<boolean>  토큰을 갖고 있는지. 서버가 401로 만료를 알려 주면 false가 된다.
 //   loginExpired: ComputedRef<boolean>  로그아웃한 것이 아니라 만료돼서 isLoggedIn이 false가 됐는지 (안내 문구용)
 //   logout(): void  토큰을 지운다. 내 정보도 더는 보이지 않는다. 서버 로그아웃 API는 없다. 화면 이동은 페이지가 한다.
