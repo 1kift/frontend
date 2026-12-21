@@ -20,6 +20,7 @@ async function setup(path) {
     routes: [
       { path: '/', name: 'event-list', component: page },
       { path: '/login', name: 'login', component: page },
+      { path: '/checkout/1', name: 'checkout', component: page, meta: { requiresAuth: true, logoOnly: true } },
       { path: '/me/products', name: 'my-products', component: page, meta: { requiresAuth: true } },
     ],
   })
@@ -37,7 +38,7 @@ function respond401(code) {
 }
 
 beforeEach(() => {
-  sessionStorage.clear()
+  localStorage.clear()
   setActivePinia(createPinia())
 })
 afterEach(() => {
@@ -124,5 +125,46 @@ describe('installAuth', () => {
     await expect(request('/api/v1/things', z.number())).rejects.toMatchObject({ status: 401 })
     await flushPromises()
     expect(router.currentRoute.value.fullPath).toBe('/login?redirect=/me/products')
+  })
+
+  it('로그인 화면에서 로그인에 실패해도 다른 탭의 로그인을 지우지 않는다', async () => {
+    await setup('/login')
+    localStorage.setItem('kift.accessToken', 'other-tab')
+    respond401('LOGIN_FAILED')
+    await expect(request('/api/v1/things', z.number())).rejects.toMatchObject({ status: 401 })
+    expect(localStorage.getItem('kift.accessToken')).toBe('other-tab')
+  })
+
+  describe('다른 탭에서 로그인이 바뀌었을 때', () => {
+    /** 다른 탭이 저장소를 바꾸면 브라우저가 이 탭에 storage 이벤트를 보낸다. */
+    async function changeInOtherTab(token) {
+      if (token) localStorage.setItem('kift.accessToken', token)
+      else localStorage.removeItem('kift.accessToken')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'kift.accessToken' }))
+      await flushPromises()
+    }
+
+    it('로그인과 로그아웃을 따라간다. 로그인 없이도 보는 화면이면 그대로 머문다', async () => {
+      const router = await setup('/')
+      await changeInOtherTab('tok')
+      expect(useAuthStore().accessToken).toBe('tok')
+      await changeInOtherTab(null)
+      expect(useAuthStore().isLoggedIn).toBe(false)
+      expect(router.currentRoute.value.name).toBe('event-list')
+    })
+
+    it('로그인이 필요한 화면에서 로그인이 풀리면 보던 경로를 남긴 채 로그인 화면으로 보낸다', async () => {
+      useAuthStore().setAccessToken('tok')
+      const router = await setup('/me/products?page=1')
+      await changeInOtherTab(null)
+      expect(router.currentRoute.value).toMatchObject({ name: 'login', query: { redirect: '/me/products?page=1' } })
+    })
+
+    it('결제 화면(logoOnly)에서는 로그인 화면으로 보내지 않는다', async () => {
+      useAuthStore().setAccessToken('tok')
+      const router = await setup('/checkout/1')
+      await changeInOtherTab(null)
+      expect(router.currentRoute.value.name).toBe('checkout')
+    })
   })
 })

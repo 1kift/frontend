@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getAccessToken, useAuthStore } from './auth.store'
 
 beforeEach(() => {
-  sessionStorage.clear()
+  localStorage.clear()
   setActivePinia(createPinia())
 })
 afterEach(() => vi.restoreAllMocks())
@@ -15,11 +15,24 @@ describe('useAuthStore', () => {
     expect(getAccessToken()).toBeNull()
   })
 
-  it('토큰은 새로고침해도 남는다 (sessionStorage, ADR-006)', () => {
+  it('토큰은 새로고침하거나 새 탭을 열어도 남는다 (localStorage, ADR-006)', () => {
     useAuthStore().setAccessToken('tok')
-    setActivePinia(createPinia()) // 새로고침
+    expect(localStorage.getItem('kift.accessToken')).toBe('tok')
+    setActivePinia(createPinia()) // 새로고침, 새 탭
     expect(useAuthStore().isLoggedIn).toBe(true)
     expect(getAccessToken()).toBe('tok')
+  })
+
+  it('다른 탭이 저장소를 바꾸면 syncToken으로 따라간다. 바뀐 것이 없으면 그대로 둔다', () => {
+    const store = useAuthStore()
+    localStorage.setItem('kift.accessToken', 'tok') // 다른 탭에서 로그인
+    store.syncToken()
+    expect([store.accessToken, store.session]).toEqual(['tok', 1])
+    store.syncToken()
+    expect(store.session).toBe(1)
+    localStorage.removeItem('kift.accessToken') // 다른 탭에서 로그아웃
+    store.syncToken()
+    expect([store.isLoggedIn, store.session]).toEqual([false, 2])
   })
 
   it('clear하면 저장한 토큰도 지운다', () => {

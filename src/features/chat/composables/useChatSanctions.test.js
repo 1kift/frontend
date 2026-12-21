@@ -17,11 +17,11 @@ const me = '*/api/v1/users/me'
 let wrapper
 afterEach(() => {
   wrapper?.unmount()
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 function setup(role) {
-  if (role) sessionStorage.setItem('kift.accessToken', 'mock-chat-session')
+  if (role) localStorage.setItem('kift.accessToken', 'mock-chat-session')
   const list = vi.fn(({ request }) => {
     const page = Number(new URL(request.url).searchParams.get('page'))
     return ok({
