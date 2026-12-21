@@ -14,12 +14,14 @@ export { useEventListQuery, useUpcomingEventQuery } from './api/event.queries'
 
 // ── 홈 화면 (pages/EventListPage.vue)
 //
-// useUpcomingEvent() → { event, phase, now, loading, errorMessage, retry }
+// useUpcomingEvent({ loggedIn: ref나 getter, 기본 false }) → { event, phase, productName, now, loading, errorMessage, retry }
 //   event: ComputedRef<이벤트 | null>, phase: ComputedRef<EVENT_PHASE 값 | null>, now: Ref<number>
+//   productName: ComputedRef<string | null>  로그인하지 않았거나 아직 모르면 null
 //   단계는 1초마다 바뀌고, 마감되면 다음 이벤트를 스스로 불러온다.
 //
 // EventFeature
-//   props: event (Object, required), phase (String, required, EVENT_PHASE 값), now (Number, required)
+//   props: event (Object, required), phase (String, required, EVENT_PHASE 값), now (Number, required),
+//          productName (String, default null. 진행 중일 때 제목이 된다)
 //   slots: action (구매 버튼 자리)
 //
 // EventList
