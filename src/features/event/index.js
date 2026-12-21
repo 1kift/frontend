@@ -3,8 +3,10 @@
 //
 // 이벤트: { eventId: string, price: number, openAt: number, closeAt: number } (시각은 epoch ms)
 //
-// EVENT_PHASE: { SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' }
-// getEventPhase(event, now) → EVENT_PHASE 값. 표시용이다. 남은 수량을 몰라서 SOLD_OUT은 주지 않는다.
+// EVENT_PHASE: { SCHEDULED: 'scheduled', OPEN: 'open', ALL_RESERVED: 'allReserved', SOLD_OUT: 'soldOut', CLOSED: 'closed' }
+//   ALL_RESERVED: 남은 수량은 없지만 결제가 다 끝나지 않아 다시 살 수 있다. SOLD_OUT: 모두 결제까지 끝났다.
+// getEventPhase(event, now) → EVENT_PHASE 값. 표시용이다.
+//   이벤트에 수량(totalStock, remainingStock, winners)이 없으면 ALL_RESERVED와 SOLD_OUT은 주지 않는다.
 // eventErrorMessage(error) → 불러오지 못했을 때의 화면 문구
 export { EVENT_PHASE, eventErrorMessage, getEventPhase } from './model/event.model'
 
@@ -14,14 +16,17 @@ export { useEventListQuery, useUpcomingEventQuery } from './api/event.queries'
 
 // ── 홈 화면 (pages/EventListPage.vue)
 //
-// useUpcomingEvent({ loggedIn: ref나 getter, 기본 false }) → { event, phase, productName, now, loading, errorMessage, retry }
+// useUpcomingEvent({ loggedIn: ref나 getter, 기본 false })
+//   → { event, phase, productName, now, loading, errorMessage, retry, refreshStock }
 //   event: ComputedRef<이벤트 | null>, phase: ComputedRef<EVENT_PHASE 값 | null>, now: Ref<number>
 //   productName: ComputedRef<string | null>  로그인하지 않았거나 아직 모르면 null
+//   refreshStock(): 수량을 바로 다시 불러온다 (주문이 품절로 실패했을 때). 로그인하지 않았으면 아무것도 하지 않는다
 //   단계는 1초마다 바뀌고, 마감되면 다음 이벤트를 스스로 불러온다.
+//   로그인했으면 진행 중에 10~15초마다 수량을 다시 불러와 ALL_RESERVED와 SOLD_OUT도 준다.
 //
 // EventFeature
 //   props: event (Object, required), phase (String, required, EVENT_PHASE 값), now (Number, required),
-//          productName (String, default null. 진행 중일 때 제목이 된다)
+//          productName (String, default null. 오픈부터 마감까지 제목이 된다)
 //   slots: action (구매 버튼 자리)
 //
 // EventList

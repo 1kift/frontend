@@ -101,6 +101,7 @@ export function resolveExpiresAt({ serverExpiresAt, requestedAt }) {
 export function purchaseButtonLabel({ phase, openAt, price, loading }) {
   if (loading) return '주문하는 중이에요'
   if (phase === EVENT_PHASE.SCHEDULED) return `${formatClock(openAt)} 오픈`
+  if (phase === EVENT_PHASE.ALL_RESERVED) return '모두 결제 중이에요'
   if (phase === EVENT_PHASE.SOLD_OUT) return '모두 팔렸어요'
   if (phase === EVENT_PHASE.CLOSED) return '이벤트가 끝났어요'
   return `${formatKrw(price)}에 구매하기`

@@ -13,6 +13,12 @@ export function useOrderPurchase() {
   const mutation = useCreateOrderMutation()
   const purchasing = ref(false)
   const errorMessage = ref(null)
+  const outOfStock = ref(false) // 마지막 실패가 남은 수량이 없어서인가
+
+  function clearError() {
+    errorMessage.value = null
+    outOfStock.value = false
+  }
 
   /**
    * @param {{ eventId: string }} event 이벤트 API가 주는 UUID
@@ -21,17 +27,18 @@ export function useOrderPurchase() {
   async function purchase({ eventId }) {
     if (purchasing.value) return null
     purchasing.value = true
-    errorMessage.value = null
+    clearError()
     const requestedAt = serverNow()
     try {
       const order = await mutation.mutateAsync({ eventId })
       return { orderNo: order.orderNo, expiresAt: resolveExpiresAt({ serverExpiresAt: order.expiresAt, requestedAt }) }
     } catch (error) {
       errorMessage.value = createOrderErrorMessage(error)
+      outOfStock.value = error?.code === 'OUT_OF_STOCK'
       purchasing.value = false
       return null
     }
   }
 
-  return { purchase, purchasing, errorMessage }
+  return { purchase, purchasing, errorMessage, outOfStock, clearError }
 }

@@ -54,15 +54,35 @@ const MOCK_WINNERS = [
   { nickname: '천원의행복', mine: false },
 ]
 
+const ALL_WINNERS = Array.from(
+  { length: TOTAL_STOCK },
+  (_, index) => MOCK_WINNERS[index] ?? { nickname: `회원${index + 1}`, mine: false },
+)
+
+/**
+ * 수량 상태를 볼 수 있게, 앱을 열고 30초 뒤 열리는 이벤트는 시간에 따라 바뀐다.
+ * 오픈 1~2분: 모두 결제 중 (그 뒤 수량이 돌아온다) / 마감 5분 전부터: 품절
+ */
+function getStock(event, now) {
+  if (now < event.openAt) return { winners: [], remainingStock: TOTAL_STOCK }
+  if (event === MOCK_EVENTS[1]) {
+    if (now >= event.closeAt - 5 * MINUTE) return { winners: ALL_WINNERS, remainingStock: 0 }
+    if (now >= event.openAt + MINUTE && now < event.openAt + 2 * MINUTE) {
+      return { winners: MOCK_WINNERS, remainingStock: 0 }
+    }
+  }
+  return { winners: MOCK_WINNERS, remainingStock: TOTAL_STOCK - MOCK_WINNERS.length }
+}
+
 /** 이벤트 결과. 백엔드는 시각을 확인하지 않아서 오픈 전이나 진행 중에도 답한다. 오픈·마감 시각은 주지 않는다. */
 function toResultResponse(event, now) {
-  const winners = now < event.openAt ? [] : MOCK_WINNERS
+  const { winners, remainingStock } = getStock(event, now)
   return {
     eventId: event.eventId,
     productName: '아메리카노',
     price: event.price,
     totalStock: TOTAL_STOCK,
-    remainingStock: TOTAL_STOCK - winners.length,
+    remainingStock,
     winners: winners.map((winner, index) => ({
       ...winner,
       wonAt: toLocalDateTime(event.openAt + (index + 1) * SECOND),

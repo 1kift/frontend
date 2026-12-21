@@ -91,7 +91,7 @@ features/<feature>/
 | 수량 | `number` | 정수 |
 | 시각 | `number` | epoch ms. 백엔드 `LocalDateTime`은 schema에서 Asia/Seoul로 해석해 변환. 비교는 `serverNow()`와 |
 | ID | `string` | UUID(`eventId`, `orderNo`)나 code(상품) 그대로. 백엔드가 숫자 ID를 요구하는 곳(`docs/API.md` 협의 필요 3)은 schema·api 파일 안에서만 다루고 바깥에 내보내지 않는다 |
-| 상태 | 문자열 상수 | `model/`에 `export const EVENT_PHASE = Object.freeze({ SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' })`처럼 정의하고, 코드에 `'open'` 같은 문자열을 직접 쓰지 않는다 (화면용 상태는 model에서 계산) |
+| 상태 | 문자열 상수 | `model/`에 `export const EVENT_PHASE = Object.freeze({ SCHEDULED: 'scheduled', OPEN: 'open', ALL_RESERVED: 'allReserved', SOLD_OUT: 'soldOut', CLOSED: 'closed' })`처럼 정의하고, 코드에 `'open'` 같은 문자열을 직접 쓰지 않는다 (화면용 상태는 model에서 계산) |
 | 목록 | 배열 또는 페이지 | 페이지는 `{ items: [...], page: 숫자, hasNext: 불리언 }` (백엔드 `PageResponse` 변환) |
 
 - 값의 모양은 `<feature>.schema.js`의 zod 스키마 한 곳에서만 정한다. 다른 파일에서 같은 모양을 다시 정의하지 않는다. 편집기 자동완성이 필요하면 schema 파일에 JSDoc `@typedef`를 둘 수 있다.

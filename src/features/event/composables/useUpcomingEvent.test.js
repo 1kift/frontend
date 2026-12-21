@@ -191,3 +191,80 @@ describe('useUpcomingEvent의 상품 이름', () => {
     setUnauthorizedHandler(() => {})
   })
 })
+
+describe('useUpcomingEvent의 수량', () => {
+  const winner = { nickname: '회원', wonAt: '2026-12-04T12:00:01', mine: false }
+  const RESERVED = { remainingStock: 0, winners: [winner] }
+  const RESTORED = { remainingStock: 1, winners: [winner] }
+  const SOLD_OUT = { remainingStock: 0, winners: [winner, winner] }
+
+  /** 결과 응답을 차례로 준다 (전체 수량 2개). 마지막 응답은 계속 반복한다. */
+  function respondStocks(...stocks) {
+    const counter = { count: 0 }
+    server.use(
+      http.get('*/api/v1/events/:eventId/result', ({ params }) => {
+        const stock = stocks[Math.min(counter.count, stocks.length - 1)]
+        counter.count += 1
+        const data = { eventId: params.eventId, productName: '아메리카노', price: 1000, totalStock: 2, ...stock }
+        return HttpResponse.json({ success: true, data })
+      }),
+    )
+    return counter
+  }
+
+  beforeEach(() => {
+    vi.setSystemTime(OPEN_AT)
+    respondInOrder({ ...FIRST, closeAt: '2026-12-04T12:30:00' })
+  })
+
+  it('모두 결제 중이다가 수량이 돌아오면 다시 진행 중이 되고, 품절이 확정되면 더 묻지 않는다', async () => {
+    const counter = respondStocks(RESERVED, RESTORED, SOLD_OUT)
+    const { phase } = setup({ loggedIn: ref(true) })
+    await vi.waitFor(() => expect(phase.value).toBe(EVENT_PHASE.ALL_RESERVED))
+
+    // 간격이 10~15초라 15초마다 한 번씩만 다시 묻는다
+    await vi.advanceTimersByTimeAsync(15_000)
+    await vi.waitFor(() => expect(phase.value).toBe(EVENT_PHASE.OPEN))
+    await vi.advanceTimersByTimeAsync(15_000)
+    await vi.waitFor(() => expect(phase.value).toBe(EVENT_PHASE.SOLD_OUT))
+
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(counter.count).toBe(3)
+  })
+
+  it('refreshStock은 기다리지 않고 바로 다시 불러온다', async () => {
+    respondStocks(RESTORED, RESERVED)
+    const { phase, productName, refreshStock } = setup({ loggedIn: ref(true) })
+    await vi.waitFor(() => expect(productName.value).toBe('아메리카노'))
+    expect(phase.value).toBe(EVENT_PHASE.OPEN)
+    refreshStock()
+    await vi.waitFor(() => expect(phase.value).toBe(EVENT_PHASE.ALL_RESERVED))
+  })
+
+  it('로그인하지 않으면 수량을 몰라서 진행 중으로 두고, refreshStock도 묻지 않는다', async () => {
+    const counter = respondStocks(RESERVED)
+    const { phase, refreshStock } = setup()
+    await vi.waitFor(() => expect(phase.value).toBe(EVENT_PHASE.OPEN))
+    refreshStock()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(phase.value).toBe(EVENT_PHASE.OPEN)
+    expect(counter.count).toBe(0)
+  })
+
+  it('로그인이 만료되면(401) 진행 중이어도 되풀이해서 묻지 않는다', async () => {
+    let count = 0
+    server.use(
+      http.get('*/api/v1/events/:eventId/result', () => {
+        count += 1
+        return HttpResponse.json(
+          { success: false, error: { code: 'TOKEN_EXPIRED', message: '', errors: [] } },
+          { status: 401 },
+        )
+      }),
+    )
+    setup({ loggedIn: ref(true) })
+    await vi.waitFor(() => expect(count).toBe(1))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(count).toBe(1)
+  })
+})

@@ -18,6 +18,7 @@ describe('OrderPurchaseButton', () => {
 
   it.each([
     [EVENT_PHASE.SCHEDULED, '12:00 오픈'],
+    [EVENT_PHASE.ALL_RESERVED, '모두 결제 중이에요'],
     [EVENT_PHASE.SOLD_OUT, '모두 팔렸어요'],
     [EVENT_PHASE.CLOSED, '이벤트가 끝났어요'],
   ])('%s 단계는 "%s"이고 누를 수 없다', async (phase, label) => {
@@ -38,7 +39,7 @@ describe('OrderPurchaseButton', () => {
     expect(wrapper.emitted('submit')).toBeUndefined()
   })
 
-  it('phase는 정해진 네 값만 받는다', () => {
+  it('phase는 EVENT_PHASE 값만 받는다', () => {
     const { validator } = OrderPurchaseButton.props.phase
     expect(Object.values(EVENT_PHASE).every(validator)).toBe(true)
     expect(validator('requesting')).toBe(false)
