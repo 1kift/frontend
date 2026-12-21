@@ -8,6 +8,7 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { useAuth } from '@/features/auth'
 import { server } from '@/mocks/server'
 import CheckoutPage from './CheckoutPage.vue'
+import PaymentResultPage from './PaymentResultPage.vue'
 
 const requestPayment = vi.hoisted(() => vi.fn())
 vi.mock('@portone/browser-sdk/v2', () => ({ requestPayment }))
@@ -30,11 +31,13 @@ let wrapper
 let router
 let client
 let calls
+let bodies
 
 beforeEach(() => {
   localStorage.setItem('kift.accessToken', 'checkout-test')
   requestPayment.mockReset()
   calls = []
+  bodies = []
   client = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
   const blank = { template: '<div />' }
   router = createRouter({
@@ -61,9 +64,10 @@ async function setup({ checkout = () => ok(order), confirm, prepare = () => ok(p
       return checkout(params.orderNo)
     }),
     http.post('*/api/v1/payments/complete', async ({ request }) => {
-      const { paymentId } = await request.json()
-      calls.push(['complete', paymentId])
-      return confirm ? confirm(paymentId) : fail(500)
+      const body = await request.json()
+      calls.push(['complete', body.paymentId])
+      bodies.push(body)
+      return confirm ? confirm(body.paymentId) : fail(500)
     }),
     http.post('*/api/v1/payments', async ({ request }) => {
       const { orderNo } = await request.json()
@@ -255,5 +259,70 @@ describe('결제 전 확인', () => {
     expect(payButton().exists()).toBe(false)
     result.resolve({ paymentId: 'pay-new' })
     await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/payments/result?paymentId=pay-new'))
+  })
+})
+
+// PortOne 브라우저 SDK가 결제창을 닫았을 때 실제로 준 응답 모양 (#69).
+describe('결제창 응답과 서버 확인', () => {
+  const response = { transactionType: 'PAYMENT', txId: 'tx-1', paymentId: 'pay-new' }
+  const closed = { ...response, code: 'FAILURE_TYPE_PG', message: '사용자가 결제를 취소하였습니다.' }
+  const confirmAs = (status) => (paymentId) => ok({ paymentId, orderNo: 'one', status })
+
+  // 결과 화면까지 실제로 이동해서 서버에 무엇을 보내는지 본다.
+  beforeEach(() => {
+    router.addRoute({ path: '/payments/result', name: 'payment-result', component: PaymentResultPage })
+  })
+
+  async function payWith(windowResponse, options) {
+    await setup(options)
+    await vi.waitFor(() => expect(payButton().exists()).toBe(true))
+    requestPayment.mockResolvedValueOnce(windowResponse)
+    await payButton().trigger('click')
+  }
+
+  it('결제창을 닫으면 결과 화면에서 결제 번호와 코드를 한 번 보내고, FAILED면 다시 결제할 때 새 번호로 연다', async () => {
+    let closedOnce = false
+    await payWith(closed, {
+      checkout: () => closedOnce ? ok({ ...order, pendingPaymentId: 'pay-new' }) : ok(order),
+      confirm: confirmAs('FAILED'),
+      prepare: () => ok({ ...payment, paymentId: closedOnce ? 'pay-2' : 'pay-new' }),
+    })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('다시 결제하기'))
+    expect(bodies).toEqual([{ paymentId: 'pay-new', code: 'FAILURE_TYPE_PG' }])
+    // 오류 코드는 주소에 넣지 않는다.
+    expect(router.currentRoute.value.query).toEqual({ paymentId: 'pay-new' })
+
+    closedOnce = true
+    await wrapper.get('a[href="/checkout/one"]').trigger('click')
+    await vi.waitFor(() => expect(payButton().exists()).toBe(true))
+    // 체크아웃은 이전 결제를 코드 없이 다시 확인한 뒤 새 번호를 준비한다.
+    expect(bodies[1]).toEqual({ paymentId: 'pay-new' })
+    requestPayment.mockResolvedValueOnce({ ...response, paymentId: 'pay-2', txId: 'tx-2' })
+    await payButton().trigger('click')
+    expect(requestPayment).toHaveBeenLastCalledWith(expect.objectContaining({ paymentId: 'pay-2' }))
+    await vi.waitFor(() => expect(bodies[2]).toEqual({ paymentId: 'pay-2' }))
+  })
+
+  it('결제창이 오류를 돌려줘도 서버가 PAID로 확인하면 완료를 보여 준다', async () => {
+    await payWith(closed, { confirm: confirmAs('PAID') })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('결제가 완료됐어요'))
+    expect(bodies).toEqual([{ paymentId: 'pay-new', code: 'FAILURE_TYPE_PG' }])
+  })
+
+  it('성공 응답은 paymentId만 보내고, 서버가 환불했으면 취소로 안내한다', async () => {
+    await payWith(response, { confirm: confirmAs('CANCELLED') })
+    await vi.waitFor(() => expect(wrapper.text()).toContain('결제가 취소됐어요'))
+    expect(bodies).toEqual([{ paymentId: 'pay-new' }])
+  })
+
+  it.each([
+    ['응답 없음', undefined],
+    ['다른 결제 번호', { ...closed, paymentId: 'other' }],
+    ['결제창 호출 오류', { ...response, code: 'FAILURE_TYPE_SDK' }],
+  ])('%s이면 결과 화면으로 가지 않고 서버에 결제창 종료를 알리지 않는다', async (_, invalid) => {
+    await payWith(invalid, { confirm: confirmAs('FAILED') })
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').text()).toContain('다시 확인'))
+    expect(router.currentRoute.value.name).toBe('checkout')
+    expect(bodies).toEqual([])
   })
 })

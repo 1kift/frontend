@@ -14,9 +14,11 @@ const { now, expiresAt, prepared, paying, stoppedMessage, errorMessage, canRetry
 
 async function submit() {
   const redirectUrl = new URL(router.resolve({ name: 'payment-result' }).href, window.location.origin).href
-  const paymentId = await pay(redirectUrl)
-  // 완료 여부는 결과 화면에서 서버에 확인한다. 뒤로 가기로 이전 결제창에 돌아오지 않게 한다.
-  if (paymentId) router.replace({ name: 'payment-result', query: { paymentId } })
+  const result = await pay(redirectUrl)
+  if (!result) return
+  // 결제창을 닫은 경우(FAILURE_TYPE_PG)도 결과 화면에서 서버에 한 번 확인한다.
+  // 오류 코드는 주소에 넣지 않고 history state로만 넘긴다. 뒤로 가기로 이전 결제창에 돌아오지 않게 replace.
+  router.replace({ name: 'payment-result', query: { paymentId: result.paymentId }, state: { paymentWindow: result } })
 }
 </script>
 

@@ -2,13 +2,15 @@
 // 결제 결과: PortOne 결제창에서 돌아오면 서버에 결제를 확인하고, 결과와 다음 행동을 보여 준다. 조합: payment
 // 주소: /payments/result?paymentId=… (PC는 체크아웃이, 모바일은 PortOne이 이동시킨다. docs/ARCHITECTURE.md 7절)
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { PAYMENT_RESULT_PHASE, PaymentResult, usePaymentResult } from '@/features/payment'
 
 const route = useRoute()
-const { phase, errorMessage, orderNo, retry } = usePaymentResult(() => route.query)
+const router = useRouter()
+const windowResult = router.options.history.state?.paymentWindow
+const { phase, errorMessage, orderNo, retry } = usePaymentResult(() => route.query, windowResult)
 
-// 같은 주문의 체크아웃에서 결제 가능 여부와 기한을 다시 확인한다. FAILED 뒤에는 새 결제 번호를 받는다.
+// 다시 결제하기: 같은 주문의 체크아웃에서 결제 가능 여부와 기한을 다시 확인한다. FAILED 뒤에는 새 결제 번호를 받는다.
 const retryLocation = computed(() => (orderNo.value ? { name: 'checkout', params: { orderNo: orderNo.value } } : null))
 
 // 가장 중요한 행동 하나 (DESIGN.md button-primary)와 보조 행동 (button-secondary). shared/ui가 생기면 옮긴다.

@@ -104,9 +104,9 @@ export function useCheckoutPayment(orderNo) {
       paymentWindow.errorMessage.value = null
       return null
     }
-    if (!result?.ok) return null
+    if (!result) return null
     leaving.value = true
-    return result.paymentId
+    return result
   }
 
   return { now, expiresAt, prepared, paying, stoppedMessage, errorMessage, canRetry, retry, pay }
