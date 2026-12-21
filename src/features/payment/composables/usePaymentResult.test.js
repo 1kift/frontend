@@ -10,11 +10,11 @@ import { PAYMENT_RESULT_PHASE } from '../model/payment.model'
 import { usePaymentResult } from './usePaymentResult'
 
 /** 결제 결과 주소의 쿼리를 받아 컴포넌트 안에서 usePaymentResult를 부른다 */
-function setup(query) {
+function setup(query, windowResult) {
   let result
   const Host = defineComponent({
     setup() {
-      result = usePaymentResult(ref(query))
+      result = usePaymentResult(ref(query), windowResult)
       return () => null
     },
   })
@@ -45,6 +45,38 @@ describe('usePaymentResult', () => {
     expect(phase.value).toBe(PAYMENT_RESULT_PHASE.CONFIRMING)
     await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.PAID))
     expect(counter.bodies).toEqual([{ paymentId: 'pay_1' }])
+    expect(orderNo.value).toBe('order-1')
+  })
+
+  it('이전 결제창의 코드와 주소에 적힌 코드를 다른 결제에 보내지 않는다', async () => {
+    const counter = countCompletions(() =>
+      HttpResponse.json({ success: true, data: { paymentId: 'pay_2', orderNo: 'order-2', status: 'READY' } }),
+    )
+    const { phase } = setup(
+      { paymentId: 'pay_2', code: 'FAILURE_TYPE_PG' },
+      { paymentId: 'pay_1', code: 'FAILURE_TYPE_PG' },
+    )
+    await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.RETRYABLE))
+    expect(counter.bodies).toEqual([{ paymentId: 'pay_2' }])
+  })
+
+  it('결제창을 닫은 후 서버 확인에 실패하면 다시 확인할 때도 같은 오류 코드를 보낸다', async () => {
+    const result = { paymentId: 'pay_1', code: 'FAILURE_TYPE_PG' }
+    const counter = countCompletions(() =>
+      HttpResponse.json({ success: false, error: { code: 'INTERNAL_ERROR', message: '오류' } }, { status: 502 }),
+    )
+    const { phase, retry } = setup({ paymentId: 'pay_1' }, result)
+    await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.UNKNOWN))
+    expect(counter.bodies).toEqual([result])
+    retry()
+    await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.UNKNOWN))
+    expect(counter.bodies).toEqual([result, result])
+  })
+
+  it('가짜 응답: 미결제 상태에서 결제창을 닫으면 다시 결제할 수 있다', async () => {
+    const query = { paymentId: 'payment-order-1' }
+    const { phase, orderNo } = setup(query, { ...query, code: 'FAILURE_TYPE_PG' })
+    await vi.waitFor(() => expect(phase.value).toBe(PAYMENT_RESULT_PHASE.RETRYABLE))
     expect(orderNo.value).toBe('order-1')
   })
 

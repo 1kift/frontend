@@ -3,7 +3,7 @@
 import { http, HttpResponse } from 'msw'
 
 /**
- * 결제 확인에서 특별하게 답하는 paymentId. 이 밖의 paymentId는 모두 결제 완료(PAID)다.
+ * 결제 확인에서 특별하게 답하는 paymentId. 그 밖에는 결제창의 PG 오류가 오면 미결제, 없으면 완료로 가정한다.
  * 가짜 상점 값으로는 PortOne 결제창이 열리지 않으므로, 결과 화면은 /payments/result?paymentId=<값>으로 바로 열어 본다.
  */
 export const MOCK_PAYMENT_ID = Object.freeze({
@@ -40,13 +40,15 @@ export const paymentHandlers = [
 
   // 결제 확인. 서버가 PortOne에 결제를 조회해 확인한 결과를 흉내 낸다. 응답은 { paymentId, orderNo, status }.
   http.post('*/api/v1/payments/complete', async ({ request }) => {
-    const { paymentId } = await request.json()
+    const { paymentId, code } = await request.json()
     if (paymentId === MOCK_PAYMENT_ID.NOT_FOUND) return errorResponse(404, 'NOT_FOUND', '결제를 찾을 수 없습니다.')
     if (paymentId === MOCK_PAYMENT_ID.ERROR) {
       return errorResponse(502, 'INTERNAL_ERROR', '포트원 결제 조회에 실패했습니다.')
     }
-    const status =
-      paymentId === MOCK_PAYMENT_ID.READY ? 'READY' : paymentId === MOCK_PAYMENT_ID.CANCELLED ? 'CANCELLED' : 'PAID'
+    let status = 'PAID'
+    if (paymentId === MOCK_PAYMENT_ID.CANCELLED) status = 'CANCELLED'
+    else if (code === 'FAILURE_TYPE_PG') status = 'FAILED'
+    else if (paymentId === MOCK_PAYMENT_ID.READY) status = 'READY'
     return HttpResponse.json({
       success: true,
       data: { paymentId, orderNo: paymentId.replace(/^payment-/, ''), status },

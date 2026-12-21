@@ -2,13 +2,15 @@
 // 결제 결과: PortOne 결제창에서 돌아오면 서버에 결제를 확인하고, 결과와 다음 행동을 보여 준다. 조합: payment
 // 주소: /payments/result?paymentId=… (PC는 체크아웃이, 모바일은 PortOne이 이동시킨다. docs/ARCHITECTURE.md 7절)
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { PAYMENT_RESULT_PHASE, PaymentResult, usePaymentResult } from '@/features/payment'
 
 const route = useRoute()
-const { phase, errorMessage, orderNo, retry } = usePaymentResult(() => route.query)
+const router = useRouter()
+const windowResult = router.options.history.state?.paymentWindow
+const { phase, errorMessage, orderNo, retry } = usePaymentResult(() => route.query, windowResult)
 
-// 다시 결제하기: 같은 주문의 체크아웃으로 돌아간다. 같은 paymentId로 다시 결제할 수 있다.
+// 다시 결제하기: 같은 주문의 체크아웃으로 돌아가 결제 번호를 다시 받는다.
 // 백엔드가 결제 마감 시각을 주지 않아 남은 시간은 모른다. 결제 시간이 지났으면 체크아웃의 결제 준비가 409로 알린다.
 const retryLocation = computed(() => (orderNo.value ? { name: 'checkout', params: { orderNo: orderNo.value } } : null))
 

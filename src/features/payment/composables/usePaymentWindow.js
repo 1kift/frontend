@@ -13,7 +13,7 @@ export function usePaymentWindow() {
     errorMessage.value = null
     try {
       const result = await openPaymentWindow(prepared, { redirectUrl })
-      if (!result.ok) errorMessage.value = paymentWindowErrorMessage()
+      if (!result) errorMessage.value = paymentWindowErrorMessage()
       return result
     } catch {
       errorMessage.value = paymentWindowErrorMessage()

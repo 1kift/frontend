@@ -28,7 +28,7 @@ const now = useServerNow()
 
 const prepared = usePreparedPaymentQuery(orderNo)
 const paymentWindow = usePaymentWindow()
-// 결제창이 성공을 돌려준 뒤 결과 화면으로 넘어가기 전까지 결제 버튼을 다시 누를 수 없게 한다.
+// 결제창에서 돌아온 뒤 결과 화면으로 넘어가기 전까지 결제 버튼을 잠근다.
 const leaving = ref(false)
 
 const phase = computed(() =>
@@ -52,10 +52,14 @@ async function pay() {
   if (phase.value !== CHECKOUT_PHASE.READY || !prepared.data.value) return
   const redirectUrl = new URL(router.resolve({ name: 'payment-result' }).href, window.location.origin).href
   const result = await paymentWindow.open(prepared.data.value, { redirectUrl })
-  if (result?.ok) {
-    // 결과는 서버 확인으로만 정한다 (결제 결과 페이지). 뒤로 가기로 결제한 체크아웃에 돌아오지 않게 replace.
+  if (result) {
+    // PG 오류도 결과 화면에서 한 번만 확인한다. SDK 오류 코드는 주소에 넣지 않는다.
     leaving.value = true
-    router.replace({ name: 'payment-result', query: { paymentId: result.paymentId } })
+    router.replace({
+      name: 'payment-result',
+      query: { paymentId: result.paymentId },
+      state: { paymentWindow: result },
+    })
   }
 }
 </script>
