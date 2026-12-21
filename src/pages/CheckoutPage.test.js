@@ -1,95 +1,104 @@
 // @vitest-environment jsdom
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { delay, http, HttpResponse } from 'msw'
+import { mount } from '@vue/test-utils'
+import { http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createMemoryHistory, createRouter } from 'vue-router'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { server } from '@/mocks/server'
-import { serverNow } from '@/shared/lib/server-time'
 import CheckoutPage from './CheckoutPage.vue'
+import PaymentResultPage from './PaymentResultPage.vue'
 
-const CHECKOUT_URL = '*/api/v1/orders/:orderNo/checkout'
-const UNKNOWN_DEADLINE = '1분 안에 결제하지 않으면'
+const requestPayment = vi.hoisted(() => vi.fn())
+vi.mock('@portone/browser-sdk/v2', () => ({ requestPayment }))
 
-enableAutoUnmount(afterEach)
+let wrapper
+afterEach(() => {
+  wrapper?.unmount()
+  requestPayment.mockReset()
+})
 
-async function mountPage(path) {
-  const page = { template: '<div />' }
+async function checkout(status) {
+  const bodies = []
+  server.use(
+    http.post('*/api/v1/payments/complete', async ({ request }) => {
+      const body = await request.json()
+      bodies.push(body)
+      return HttpResponse.json({ success: true, data: { paymentId: body.paymentId, orderNo: 'order-1', status } })
+    }),
+  )
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'event-list', component: page },
-      { path: '/checkout/:orderNo', name: 'checkout', component: page },
-      { path: '/payments/result', name: 'payment-result', component: page },
+      { path: '/checkout/:orderNo', name: 'checkout', component: CheckoutPage },
+      { path: '/payments/result', name: 'payment-result', component: PaymentResultPage },
+      { path: '/', name: 'event-list', component: {} },
+      { path: '/me/products', name: 'my-products', component: {} },
     ],
   })
-  await router.push(path)
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-  return mount(CheckoutPage, { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } })
+  await router.push('/checkout/order-1')
+  wrapper = mount(RouterView, { global: { plugins: [router, [VueQueryPlugin, { queryClient: new QueryClient() }]] } })
+  await vi.waitFor(() => expect(wrapper.find('button').exists()).toBe(true))
+  await wrapper.get('button').trigger('click')
+  return { bodies, router }
 }
 
-/** 결제 전 확인이 남은 시간 remainingMs로 답하게 한다. 서버 시계는 기기와 하루 어긋나 있다. */
-function respondRemaining(remainingMs) {
-  const toLocal = (ms) => new Date(ms).toISOString().replace('Z', '')
-  const serverTime = serverNow() - 24 * 60 * 60_000
-  server.use(
-    http.get(CHECKOUT_URL, ({ params }) =>
-      HttpResponse.json({
-        success: true,
-        data: {
-          orderNo: params.orderNo,
-          productName: '아메리카노',
-          totalPrice: 1000,
-          displayStatus: remainingMs > 0 ? 'AWAITING_PAYMENT' : 'EXPIRED',
-          payable: remainingMs > 0,
-          expiredAt: toLocal(serverTime + remainingMs),
-          serverTime: toLocal(serverTime),
-          pendingPaymentId: null,
-        },
-      }),
-    ),
-  )
-}
+const response = { transactionType: 'PAYMENT', txId: 'tx-1', paymentId: 'payment-order-1' }
+const closed = { ...response, code: 'FAILURE_TYPE_PG', message: '사용자가 결제를 취소하였습니다.' }
 
-const payButton = (wrapper) => wrapper.findAll('button').find((button) => button.text().includes('결제하기'))
+describe('결제창 응답과 서버 확인', () => {
+  it('결제창을 닫으면 결제 ID와 코드만 한 번 보내고 FAILED 후 새 결제 번호로 다시 시도한다', async () => {
+    requestPayment.mockResolvedValueOnce(closed)
+    const { bodies, router } = await checkout('FAILED')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('다시 결제하기'))
+    expect(bodies).toEqual([{ paymentId: 'payment-order-1', code: 'FAILURE_TYPE_PG' }])
+    expect(router.currentRoute.value.query).toEqual({ paymentId: 'payment-order-1' })
 
-// 화면의 now는 1초마다 바뀌어서, 응답이 온 직후에는 남은 시간이 1초까지 크게 보일 수 있다.
-describe('CheckoutPage 남은 결제 시간', () => {
-  it('주소에 마감 시각이 없어도(내 상품에서 들어옴) 서버가 준 남은 시간을 센다', async () => {
-    respondRemaining(30_000)
-    const wrapper = await mountPage('/checkout/order-1')
-    await vi.waitFor(() => expect(wrapper.find('[role="timer"]').text()).toMatch(/^0:(3[01]|2\d)$/))
-    expect(wrapper.text()).not.toContain(UNKNOWN_DEADLINE)
-    expect(payButton(wrapper)).toBeDefined()
+    server.use(
+      http.post('*/api/v1/payments', () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            paymentId: 'payment-2',
+            orderName: '쿠폰',
+            totalAmount: 1000,
+            currency: 'KRW',
+            payment: 'CARD',
+            storeId: 'store-mock',
+            channelKey: 'channel-mock',
+          },
+        }),
+      ),
+    )
+    requestPayment.mockResolvedValueOnce({ ...response, paymentId: 'payment-2', txId: 'tx-2' })
+    await wrapper.get('a[href="/checkout/order-1"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('button').exists()).toBe(true))
+    await wrapper.get('button').trigger('click')
+    await vi.waitFor(() => expect(bodies[1]).toEqual({ paymentId: 'payment-2' }))
+    expect(requestPayment).toHaveBeenLastCalledWith(expect.objectContaining({ paymentId: 'payment-2' }))
   })
 
-  it('주소의 마감 시각보다 서버가 준 값을 먼저 쓴다', async () => {
-    respondRemaining(20_000)
-    const wrapper = await mountPage(`/checkout/order-1?expiresAt=${serverNow() + 50_000}`)
-    await vi.waitFor(() => expect(wrapper.find('[role="timer"]').text()).toMatch(/^0:(2[01]|1\d)$/))
+  it('결제창에서 오류를 돌려줘도 서버가 PAID로 확인하면 완료를 보여 준다', async () => {
+    requestPayment.mockResolvedValueOnce(closed)
+    const { bodies } = await checkout('PAID')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('결제가 완료됐어요'))
+    expect(bodies).toEqual([{ paymentId: 'payment-order-1', code: 'FAILURE_TYPE_PG' }])
   })
 
-  it('서버가 준 마감이 지났으면 결제 버튼 대신 만료 안내를 보여 준다', async () => {
-    respondRemaining(-1_000)
-    const wrapper = await mountPage('/checkout/order-1')
-    await vi.waitFor(() => expect(wrapper.text()).toContain('결제 시간이 지났어요.'))
-    expect(payButton(wrapper)).toBeUndefined()
+  it('성공 응답은 기존처럼 paymentId만 보내고 서버가 환불하면 취소로 안내한다', async () => {
+    requestPayment.mockResolvedValueOnce(response)
+    const { bodies } = await checkout('CANCELLED')
+    await vi.waitFor(() => expect(wrapper.text()).toContain('결제가 취소됐어요'))
+    expect(bodies).toEqual([{ paymentId: 'payment-order-1' }])
   })
 
-  it('확인 중이면 주소의 값으로 먼저 세고, 주소에도 없으면 안내 문구를 미리 보여 주지 않는다', async () => {
-    server.use(http.get(CHECKOUT_URL, () => delay('infinite')))
-    const withQuery = await mountPage(`/checkout/order-1?expiresAt=${serverNow() + 50_000}`)
-    await vi.waitFor(() => expect(withQuery.find('[role="timer"]').exists()).toBe(true))
-
-    const withoutQuery = await mountPage('/checkout/order-1')
-    await vi.waitFor(() => expect(payButton(withoutQuery)).toBeDefined())
-    expect(withoutQuery.text()).not.toContain(UNKNOWN_DEADLINE)
-  })
-
-  it('확인에 실패하고 주소에도 없으면 안내 문구를 보여 주고 결제는 할 수 있다', async () => {
-    server.use(http.get(CHECKOUT_URL, () => HttpResponse.json({}, { status: 500 })))
-    const wrapper = await mountPage('/checkout/order-1')
-    await vi.waitFor(() => expect(wrapper.text()).toContain(UNKNOWN_DEADLINE))
-    expect(payButton(wrapper)).toBeDefined()
+  it.each([
+    ['응답 없음', undefined],
+    ['다른 결제 번호', { ...closed, paymentId: 'other' }],
+    ['결제창 호출 오류', { ...response, code: 'FAILURE_TYPE_SDK' }],
+  ])('%s 상태에서는 서버에 결제창 종료를 알리지 않는다', async (_, invalid) => {
+    requestPayment.mockResolvedValueOnce(invalid)
+    const { bodies } = await checkout('FAILED')
+    await vi.waitFor(() => expect(wrapper.get('[role="alert"]').exists()).toBe(true))
+    expect(bodies).toEqual([])
   })
 })

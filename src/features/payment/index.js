@@ -7,8 +7,9 @@ export { default as PaymentPayButton } from './components/PaymentPayButton.vue'
 export { default as PaymentSummary } from './components/PaymentSummary.vue'
 
 // ── 결제 결과 (pages/PaymentResultPage.vue)
-// usePaymentResult(query) → { phase, errorMessage, orderNo, retry }
+// usePaymentResult(query, windowResult?) → { phase, errorMessage, orderNo, retry }
 //   query: 결제 결과 주소의 쿼리 (ref나 getter). paymentId만 읽고 PortOne이 붙인 code·message는 쓰지 않는다.
+//   windowResult: 체크아웃이 받은 결제 번호와 선택적인 PG 오류 코드.
 //   phase: PAYMENT_RESULT_PHASE 값. 완료(paid)는 서버(POST /payments/complete)가 PAID라고 할 때만이다.
 //   orderNo: string | null  확인된 결제의 주문 번호. "다시 결제하기" 링크에 쓴다.
 //   retry(): "다시 확인". 자동으로는 다시 묻지 않는다.

@@ -10,12 +10,14 @@ import {
 /**
  * 결제 결과 화면: 주소의 paymentId로 서버에 결제를 확인하고(POST /payments/complete) 화면 단계를 정한다.
  * @param query 결제 결과 주소의 쿼리 (ref나 getter, 예: () => route.query)
+ * @param windowResult 체크아웃에서 받은 결제창 응답. 모바일 리디렉션에는 없다.
  * @returns {{ phase, errorMessage, orderNo, retry }}
  *   orderNo: 확인된 결제의 주문 번호 또는 null. 페이지가 "다시 결제하기"(같은 주문의 체크아웃) 링크를 만들 때 쓴다.
  */
-export function usePaymentResult(query) {
+export function usePaymentResult(query, windowResult) {
   const paymentId = computed(() => parsePaymentResult(toValue(query)).paymentId)
-  const completion = usePaymentCompletionQuery(paymentId)
+  const code = computed(() => (windowResult?.paymentId === paymentId.value ? windowResult.code : undefined))
+  const completion = usePaymentCompletionQuery(paymentId, code)
 
   const phase = computed(() =>
     getPaymentResultPhase({

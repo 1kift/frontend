@@ -4,7 +4,7 @@ import { request } from '@/shared/api/http'
 import { toPortOneRequest } from '../model/payment.model'
 import { paymentCompletionSchema, preparedPaymentSchema } from './payment.schema'
 
-/** 결제 준비. 같은 주문으로 다시 불러도 같은 paymentId가 온다 (멱등). 만료된 주문이면 409. */
+/** 결제 준비. READY이면 같은 paymentId, FAILED 뒤에는 새 paymentId가 온다. 만료된 주문이면 409. */
 export function preparePayment(orderNo) {
   return request('/api/v1/payments', preparedPaymentSchema, { method: 'POST', body: { orderNo } })
 }
@@ -13,18 +13,19 @@ export function preparePayment(orderNo) {
  * 결제 확인. 서버가 PortOne에 결제를 조회해 상태·금액을 확인하고, 결제됐으면 주문을 완료로 바꾼다.
  * 여러 번 불러도 같은 결과다 (docs/API.md 협의 필요 6).
  */
-export function completePayment(paymentId) {
-  return request('/api/v1/payments/complete', paymentCompletionSchema, { method: 'POST', body: { paymentId } })
+export function completePayment(paymentId, code) {
+  const body = code ? { paymentId, code } : { paymentId }
+  return request('/api/v1/payments/complete', paymentCompletionSchema, { method: 'POST', body })
 }
 
 /**
  * PortOne 결제창을 연다. 모바일에서는 redirectUrl로 이동하고 이 함수는 끝나지 않을 수 있다.
- * @returns {Promise<{ ok: true, paymentId: string } | { ok: false, code: string }>}
+ * 결제창을 닫아 PG 오류가 온 경우에도 서버에서 실제 결제를 확인한다.
+ * @returns {Promise<{ paymentId: string, code?: string } | null>}
  */
 export async function openPaymentWindow(prepared, { redirectUrl }) {
   const response = await PortOne.requestPayment(toPortOneRequest(prepared, { redirectUrl }))
-  if (!response || response.code !== undefined) {
-    return { ok: false, code: response?.code ?? 'PORTONE_NO_RESPONSE' }
-  }
-  return { ok: true, paymentId: response.paymentId }
+  if (!response?.paymentId || response.paymentId !== prepared.paymentId) return null
+  if (response.code !== undefined && response.code !== 'FAILURE_TYPE_PG') return null
+  return { paymentId: response.paymentId, code: response.code }
 }
