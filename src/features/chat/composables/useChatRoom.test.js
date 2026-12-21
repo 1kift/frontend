@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { createPinia } from 'pinia'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
-import { getAccessToken, useAuth } from '@/features/auth'
+import { getAccessToken, installAuth, useAuth } from '@/features/auth'
 import { broadcastChat, chatSocket, connectedChatUsers, disconnectChats } from '@/mocks/handlers/chat'
 import { server } from '@/mocks/server'
 import { setAuthTokenProvider } from '@/shared/api/http'
@@ -29,12 +29,12 @@ let wrapper
 afterEach(async () => {
   wrapper?.unmount()
   await vi.waitFor(() => expect(connectedChatUsers()).toEqual([]))
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 /** 최근 내역을 정하고 채팅을 연다. history는 배열이거나 MSW 응답을 만드는 함수다. */
 function setup({ token = null, history = [], enabled = ref(true) } = {}) {
-  if (token) sessionStorage.setItem('kift.accessToken', token)
+  if (token) localStorage.setItem('kift.accessToken', token)
   const getHistory = vi.fn(
     typeof history === 'function' ? history : () => HttpResponse.json({ success: true, data: history }),
   )
@@ -209,6 +209,15 @@ describe('연결', () => {
     await vi.waitFor(() => expect(connectedChatUsers()).toEqual([null]))
     expect(chat.draft.value).toBe('')
     expect(chat.loginMessage.value).toBe('로그인하면 채팅할 수 있어요.')
+  })
+
+  it('다른 탭에서 다른 계정으로 로그인하면 그 계정으로 다시 연결한다', async () => {
+    const chat = setup({ token: USER })
+    await connected(chat)
+    localStorage.setItem('kift.accessToken', 'mock-token-user2%40gmail.com')
+    installAuth({ router: { currentRoute: { value: { meta: {} } }, beforeEach() {} } })
+    window.dispatchEvent(new StorageEvent('storage'))
+    await vi.waitFor(() => expect(connectedChatUsers()).toEqual(['user2%40gmail.com']))
   })
 })
 

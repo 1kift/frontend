@@ -6,7 +6,7 @@ import { pageSchema } from '@/shared/api/envelope'
 import { ORDER_STATUS } from '../model/order.model'
 
 // expiredAt은 오프셋(+09:00, Z)이 붙은 ISO-8601만 믿는다. 없거나 모양이 다르면 null로 두고 화면이 대신 계산한다.
-// 여기서 실패시키면 안 된다: 주문은 이미 만들어졌으므로, 오류로 보이면 사용자가 다시 눌러 주문이 두 번 생긴다.
+// 여기서 실패시키면 안 된다: 주문은 이미 만들어졌고 1분이 지나가는데, 오류로 보이면 결제하러 가지 못한다.
 const expiredAtSchema = z.iso.datetime({ offset: true }).nullish().catch(null)
 
 export const createdOrderSchema = z
@@ -18,6 +18,16 @@ export const createdOrderSchema = z
     orderNo: r.orderNo,
     expiresAt: r.expiredAt ? Date.parse(r.expiredAt) : null, // 결제 마감 시각 (epoch ms), 모르면 null
   }))
+
+// 이미 주문한 이벤트에 또 주문했을 때(409 ALREADY_ORDERED) 실패 응답에 함께 오는 기존 주문.
+// expiredAt은 내보내지 않는다: serverTime이 없어서 남은 시간을 믿을 수 있게 계산할 수 없다 (결제 전 확인으로 알아낸다).
+export const existingOrderSchema = z
+  .object({
+    orderNo: z.string().min(1),
+    displayStatus: z.enum(Object.values(ORDER_STATUS)),
+    payable: z.boolean(),
+  })
+  .transform((r) => ({ orderNo: r.orderNo, status: r.displayStatus, payable: r.payable }))
 
 // 백엔드 LocalDateTime → epoch ms. 오프셋이 없으면 한국 시간으로 읽는다 (docs/ARCHITECTURE.md 3-1, API 협의 5).
 const localDateTimeSchema = z.iso

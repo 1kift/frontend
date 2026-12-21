@@ -4,7 +4,14 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth'
 import { ChatLayout, ChatPanel, useChatRoom, useChatSanctions } from '@/features/chat'
-import { eventErrorMessage, EventFeature, EventList, useEventListQuery, useUpcomingEvent } from '@/features/event'
+import {
+  EVENT_PHASE,
+  eventErrorMessage,
+  EventFeature,
+  EventList,
+  useEventListQuery,
+  useUpcomingEvent,
+} from '@/features/event'
 import { OrderPurchaseButton, toCheckoutQuery, useOrderPurchase } from '@/features/order'
 import Button from '@/shared/ui/Button.vue'
 import Card from '@/shared/ui/Card.vue'
@@ -14,8 +21,10 @@ import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn } = useAuth()
-const { event, phase, now, loading, errorMessage, retry } = useUpcomingEvent()
-const { purchase, purchasing, errorMessage: purchaseErrorMessage } = useOrderPurchase()
+const { event, phase, productName, now, loading, errorMessage, retry, refreshStock } = useUpcomingEvent({
+  loggedIn: isLoggedIn,
+})
+const { purchase, purchasing, errorMessage: purchaseErrorMessage, outOfStock, clearError } = useOrderPurchase()
 const list = useEventListQuery()
 const chatVisible = ref(false)
 const chat = reactive(useChatRoom({ enabled: chatVisible }))
@@ -26,6 +35,11 @@ const listErrorMessage = computed(() => (list.error.value ? eventErrorMessage(li
 // 채팅을 닫으면 열어 둔 제재 원문도 지운다.
 watch(chatVisible, (visible) => {
   if (!visible) sanctions.select(null)
+})
+
+// 버튼이 수량 상태를 보여 주면 "남은 수량이 없어요" 오류는 지운다. 수량이 돌아왔을 때 옛 문구가 남지 않는다.
+watch([phase, outOfStock], () => {
+  if (outOfStock.value && phase.value !== EVENT_PHASE.OPEN) clearError()
 })
 
 /** 로그인하면 이 화면으로 돌아온다. */
@@ -42,6 +56,8 @@ async function buy() {
   const order = await purchase({ eventId: event.value.eventId })
   if (order) {
     router.push({ name: 'checkout', params: { orderNo: order.orderNo }, query: toCheckoutQuery(order.expiresAt) })
+  } else if (outOfStock.value) {
+    refreshStock()
   }
 }
 
@@ -58,7 +74,7 @@ function retryList() {
 
     <ChatLayout @toggle="chatVisible = $event">
       <div class="flex flex-col gap-space-xl">
-        <EventFeature v-if="event" :event="event" :phase="phase" :now="now">
+        <EventFeature v-if="event" :event="event" :phase="phase" :now="now" :product-name="productName">
           <template #action>
             <div class="flex flex-col gap-space-md">
               <OrderPurchaseButton

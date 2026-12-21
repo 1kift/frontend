@@ -17,7 +17,7 @@
 | `useMeQuery()` | 내 정보 `{ email, name, nickname, phone, role }`. 로그인했을 때만 부른다 |
 | `useQuietMeQuery()` | 같은 내 정보. 로그인이 만료되면 로그아웃 상태로 바꾸고, 로그인이 필요한 화면에서만 로그인 화면으로 보낸다. 로그인 없이도 보는 화면에서 쓴다 (공통 헤더의 관리자 메뉴, 채팅) |
 | `getAccessToken()` | chat의 STOMP CONNECT 헤더 전용. 로그인하지 않았으면 `null` |
-| `installAuth({ router })` | 앱 시작 때 한 번. 토큰 provider, 401 처리, 로그인 가드 |
+| `installAuth({ router })` | 앱 시작 때 한 번. 토큰 provider, 401 처리, 로그인 가드, 다른 탭과 로그인 상태 맞추기 |
 | `useLogin()` | `{ login({ email, password }), loggingIn, errorMessage }`. 성공 뒤에도 `loggingIn`은 `true`로 남는다 |
 | `toSafeRedirect(value)` | 주소의 `?redirect=` 값 → 우리 사이트 경로. 바깥 주소면 `/` |
 | `AuthLoginForm` | 로그인 폼. props `loading`, `errorMessage` / emits `submit` |
@@ -25,8 +25,8 @@
 | `AuthSignupForm` | 회원가입 폼. props `modelValue`, `fieldErrors`, `loading`, `errorMessage` / emits `update:modelValue`, `submit` |
 
 ## 주의할 점
-- 토큰은 Pinia + sessionStorage에 둔다 (ADR-006). `shared/api/http.js`에 `setAuthTokenProvider`, `setUnauthorizedHandler`로 연결한다. 다른 feature가 토큰을 직접 읽지 않게 한다. 예외는 `http.js`를 지나지 않는 chat의 STOMP 연결 하나다 (`getAccessToken()`).
-- `http.js`는 401에서 401 처리를 부른다. 로그인 실패(`LOGIN_FAILED`)도 401이므로, 로그인 화면에서는 다시 이동시키지 않는다.
+- 토큰은 Pinia + localStorage에 둔다 (ADR-006). 새 탭도 로그인된 채로 열리고, 한 탭에서 로그인·로그아웃하면 `storage` 이벤트로 다른 탭도 바뀐다 (`installAuth`, `syncToken`). 이때 로그인이 필요한 화면은 로그인 화면으로 보내고, 결제 화면(`meta.logoOnly`)은 그대로 둔다. `shared/api/http.js`에 `setAuthTokenProvider`, `setUnauthorizedHandler`로 연결한다. 다른 feature가 토큰을 직접 읽지 않게 한다. 예외는 `http.js`를 지나지 않는 chat의 STOMP 연결 하나다 (`getAccessToken()`).
+- `http.js`는 401에서 401 처리를 부른다. 로그인 실패(`LOGIN_FAILED`)도 401이므로, 로그인 화면에서는 다시 이동시키지 않고 토큰도 지우지 않는다 (다른 탭의 로그인까지 풀리지 않게).
 - 예외는 `handleUnauthorized: false`로 보낸 요청 하나다 (`useQuietMeQuery`). 쿼리 키를 `useMeQuery`와 나눠 둔다: 같으면 요청이 합쳐져서 `useMeQuery`의 401 처리가 사라진다.
 - 화면을 켜 둔 채 가만히 있으면 서버에 묻는 요청이 없어 만료를 알 수 없다. 그래서 `useQuietMeQuery`가 토큰에 적힌 만료 시각(`exp`) 1초 뒤에 한 번 더 묻는다 (`expiryCheckDelay`). 만료됐다고 화면이 정하지 않고 서버의 401로만 판단한다. 결제 화면(`meta.logoOnly`)에는 이 조회가 없어서 결제 중에 로그인 화면으로 보내지 않는다.
 - 중복 검사는 입력 중 안내일 뿐이다. 검사가 실패해도 가입을 막지 않고, 가입할 때 서버가 돌려주는 `DUPLICATE_*`로 판단한다.

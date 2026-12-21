@@ -20,11 +20,11 @@ const CHAT = { chatId: 'c1', nickname: '먼저' }
 let wrapper
 afterEach(() => {
   wrapper.unmount()
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 function setup({ role = 'ADMIN', chats = CHATS, sanctions = [SANCTION], result = SANCTION } = {}) {
-  sessionStorage.setItem('kift.accessToken', 'token')
+  localStorage.setItem('kift.accessToken', 'token')
   const reads = { chats: 0, sanctions: 0, evidence: 0 }
   const writes = []
   const record = async ({ request }) => {

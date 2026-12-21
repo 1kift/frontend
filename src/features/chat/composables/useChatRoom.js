@@ -75,7 +75,8 @@ export function useChatRoom({ enabled }) {
     (visible) => (visible ? connect() : disconnect()),
     { immediate: true },
   )
-  watch(isLoggedIn, () => {
+  // 토큰을 본다: 다른 탭에서 다른 계정으로 로그인하면 isLoggedIn은 그대로인데 사람이 바뀐다.
+  watch(getAccessToken, () => {
     sendError.value = null
     draft.value = ''
     lastSent = null

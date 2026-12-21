@@ -6,28 +6,40 @@ import { formatClock, formatDate } from '@/shared/lib/format'
 export const EVENT_PHASE = Object.freeze({
   SCHEDULED: 'scheduled', // 오픈 전
   OPEN: 'open', // 진행 중
-  SOLD_OUT: 'soldOut', // 모두 팔림. 공개 응답에 남은 수량이 없어서 getEventPhase는 이 값을 주지 않는다 (API 협의 13)
+  ALL_RESERVED: 'allReserved', // 남은 수량은 없지만 결제가 다 끝나지 않음. 만료되는 주문이 있으면 다시 살 수 있다
+  SOLD_OUT: 'soldOut', // 모두 결제까지 끝남
   CLOSED: 'closed', // 마감
 })
 
+/** 단계가 ALL_RESERVED일 때의 안내 */
+export const RESTOCK_NOTICE = '결제되지 않은 수량이 나오면 다시 살 수 있어요.'
+
+/** 전체 수량이 모두 결제까지 끝났는가. winners는 결제를 끝낸 회원이고 한 명이 한 개씩 산다. */
+export function isSoldOut({ totalStock, remainingStock, winners }) {
+  return remainingStock === 0 && winners.length >= totalStock
+}
+
 /**
- * 이벤트 단계. 표시용이다: 살 수 있는지는 서버가 주문을 만들 때 정한다 (ADR-014).
+ * 이벤트 단계. 표시용이다: 살 수 있는지는 서버가 주문을 만들 때 정한다 (ADR-014, ADR-022).
  * 경계는 백엔드와 같다: openAt <= now < closeAt이면 진행 중.
+ * 수량(totalStock, remainingStock, winners)은 로그인한 회원만 안다. 없으면 시각으로만 정한다.
  */
-export function getEventPhase({ openAt, closeAt }, now) {
-  if (now < openAt) return EVENT_PHASE.SCHEDULED
-  if (now < closeAt) return EVENT_PHASE.OPEN
-  return EVENT_PHASE.CLOSED
+export function getEventPhase(event, now) {
+  if (now < event.openAt) return EVENT_PHASE.SCHEDULED
+  if (now >= event.closeAt) return EVENT_PHASE.CLOSED
+  if (event.remainingStock !== 0) return EVENT_PHASE.OPEN
+  return isSoldOut(event) ? EVENT_PHASE.SOLD_OUT : EVENT_PHASE.ALL_RESERVED
 }
 
 const PHASE_LABELS = Object.freeze({
   [EVENT_PHASE.SCHEDULED]: '예정',
   [EVENT_PHASE.OPEN]: '진행 중',
+  [EVENT_PHASE.ALL_RESERVED]: '결제 대기',
   [EVENT_PHASE.SOLD_OUT]: '품절',
   [EVENT_PHASE.CLOSED]: '마감',
 })
 
-/** 단계 → 목록에 보여 줄 이름 */
+/** 단계 → 목록과 상세에 보여 줄 이름 */
 export function eventPhaseLabel(phase) {
   return PHASE_LABELS[phase]
 }

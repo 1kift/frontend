@@ -9,6 +9,7 @@ import {
   OrderPaymentTimer,
   OrderSummary,
   parseExpiresAt,
+  useOrderCheckoutQuery,
 } from '@/features/order'
 import {
   PaymentPayButton,
@@ -23,8 +24,13 @@ const route = useRoute()
 const router = useRouter()
 
 const orderNo = computed(() => String(route.params.orderNo))
-const expiresAt = computed(() => parseExpiresAt(route.query.expiresAt))
 const now = useServerNow()
+
+const checkout = useOrderCheckoutQuery(orderNo)
+// 마감 시각은 서버가 준 값을 쓴다. 아직 못 받았거나 실패하면 주소의 값, 그것도 없으면 null(모름)이다 (ADR-013).
+const expiresAt = computed(() => checkout.data.value?.expiresAt ?? parseExpiresAt(route.query.expiresAt))
+// 확인 중에는 "1분 안에" 안내가 잠깐 보였다 바뀌지 않게, 마감 시각을 알 때만 보여 준다.
+const showTimer = computed(() => expiresAt.value !== null || !checkout.isPending.value)
 
 const prepared = usePreparedPaymentQuery(orderNo)
 const paymentWindow = usePaymentWindow()
@@ -79,7 +85,7 @@ async function pay() {
         </li>
         <li>완료</li>
       </ol>
-      <OrderPaymentTimer v-if="prepared.data.value" :expires-at="expiresAt" :now="now" />
+      <OrderPaymentTimer v-if="prepared.data.value && showTimer" :expires-at="expiresAt" :now="now" />
     </div>
 
     <div

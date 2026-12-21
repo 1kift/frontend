@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
-import { toValue } from 'vue'
-import { isEventNotFound } from '../model/event.model'
+import { computed, toValue } from 'vue'
+import { isEventNotFound, isSoldOut } from '../model/event.model'
 import { getEventResult, getEvents, getEventSchedule, getUpcomingEvent } from './event.api'
 
 const DETAIL_RETRY_COUNT = 2
@@ -40,6 +40,30 @@ export function useUpcomingEventQuery() {
   return useQuery({
     queryKey: ['event', 'upcoming'],
     queryFn: ({ signal }) => getUpcomingEvent({ signal }),
+  })
+}
+
+/**
+ * 홈 위쪽 이벤트의 상품 이름과 수량 (로그인 필요). 없어도 홈은 볼 수 있어서, 401이어도 로그인 화면으로 보내지 않는다.
+ * 품절이 확정됐거나 다시 물어도 같은 실패(401, 없는 이벤트)면 되풀이해서 부르지 않는다. 화면에서는 useUpcomingEvent를 쓴다.
+ * @param eventId 이벤트 ID 또는 null (ref나 getter)
+ * @param loggedIn 로그인했는지 (ref나 getter)
+ * @param refetchInterval 다시 불러올 간격 ms 또는 false (ref)
+ */
+export function useUpcomingEventResultQuery(eventId, loggedIn, refetchInterval) {
+  return useQuery({
+    queryKey: ['event', 'upcoming-result', eventId],
+    queryFn: ({ signal }) => getEventResult(toValue(eventId), { signal, handleUnauthorized: false }),
+    enabled: computed(() => Boolean(toValue(eventId)) && toValue(loggedIn)),
+    retry: shouldRetryDetail,
+    refetchInterval: computed(() => {
+      const interval = toValue(refetchInterval)
+      return ({ state: { data, error } }) => {
+        const settled = (data && isSoldOut(data)) || error?.status === 401 || isEventNotFound(error)
+        return settled ? false : interval
+      }
+    }),
+    gcTime: 0, // useEventResultQuery와 같은 이유
   })
 }
 

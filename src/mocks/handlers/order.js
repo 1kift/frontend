@@ -1,5 +1,6 @@
 // order 파트의 가짜 응답. 지금 백엔드(OrderController)와 같게 유지한다 (docs/API.md "주문").
 // 주문 만들기 요청은 { eventId: UUID } 하나다. 아래 MOCK_EVENT_ID 말고는 어떤 UUID든 주문이 만들어진다.
+// 같은 이벤트에 또 주문하면, 앞 주문의 결제 기한이 남아 있는 동안 409 ALREADY_ORDERED다.
 import { http, HttpResponse } from 'msw'
 import { z } from 'zod'
 import { serverNow } from '@/shared/lib/server-time'
@@ -9,6 +10,8 @@ export const MOCK_EVENT_ID = Object.freeze({
   NOT_FOUND: '00000000-0000-4000-8000-000000000404', // 없는 이벤트
   NOT_OPEN: '00000000-0000-4000-8000-000000000001', // 판매 시간이 아님
   SOLD_OUT: '00000000-0000-4000-8000-000000000002', // 품절
+  PAID: '00000000-0000-4000-8000-000000000003', // 이미 주문해서 결제까지 함
+  EXPIRING: '00000000-0000-4000-8000-000000000004', // 이미 주문했고, 결제 기한은 지났지만 서버가 아직 정리하지 않음
   BUSY: '00000000-0000-4000-8000-000000000503', // 요청이 몰림
 })
 
@@ -57,6 +60,20 @@ function getOrderState(orderNo, now) {
   return { orderedAt, expiredAt, displayStatus, payable: displayStatus === 'AWAITING_PAYMENT' }
 }
 
+const orderNoByEventId = new Map([
+  [MOCK_EVENT_ID.PAID, MOCK_ORDER_NO.PAID],
+  [MOCK_EVENT_ID.EXPIRING, MOCK_ORDER_NO.EXPIRED],
+])
+
+/** 이 이벤트에 이미 있는 유효한 주문. 새로 만든 주문은 기한이 지나면 서버가 바로 정리한 것으로 친다. */
+function findExistingOrder(eventId) {
+  const orderNo = orderNoByEventId.get(eventId)
+  if (!orderNo) return null
+  const { displayStatus, payable, expiredAt } = getOrderState(orderNo, serverNow())
+  if (!payable && !FINAL_STATUS[orderNo]) return null
+  return { orderNo, displayStatus, payable, expiredAt: toLocalDateTime(expiredAt) }
+}
+
 /** epoch ms → 백엔드처럼 타임존 없는 한국 시간 문자열 */
 function toLocalDateTime(ms) {
   return new Date(ms + KOREA_OFFSET_MS).toISOString().replace('Z', '')
@@ -78,8 +95,17 @@ export const orderHandlers = [
       ])
     }
     if (FAILURES[eventId]) return errorResponse(...FAILURES[eventId])
+    const existingOrder = findExistingOrder(eventId)
+    if (existingOrder) {
+      // 이 실패만 data가 함께 온다.
+      return HttpResponse.json(
+        { success: false, data: existingOrder, error: { code: 'ALREADY_ORDERED', message: '이미 주문한 이벤트입니다.' } },
+        { status: 409 },
+      )
+    }
     sequence += 1
     const orderNo = `order-mock-${sequence}`
+    orderNoByEventId.set(eventId, orderNo)
     return HttpResponse.json(
       {
         success: true,

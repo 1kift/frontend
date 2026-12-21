@@ -1,6 +1,6 @@
 # 백엔드 API 계약 (프론트 기준 미러)
 
-> 기준: `1kift/backend` `develop` @ `98ce1db` (2026-12-12, 백엔드 PR #45까지). 백엔드에 OpenAPI 문서가 없어서 코드를 읽고 옮겼다.
+> 기준: `1kift/backend` `develop` @ `98ce1db` (2026-12-12, 백엔드 PR #45까지). 백엔드에 OpenAPI 문서가 없어서 코드를 읽고 옮겼다. 중복 주문(`ALREADY_ORDERED`)만 그 뒤의 PR #50, #51을 반영했다.
 > 백엔드가 바뀌면 sync-api 스킬(`.agents/skills/sync-api/SKILL.md`)로 이 문서를 맞춘다. 이 문서는 공용 영역이라 기능 PR에서 고치지 않는다. 기능 작업 중 다른 점을 찾으면 사람에게 알리고 별도 `feature-shared-*` PR로 고친다 (`docs/HARNESS.md` 5절).
 
 ## 서버
@@ -20,6 +20,7 @@
 { success: false, error: { code: string, message: string, errors: { field: string, reason: string }[] } }
 ```
 - `data`가 없는 성공 응답도 있다 (`ApiResponse.ok()`).
+- 실패 응답에 `data`가 함께 오는 코드는 `ALREADY_ORDERED` 하나다 (아래 "주문").
 - `message`는 한국어 안내 문구 (예: 회원가입 성공 시 "회원가입이 완료되었습니다.").
 - 예외: `GET /api/v1/users/test`는 envelope 없이 문자열을 돌려준다 (테스트용, 사용하지 않는다).
 
@@ -57,6 +58,7 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | `ORDER_NOT_FOUND` | 404 | 주문 | 없는 주문, 남의 주문 (구분하지 않는다) |
 | `EVENT_NOT_OPEN` | 409 | 주문 | 판매 시간이 아님 (오픈 전, 마감 후) |
 | `OUT_OF_STOCK` | 409 | 주문 | 품절. 재고를 오픈 여부보다 먼저 확인하므로, 재고가 없으면 마감 뒤에도 이 코드가 온다 |
+| `ALREADY_ORDERED` | 409 | 주문 | 이 이벤트에 유효한 주문이 이미 있음. 재고와 오픈 여부보다 먼저 확인한다. `data`에 기존 주문이 함께 온다 (아래 "주문") |
 | `ORDER_LOCK_TIMEOUT` / `ORDER_RETRY_EXHAUSTED` / `STOCK_NOT_LOADED` | 503 | 주문 | 요청이 몰리거나 재고가 준비되지 않아 처리하지 못함. 서버의 재고 처리 방식 설정에 따라 온다 |
 
 주의: 결제 오류는 전용 코드 없이 `NOT_FOUND`/`CONFLICT`와 한국어 메시지로 온다. 메시지 문구로 분기하지 말고 코드와 HTTP 상태로만 분기한다. 화면 문구는 프론트에서 정한다.
@@ -163,7 +165,10 @@ OrderCheckout = OrderSummary & {
   unitPrice: number, serverTime: LocalDateTime, pendingPaymentId: string | null,
   buyer: { name: string, phone: string /* 010-****-5678 */, email: string } | null
 }
+// 주문 만들기가 ALREADY_ORDERED(409)로 실패했을 때의 data
+ExistingOrder = { orderNo: string, displayStatus: 'AWAITING_PAYMENT' | 'PAID' | 'EXPIRED', payable: boolean, expiredAt: LocalDateTime }
 ```
+- 한 계정은 한 이벤트에 유효한 주문(결제 대기, 결제 완료)을 하나만 가질 수 있다 (백엔드 #50, #51). 또 주문하면 `ALREADY_ORDERED`와 `ExistingOrder`가 온다. `AWAITING_PAYMENT`면 그 `orderNo`로 결제를 이어 가고, `PAID`면 이미 산 것이고, `EXPIRED`면 서버가 정리한 뒤(30초마다) 다시 주문할 수 있다. 드물게 `data` 없이 올 수 있다 (그사이 주문이 만료된 경우).
 - 주문을 만들면 이벤트 재고 1개를 선점하고, 1분(`expiredAt`) 안에 결제하지 않으면 만료된다. 서버는 30초마다 만료된 주문을 정리하고 재고를 되돌리므로, 품절이던 이벤트의 재고가 다시 생길 수 있다.
 - `displayStatus`와 `payable`은 서버가 계산한다. 결제하기 버튼은 `payable`이 `true`일 때만 보여 준다. 기한이 지나면 정리 전이라도 `EXPIRED`로 온다.
 - `payment`는 `PAID`나 환불된(`CANCELLED`) 결제만 온다. 그 밖에는 `null`이다.
@@ -242,11 +247,11 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 | 6 | 결제 웹훅이 주문·결제를 `PAID`로 바꾸지 않음, 결제 상태 조회 API 없음 | 결제 성공을 확인할 수 없음 | **해결 (백엔드 #28, 결제 실패 상태는 #38)**: `POST /api/v1/payments/complete` (위 "결제 확인"). 프론트 결제 결과 화면이 쓰고, 완료는 `PAID`일 때만 보여 준다 |
 | 7 | 내 주문·상품 API 없음, 상품 엔티티 없음 | 내 상품 화면을 만들 수 없음 | `GET /api/v1/me/products`. **부분 해결 (백엔드 #41)**: 내 주문 목록·상세가 생겼다 (위 "주문"). **더 요청하지 않음 (ADR-018)**: 기프티콘은 관리자가 문자로 전달해서 구매한 기프티콘(쿠폰 번호 등)을 주는 API와 엔티티는 필요 없다 |
 | 8 | refresh 없음, 토큰 10분 만료 | 이벤트를 기다리거나 결제하는 중에 로그인이 풀림 | refresh 토큰 발급 API 또는 만료 시간 조정. (`/me`는 **해결 (백엔드 #27)**: `GET /api/v1/users/me`) |
-| 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드. **부분 해결 (백엔드 #35, #36)**: 오픈 여부(`EVENT_NOT_OPEN`)와 재고(`OUT_OF_STOCK`)를 검사한다. 중복 구매 검사는 아직 없다 (구매 제한 여부는 `docs/PRD.md` 미정) |
-| 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 채팅 서버와 주소가 다른 화면에서는 연결이 403으로 막힌다 (2026-12-20 로컬 채팅 서버로 확인: 다른 origin 403, 같은 주소 101). 채팅 내역 REST에도 CORS 헤더가 없다 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토. 개발 중에는 Vite 프록시로 같은 주소에서 부른다. 배포할 때는 같은 주소의 `/ws/chat`, `/api/v1/chats`, `/api/v1/admin/chats`를 채팅 서버로 넘기거나 백엔드가 프론트 주소를 허용해야 한다. (채팅 인증은 **해결 (백엔드 #25)**: CONNECT에 Bearer 토큰) |
+| 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드. **해결 (오픈 여부·재고는 백엔드 #35, #36, 중복 주문은 #50, #51)**: `EVENT_NOT_OPEN`, `OUT_OF_STOCK`, `ALREADY_ORDERED`로 알려 준다 (위 "주문") |
+| 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토. (채팅 인증은 **해결 (백엔드 #25)**: CONNECT에 Bearer 토큰) |
 | 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |
-| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | **요청**: 주문 응답에 `expiredAt`(ISO-8601 + 오프셋)을 넣어 달라. 프론트는 오면 쓰고, 없으면 `serverNow() + 1분`을 쓴다. **부분 해결 (백엔드 #35, #36)**: 주문 응답에 `expiredAt`이 온다. 오프셋이 없어서 프론트는 아직 `serverNow() + 1분`을 쓴다 (5번) |
-| 13 | 공개 이벤트 응답에 상품 이름·남은 수량이 없고, 사용자용 이벤트 상세 API가 없음 (백엔드 주석: 비로그인 공개라서 일부러 뺐다) | 무엇을 파는지, 몇 개 남았는지 보여 줄 수 없음. 품절 표시 불가 | 공개해도 되는 필드(`productName`, `remainingStock`)를 넣은 사용자용 상세 API. **부분 해결 (백엔드 #44)**: 로그인한 회원은 `GET /events/{eventId}/result`로 두 값을 볼 수 있다. **더 요청하지 않음 (ADR-019)**: 두 값은 로그인한 회원에게 상세 화면에서만 보여 준다. 비로그인용 상세 API와 `/result` 응답에 오픈·마감 시각을 넣는 것은 요청하지 않는다 |
+| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | **요청**: 주문 응답에 `expiredAt`(ISO-8601 + 오프셋)을 넣어 달라. 프론트는 오면 쓰고, 없으면 `serverNow() + 1분`을 쓴다. **부분 해결 (백엔드 #35, #36)**: 주문 응답에 `expiredAt`이 온다. 오프셋이 없어서 프론트는 아직 `serverNow() + 1분`을 쓴다 (5번). 결제 화면은 결제 전 확인 응답의 `expiredAt - serverTime`으로 남은 시간을 맞추고, 그 응답이 없을 때만 이 값을 쓴다 |
+| 13 | 공개 이벤트 응답에 상품 이름·남은 수량이 없고, 사용자용 이벤트 상세 API가 없음 (백엔드 주석: 비로그인 공개라서 일부러 뺐다) | 무엇을 파는지, 몇 개 남았는지 보여 줄 수 없음. 품절 표시 불가 | 공개해도 되는 필드(`productName`, `remainingStock`)를 넣은 사용자용 상세 API. **부분 해결 (백엔드 #44)**: 로그인한 회원은 `GET /events/{eventId}/result`로 두 값을 볼 수 있다. **더 요청하지 않음 (ADR-019)**: 두 값은 로그인한 회원에게만 보여 준다 (남은 수량은 상세 화면에서만). 비로그인용 상세 API와 `/result` 응답에 오픈·마감 시각을 넣는 것은 요청하지 않는다 |
 | 14 | PortOne 채널이 KG이니시스 V2라서 구매자 이름·휴대폰 번호·이메일이 없으면 결제창이 열리지 않는다 (2026-12-04 실제 백엔드로 확인: PortOne `BadRequest` "이니시스 V2 일반 결제의 경우 구매자 이메일은 필수 입력입니다") | 실제 결제를 할 수 없음 | **해결 (백엔드 #28)**: `POST /payments` 응답에 `buyer: { name, phone, email }`(주문한 회원 정보)가 온다. 프론트는 PortOne `customer`로 바꿔 넘긴다 |
 | 15 | 주문의 재고 차감 방식 기본값이 락 없음(`kift.order.stock-strategy`의 기본값 `no-lock`)이고, `application.yaml`에 다른 값이 없다 | 동시에 주문하면 재고보다 많이 팔릴 수 있음 | 배포 설정에서 동시성을 막는 방식(`pessimistic`, `conditional-update` 등)을 쓰는지 백엔드에 확인 |
 | 16 | 채팅 CONNECT의 토큰이 잘못됐거나 만료됐을 때 ERROR 프레임도 종료도 오지 않는다 (2026-12-20 로컬 채팅 서버로 확인: 유효한 토큰과 토큰 없음은 바로 `CONNECTED`, 잘못된 토큰은 20초 동안 무응답). 백엔드 `WebSocketConfig`의 `setPreserveReceiveOrder(true)`를 켜면 Spring(`OrderedMessageChannelDecorator`)이 인터셉터의 예외를 로그만 남기고 넘기기 때문으로 보인다 | 프론트가 거절된 이유를 알 수 없다. 거절된 연결이 서버에 남는다 | 인증에 실패하면 ERROR를 보내고 연결을 끊는다 (`StompAuthChannelInterceptor` 주석에 적힌 원래 의도). 그전까지 프론트는 10초 안에 연결되지 않으면 스스로 끊고 내 정보로 로그인 만료를 확인한다 |
