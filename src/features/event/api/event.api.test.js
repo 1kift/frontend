@@ -48,10 +48,22 @@ describe('getEventResult (GET /api/v1/events/{eventId}/result)', () => {
   it('가짜 응답: 오픈 전에는 당첨자가 없고, 오픈 뒤에는 당첨자만큼 수량이 줄어 있다', async () => {
     setNow(FIRST.openAt - 1_000)
     expect(await getEventResult(FIRST.eventId)).toMatchObject({ totalStock: 10, remainingStock: 10, winners: [] })
-    setNow(FIRST.closeAt)
+    setNow(FIRST.openAt)
     const result = await getEventResult(FIRST.eventId)
     expect(result).toMatchObject({ eventId: FIRST.eventId, productName: '아메리카노', price: 1000, remainingStock: 7 })
     expect(result.winners).toHaveLength(3)
+  })
+
+  it('가짜 응답: 오픈 1~2분에는 모두 결제 중이고, 마감 5분 전부터 품절이다', async () => {
+    const stockAt = async (now) => {
+      setNow(now)
+      const { remainingStock, winners } = await getEventResult(FIRST.eventId)
+      return [remainingStock, winners.length]
+    }
+    expect(await stockAt(FIRST.openAt + 60_000)).toEqual([0, 3])
+    expect(await stockAt(FIRST.openAt + 120_000)).toEqual([7, 3])
+    expect(await stockAt(FIRST.closeAt - 5 * 60_000)).toEqual([0, 10])
+    expect(await stockAt(FIRST.closeAt)).toEqual([0, 10])
   })
 
   it('없는 이벤트면 404 ApiError', async () => {

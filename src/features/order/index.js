@@ -49,6 +49,8 @@ export { default as OrderList } from './components/OrderList.vue'
 //     expiresAt은 주문 응답의 expiredAt, 오프셋이 없으면(지금 백엔드) 요청 직전 serverNow() + 1분이다.
 //   purchasing: Ref<boolean>  요청 중이거나 성공한 뒤(이동 전)에 true. 구매 버튼의 loading에 넘긴다.
 //   errorMessage: Ref<string | null>
+//   outOfStock: Ref<boolean>  남은 수량이 없어서 실패했으면 true. 페이지가 수량을 다시 불러온다.
+//   clearError(): errorMessage와 outOfStock을 지운다
 //
 // toCheckoutQuery(expiresAt: number | null) → { expiresAt: string } (null이면 {})
 //   체크아웃 주소의 쿼리. parseExpiresAt의 반대. 페이지가 이렇게 이동한다:

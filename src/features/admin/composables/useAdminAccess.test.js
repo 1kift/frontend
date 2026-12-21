@@ -11,7 +11,7 @@ import { useAdminAccess } from './useAdminAccess'
 let wrapper
 afterEach(() => {
   wrapper.unmount()
-  sessionStorage.clear()
+  localStorage.clear()
 })
 
 function respondMe(respond) {
@@ -21,7 +21,7 @@ const meOf = (role) => () =>
   HttpResponse.json({ success: true, data: { email: 'a@b.co', name: '이름', nickname: '닉네임', phone: '', role } })
 
 function setup() {
-  sessionStorage.setItem('kift.accessToken', 'token')
+  localStorage.setItem('kift.accessToken', 'token')
   let state
   const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
   wrapper = mount(

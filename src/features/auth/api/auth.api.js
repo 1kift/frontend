@@ -20,7 +20,7 @@ export function checkAvailability(field, value, { signal } = {}) {
   return request(`/api/v1/auth/check/${field}?${new URLSearchParams({ value })}`, availabilitySchema, { signal })
 }
 
-/** 내 정보. 로그인이 필요하다. */
-export function getMe({ signal } = {}) {
-  return request('/api/v1/users/me', userSchema, { signal })
+/** 내 정보. 로그인이 필요하다. handleUnauthorized가 false면 401이어도 로그인 화면으로 보내지 않는다. */
+export function getMe({ signal, handleUnauthorized } = {}) {
+  return request('/api/v1/users/me', userSchema, { signal, handleUnauthorized })
 }

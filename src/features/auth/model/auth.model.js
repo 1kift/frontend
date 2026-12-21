@@ -19,6 +19,29 @@ export function toSafeRedirect(value) {
   return url.pathname + url.search + url.hash
 }
 
+const EXPIRY_MARGIN_MS = 1000
+const EXPIRY_RECHECK_MS = 60_000
+
+/** 액세스 토큰(JWT)에 적힌 만료 시각 (epoch ms). 읽을 수 없으면 null */
+function getTokenExpiresAt(token) {
+  try {
+    const { exp } = JSON.parse(atob(token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')))
+    return Number.isFinite(exp) ? exp * 1000 : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 로그인이 만료됐는지 서버에 물어볼 때까지 기다릴 시간(ms). 만료 시각을 읽을 수 없으면 false(묻지 않는다).
+ * 만료됐다고 여기서 정하지 않는다: 기기 시계가 빠르면 아직 쓸 수 있는 토큰이다. 그때는 1분마다 다시 묻는다.
+ */
+export function expiryCheckDelay(token, now) {
+  const expiresAt = getTokenExpiresAt(token)
+  if (expiresAt === null) return false
+  return expiresAt > now ? expiresAt - now + EXPIRY_MARGIN_MS : EXPIRY_RECHECK_MS
+}
+
 /** 로그인 실패 → 화면 문구. 이메일과 비밀번호 중 무엇이 틀렸는지는 서버도 알려 주지 않는다. */
 export function loginErrorMessage(error) {
   if (error?.code === 'LOGIN_FAILED') return '이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.'

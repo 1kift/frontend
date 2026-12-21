@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/auth/`, `src/pages/LoginPage.vue`, `src/pages/SignupPage.vue`, `src/mocks/handlers/auth.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 로그인, 회원가입, 로그인 가드가 있다. 2026-12-16에 실제 백엔드(`98ce1db`)에 붙여 화면에서 로그인과 로그아웃을 확인했다. 회원가입, 중복 검사, 토큰 만료는 같은 백엔드의 API를 직접 불러 응답을 확인했다: 가입 성공, 이메일·닉네임·휴대폰 중복, 필드별 검증 실패, 만료된 토큰으로 내 정보(`TOKEN_EXPIRED`)와 공개 API(200, 로그인 화면으로 보내지 않는다). 이 셋을 화면에서 눌러 보지는 않았다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
+| 상태 | 로그인, 회원가입, 로그인 가드가 있다. 2026-12-16에 실제 백엔드(`98ce1db`)에 붙여 화면에서 로그인과 로그아웃을 확인했다. 회원가입, 중복 검사, 토큰 만료는 같은 백엔드의 API를 직접 불러 응답을 확인했다: 가입 성공, 이메일·닉네임·휴대폰 중복, 필드별 검증 실패, 만료된 토큰으로 내 정보(`TOKEN_EXPIRED`)와 공개 API(200, 로그인 화면으로 보내지 않는다). 회원가입과 중복 검사는 화면에서 눌러 보지 않았다. 토큰 만료는 2026-12-20에 로컬 백엔드로 10분을 기다려 확인했다: 가만히 둔 홈은 헤더와 채팅이 로그인 전 모습으로 바뀌고, 내 상품은 로그인 화면으로 갔다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
 | 쓰는 곳 | `pages/LoginPage.vue`, `pages/SignupPage.vue`, 공통 헤더(`src/app/AppHeader.vue`의 로그인 상태와 로그아웃), 라우터의 로그인 필요 화면(`meta.requiresAuth`), chat(STOMP 연결 토큰) |
 | 쓰는 백엔드 API | `POST /api/v1/auth/signup`, `POST /api/v1/auth/login`, `GET /api/v1/auth/check/{email,nickname,phone}`, `GET /api/v1/users/me`. 내 정보 수정·탈퇴·비밀번호 확인 API는 화면이 없어서 아직 계약에 없다 |
 | 가짜 응답 | `src/mocks/handlers/auth.js`. 시드 계정 `user1@gmail.com` / `asdf1234`로 로그인된다. 가입한 계정은 새로고침하면 사라진다 |
@@ -13,10 +13,11 @@
 ## 공개하는 것 (`index.js`)
 | 이름 | 하는 일 |
 |---|---|
-| `useAuth()` | `{ isLoggedIn, logout }` |
+| `useAuth()` | `{ isLoggedIn, loginExpired, logout }`. 만료되면 `isLoggedIn`은 `false`, `loginExpired`는 `true`가 된다 |
 | `useMeQuery()` | 내 정보 `{ email, name, nickname, phone, role }`. 로그인했을 때만 부른다 |
+| `useQuietMeQuery()` | 같은 내 정보. 로그인이 만료되면 로그아웃 상태로 바꾸고, 로그인이 필요한 화면에서만 로그인 화면으로 보낸다. 로그인 없이도 보는 화면에서 쓴다 (공통 헤더의 관리자 메뉴, 채팅) |
 | `getAccessToken()` | chat의 STOMP CONNECT 헤더 전용. 로그인하지 않았으면 `null` |
-| `installAuth({ router })` | 앱 시작 때 한 번. 토큰 provider, 401 처리, 로그인 가드 |
+| `installAuth({ router })` | 앱 시작 때 한 번. 토큰 provider, 401 처리, 로그인 가드, 다른 탭과 로그인 상태 맞추기 |
 | `useLogin()` | `{ login({ email, password }), loggingIn, errorMessage }`. 성공 뒤에도 `loggingIn`은 `true`로 남는다 |
 | `toSafeRedirect(value)` | 주소의 `?redirect=` 값 → 우리 사이트 경로. 바깥 주소면 `/` |
 | `AuthLoginForm` | 로그인 폼. props `loading`, `errorMessage` / emits `submit` |
@@ -24,8 +25,10 @@
 | `AuthSignupForm` | 회원가입 폼. props `modelValue`, `fieldErrors`, `loading`, `errorMessage` / emits `update:modelValue`, `submit` |
 
 ## 주의할 점
-- 토큰은 Pinia + sessionStorage에 둔다 (ADR-006). `shared/api/http.js`에 `setAuthTokenProvider`, `setUnauthorizedHandler`로 연결한다. 다른 feature가 토큰을 직접 읽지 않게 한다. 예외는 `http.js`를 지나지 않는 chat의 STOMP 연결 하나다 (`getAccessToken()`).
-- `http.js`는 모든 401에서 401 처리를 부른다. 로그인 실패(`LOGIN_FAILED`)도 401이므로, 로그인 화면에서는 다시 이동시키지 않는다.
+- 토큰은 Pinia + localStorage에 둔다 (ADR-006). 새 탭도 로그인된 채로 열리고, 한 탭에서 로그인·로그아웃하면 `storage` 이벤트로 다른 탭도 바뀐다 (`installAuth`, `syncToken`). 이때 로그인이 필요한 화면은 로그인 화면으로 보내고, 결제 화면(`meta.logoOnly`)은 그대로 둔다. `shared/api/http.js`에 `setAuthTokenProvider`, `setUnauthorizedHandler`로 연결한다. 다른 feature가 토큰을 직접 읽지 않게 한다. 예외는 `http.js`를 지나지 않는 chat의 STOMP 연결 하나다 (`getAccessToken()`).
+- `http.js`는 401에서 401 처리를 부른다. 로그인 실패(`LOGIN_FAILED`)도 401이므로, 로그인 화면에서는 다시 이동시키지 않고 토큰도 지우지 않는다 (다른 탭의 로그인까지 풀리지 않게).
+- 예외는 `handleUnauthorized: false`로 보낸 요청 하나다 (`useQuietMeQuery`). 쿼리 키를 `useMeQuery`와 나눠 둔다: 같으면 요청이 합쳐져서 `useMeQuery`의 401 처리가 사라진다.
+- 화면을 켜 둔 채 가만히 있으면 서버에 묻는 요청이 없어 만료를 알 수 없다. 그래서 `useQuietMeQuery`가 토큰에 적힌 만료 시각(`exp`) 1초 뒤에 한 번 더 묻는다 (`expiryCheckDelay`). 만료됐다고 화면이 정하지 않고 서버의 401로만 판단한다. 결제 화면(`meta.logoOnly`)에는 이 조회가 없어서 결제 중에 로그인 화면으로 보내지 않는다.
 - 중복 검사는 입력 중 안내일 뿐이다. 검사가 실패해도 가입을 막지 않고, 가입할 때 서버가 돌려주는 `DUPLICATE_*`로 판단한다.
 - 가입 응답에는 토큰이 없다. 가입하면 `/login?joined=1`로 보내 직접 로그인하게 한다.
 - 로그인 뒤 돌아갈 `?redirect=` 값은 누구나 바꿀 수 있다. 우리 사이트 경로만 받는다 (`toSafeRedirect`).

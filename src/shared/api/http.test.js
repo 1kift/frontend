@@ -87,6 +87,21 @@ describe('request', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce()
   })
 
+  it('handleUnauthorized: false면 401이어도 처리 함수를 부르지 않고 실패만 알린다', async () => {
+    const onUnauthorized = vi.fn()
+    setUnauthorizedHandler(onUnauthorized)
+    server.use(
+      http.get('*/api/v1/me', () =>
+        HttpResponse.json({ success: false, error: { code: 'TOKEN_EXPIRED', message: '만료' } }, { status: 401 }),
+      ),
+    )
+    await expect(request('/api/v1/me', itemSchema, { handleUnauthorized: false })).rejects.toMatchObject({
+      code: 'TOKEN_EXPIRED',
+      status: 401,
+    })
+    expect(onUnauthorized).not.toHaveBeenCalled()
+  })
+
   it('응답 data가 스키마와 다르면 INVALID_RESPONSE', async () => {
     server.use(http.get('*/api/v1/items/1', () => HttpResponse.json({ success: true, data: { id: 123 } })))
     await expect(request('/api/v1/items/1', itemSchema)).rejects.toMatchObject({

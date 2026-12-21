@@ -91,7 +91,7 @@ features/<feature>/
 | 수량 | `number` | 정수 |
 | 시각 | `number` | epoch ms. 백엔드 `LocalDateTime`은 schema에서 Asia/Seoul로 해석해 변환. 비교는 `serverNow()`와 |
 | ID | `string` | UUID(`eventId`, `orderNo`)나 code(상품) 그대로. 백엔드가 숫자 ID를 요구하는 곳(`docs/API.md` 협의 필요 3)은 schema·api 파일 안에서만 다루고 바깥에 내보내지 않는다 |
-| 상태 | 문자열 상수 | `model/`에 `export const EVENT_PHASE = Object.freeze({ SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' })`처럼 정의하고, 코드에 `'open'` 같은 문자열을 직접 쓰지 않는다 (화면용 상태는 model에서 계산) |
+| 상태 | 문자열 상수 | `model/`에 `export const EVENT_PHASE = Object.freeze({ SCHEDULED: 'scheduled', OPEN: 'open', ALL_RESERVED: 'allReserved', SOLD_OUT: 'soldOut', CLOSED: 'closed' })`처럼 정의하고, 코드에 `'open'` 같은 문자열을 직접 쓰지 않는다 (화면용 상태는 model에서 계산) |
 | 목록 | 배열 또는 페이지 | 페이지는 `{ items: [...], page: 숫자, hasNext: 불리언 }` (백엔드 `PageResponse` 변환) |
 
 - 값의 모양은 `<feature>.schema.js`의 zod 스키마 한 곳에서만 정한다. 다른 파일에서 같은 모양을 다시 정의하지 않는다. 편집기 자동완성이 필요하면 schema 파일에 JSDoc `@typedef`를 둘 수 있다.
@@ -158,8 +158,8 @@ const emit = defineEmits(['submit'])
 ## 6. API 통신
 - 모든 요청은 `shared/api/http.js`를 지난다: base URL, `Authorization: Bearer`, JSON, 타임아웃.
 - 응답 처리: HTTP 응답 → envelope 검증 → `success: false`면 `ApiError` → `data`를 feature schema로 검증·변환해서 반환.
-- 401은 `http.js`가 공통 처리한다: 토큰 제거 → 로그인 화면으로 이동(돌아올 경로 보존).
-- 개발 서버는 Vite 프록시로 `/api`를 `localhost:8080`에 넘긴다.
+- 401은 `http.js`가 공통 처리한다: 토큰 제거 → 로그인 화면으로 이동(돌아올 경로 보존). 사용자가 누르지 않았고 없어도 화면을 볼 수 있는 조회만 `handleUnauthorized: false`로 이 처리를 끈다 (공통 헤더의 관리자 메뉴, 홈의 채팅).
+- 개발 서버는 Vite 프록시로 `/api`를 `localhost:8080`에 넘긴다. 채팅 서버의 `/api/v1/chats`, `/api/v1/admin/chats`, `/ws/chat`은 `127.0.0.1:8081`로 넘긴다.
 
 ## 7. 결제 흐름
 화면이 어떤 순서로 이어지는지만 적는다. 요청·응답 모양, PortOne 인자 변환, 백엔드와 협의 중인 것은 `docs/API.md`가 원본이다 ("엔드포인트", "결제 요청 값 변환", 협의 3·6·12·14).
@@ -173,11 +173,13 @@ const emit = defineEmits(['submit'])
 ```
 - PortOne SDK는 `features/payment` 안에서만 import한다.
 - 주문 만료(생성 후 1분) 이후에는 결제 요청을 보내지 않는다.
-- 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 주문 응답의 `expiredAt`을, 없으면 `serverNow() + 1분`을 넘긴다 (`docs/API.md` 협의 필요 12, ADR-013).
+- 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 주문 응답의 `expiredAt`을, 없으면 `serverNow() + 1분`을 넘긴다 (`docs/API.md` 협의 필요 12, ADR-013). 내 상품에서는 `expiresAt` 없이 들어온다. 체크아웃은 결제 전 확인(`GET /orders/{orderNo}/checkout`)이 준 마감 시각을 먼저 쓰고, 주소의 값은 그 응답이 없을 때만 쓴다.
 - 결제 완료는 결과 화면이 서버 확인(`/payments/complete`)이 `PAID`라고 할 때만 보여 준다 (`docs/API.md` 협의 필요 6). 주소에 붙은 PortOne `code`·`message`는 사용자가 바꿀 수 있어서 쓰지 않는다.
 
 ## 8. 채팅
-- `features/chat`이 `@stomp/stompjs`로 `/ws/chat`에 연결, `/topic/chat` 구독, `/app/chat/send` 발행.
+- `features/chat`이 `@stomp/stompjs`로 `/ws/chat`에 연결, `/topic/chat`·`/topic/chat/events`·`/user/queue/errors` 구독, `/app/chat/send` 발행. 화면과 연결 규칙은 ADR-021.
+- 연결 코드는 `api/chat.api.js`의 `connectChat`에 있다. 받은 것은 schema로 바꿔서 콜백으로 넘기고, 다시 연결하는 시점은 `composables/useChatRoom.js`가 정한다.
+- 연결할 때마다 구독을 먼저 하고 최근 내역을 불러온다. 그사이 온 것은 보관했다가 내역 위에 다시 반영한다. 그래서 놓치거나 두 번 보이는 메시지가 없고, 끊긴 동안 숨긴 채팅도 사라진다.
 - 채팅 서버 에러 형식(`{ code, message }`)은 `features/chat/api`에서 `ApiError`로 바꾼다.
 
 ## 9. 테스트 전략
@@ -188,5 +190,5 @@ const emit = defineEmits(['submit'])
 | `composables/` | `vi.useFakeTimers()` + MSW | jsdom |
 | `components/` | Vue Test Utils로 props 넣고 렌더, emit 확인 | jsdom |
 
-- 실제 백엔드, PortOne, WebSocket 서버에 연결하지 않는다.
+- 실제 백엔드, PortOne, WebSocket 서버에 연결하지 않는다. 채팅은 `src/mocks/handlers/chat.js`의 가짜 STOMP 서버를 쓴다.
 - 시간 의존 테스트는 가짜 타이머를 쓴다.

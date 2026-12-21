@@ -112,6 +112,7 @@ describe('구매(주문 만들기)', () => {
     it('단계마다 정해진 문구', () => {
       expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.SCHEDULED })).toBe('12:00 오픈')
       expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.OPEN })).toBe('1,000원에 구매하기')
+      expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.ALL_RESERVED })).toBe('모두 결제 중이에요')
       expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.SOLD_OUT })).toBe('모두 팔렸어요')
       expect(purchaseButtonLabel({ ...base, phase: EVENT_PHASE.CLOSED })).toBe('이벤트가 끝났어요')
     })

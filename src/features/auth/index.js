@@ -3,17 +3,23 @@
 
 // ── 다른 feature와 페이지가 쓰는 것
 //
-// useAuth() → { isLoggedIn, logout }
-//   isLoggedIn: ComputedRef<boolean>  토큰을 갖고 있는지. 만료됐는지는 서버가 401로 알려 준다.
+// useAuth() → { isLoggedIn, loginExpired, logout }
+//   isLoggedIn: ComputedRef<boolean>  토큰을 갖고 있는지. 서버가 401로 만료를 알려 주면 false가 된다.
+//   loginExpired: ComputedRef<boolean>  로그아웃한 것이 아니라 만료돼서 isLoggedIn이 false가 됐는지 (안내 문구용)
 //   logout(): void  토큰을 지운다. 내 정보도 더는 보이지 않는다. 서버 로그아웃 API는 없다. 화면 이동은 페이지가 한다.
 //
 // useMeQuery() → vue-query 결과. data: { email, name, nickname, phone, role: 'USER' | 'ADMIN' }
 //   GET /api/v1/users/me. 로그인했을 때만 부른다.
 //
+// useQuietMeQuery() → useMeQuery와 같은 결과
+//   로그인이 만료되면(401) 로그아웃 상태로만 바꾼다 (loginExpired). 지금 화면이 로그인이 필요한 화면이면
+//   installAuth가 로그인 화면으로 보내고, 아니면 그대로 머문다. 토큰의 만료 시각이 지나면 스스로 한 번 더 확인한다.
+//   로그인 없이도 보는 화면(홈)에서, 없어도 되는 정보를 얻을 때만 쓴다 (공통 헤더의 관리자 메뉴, 채팅).
+//
 // getAccessToken(): string | null
 //   채팅의 STOMP CONNECT 헤더 전용 (shared/api/http.js를 지나지 않는 유일한 연결).
 //   REST 요청에는 쓰지 않는다: http.js가 알아서 싣는다. 값을 저장하지 말고 연결할 때마다 부른다.
-export { useMeQuery } from './api/auth.queries'
+export { useMeQuery, useQuietMeQuery } from './api/auth.queries'
 export { useAuth } from './composables/useAuth'
 export { getAccessToken } from './model/auth.store'
 

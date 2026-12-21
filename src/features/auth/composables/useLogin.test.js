@@ -28,7 +28,7 @@ function setup() {
   return result
 }
 
-beforeEach(() => sessionStorage.clear())
+beforeEach(() => localStorage.clear())
 
 describe('useLogin', () => {
   it('성공하면 토큰을 보관하고 true. 화면이 바뀔 때까지 잠긴 채로 둔다', async () => {

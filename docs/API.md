@@ -179,14 +179,14 @@ ExistingOrder = { orderNo: string, displayStatus: 'AWAITING_PAYMENT' | 'PAID' | 
 | 항목 | 값 |
 |---|---|
 | STOMP 엔드포인트 | `ws://127.0.0.1:8081/ws/chat` (SockJS 없음). 서버 실행에 Redis(6379)와 server-api가 쓰는 MySQL이 필요하다 |
-| 인증 | CONNECT 프레임 헤더 `Authorization: Bearer <accessToken>`. 헤더가 없으면 읽기 전용으로 접속된다. 토큰이 잘못됐거나 만료됐거나 탈퇴한 회원이면 연결이 거부된다. 접속 뒤 토큰이 만료되면 보낼 때마다 `TOKEN_EXPIRED` 에러가 온다 (연결은 유지) |
+| 인증 | CONNECT 프레임 헤더 `Authorization: Bearer <accessToken>`. 헤더가 없으면 읽기 전용으로 접속된다. 토큰이 잘못됐거나 만료됐거나 탈퇴한 회원이면 연결되지 않는다. 이때 **아무 응답도 오지 않고 끊기지도 않는다** (협의 16). 그래서 프론트는 내 정보(`/users/me`)의 401로 만료를 확인한다. 접속 뒤 토큰이 만료되면 보낼 때마다 `TOKEN_EXPIRED` 에러가 온다 (연결은 유지) |
 | 발행 | `/app/chat/send` `{ content (1~255자) }`. 닉네임은 보내지 않는다 (서버가 회원 정보에서 찾는다). 로그인하지 않았으면 `UNAUTHORIZED` 에러가 온다 |
 | 구독 | `/topic/chat` → `{ chatId, nickname, content, createdAt, role: "USER" \| "ADMIN" }` |
 | 숨김·가림 구독 | `/topic/chat/events` → `{ eventType, chatId }`. `CHAT_HIDDEN`이면 그 채팅을 화면에서 지우고, `CHAT_MASKED`면 내용을 `*****`로 바꾼다 |
 | 에러 구독 | `/user/queue/errors` → `{ code, message, sanctionType?, expiresAt? }` (아래 "채팅 에러". REST envelope와 형식이 다르다) |
 | 최근 내역 | `GET /api/v1/chats` (8081) → 최근 24시간 중 마지막 30개 (envelope 형식, 인증 없음). 모양은 `/topic/chat`과 같다. 숨긴 채팅은 빠지고 가린 채팅은 `*****`로 온다 |
 
-발행은 `/app/chat/send`, 구독은 위의 세 곳만 된다. 다른 목적지를 쓰면 연결이 끊긴다.
+발행은 `/app/chat/send`, 구독은 위의 세 곳만 된다. 백엔드 코드는 다른 목적지를 거부한다. 다만 거부를 알려 주지 않을 수 있다 (협의 16).
 
 ### 채팅 에러
 | 코드 | 의미 |
@@ -250,7 +250,8 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 | 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드. **해결 (오픈 여부·재고는 백엔드 #35, #36, 중복 주문은 #50, #51)**: `EVENT_NOT_OPEN`, `OUT_OF_STOCK`, `ALREADY_ORDERED`로 알려 준다 (위 "주문") |
 | 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토. (채팅 인증은 **해결 (백엔드 #25)**: CONNECT에 Bearer 토큰) |
 | 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |
-| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | **요청**: 주문 응답에 `expiredAt`(ISO-8601 + 오프셋)을 넣어 달라. 프론트는 오면 쓰고, 없으면 `serverNow() + 1분`을 쓴다. **부분 해결 (백엔드 #35, #36)**: 주문 응답에 `expiredAt`이 온다. 오프셋이 없어서 프론트는 아직 `serverNow() + 1분`을 쓴다 (5번) |
-| 13 | 공개 이벤트 응답에 상품 이름·남은 수량이 없고, 사용자용 이벤트 상세 API가 없음 (백엔드 주석: 비로그인 공개라서 일부러 뺐다) | 무엇을 파는지, 몇 개 남았는지 보여 줄 수 없음. 품절 표시 불가 | 공개해도 되는 필드(`productName`, `remainingStock`)를 넣은 사용자용 상세 API. **부분 해결 (백엔드 #44)**: 로그인한 회원은 `GET /events/{eventId}/result`로 두 값을 볼 수 있다. **더 요청하지 않음 (ADR-019)**: 두 값은 로그인한 회원에게 상세 화면에서만 보여 준다. 비로그인용 상세 API와 `/result` 응답에 오픈·마감 시각을 넣는 것은 요청하지 않는다 |
+| 12 | 주문 만료 시각을 응답으로 주지 않음 (서버 `OrderEntity.expiredAt`에는 있음) | 결제 화면이 남은 시간을 정확히 모름. 지금은 주문 직후 프론트가 `serverNow() + 1분`을 계산해 넘긴다 | **요청**: 주문 응답에 `expiredAt`(ISO-8601 + 오프셋)을 넣어 달라. 프론트는 오면 쓰고, 없으면 `serverNow() + 1분`을 쓴다. **부분 해결 (백엔드 #35, #36)**: 주문 응답에 `expiredAt`이 온다. 오프셋이 없어서 프론트는 아직 `serverNow() + 1분`을 쓴다 (5번). 결제 화면은 결제 전 확인 응답의 `expiredAt - serverTime`으로 남은 시간을 맞추고, 그 응답이 없을 때만 이 값을 쓴다 |
+| 13 | 공개 이벤트 응답에 상품 이름·남은 수량이 없고, 사용자용 이벤트 상세 API가 없음 (백엔드 주석: 비로그인 공개라서 일부러 뺐다) | 무엇을 파는지, 몇 개 남았는지 보여 줄 수 없음. 품절 표시 불가 | 공개해도 되는 필드(`productName`, `remainingStock`)를 넣은 사용자용 상세 API. **부분 해결 (백엔드 #44)**: 로그인한 회원은 `GET /events/{eventId}/result`로 두 값을 볼 수 있다. **더 요청하지 않음 (ADR-019)**: 두 값은 로그인한 회원에게만 보여 준다 (남은 수량은 상세 화면에서만). 비로그인용 상세 API와 `/result` 응답에 오픈·마감 시각을 넣는 것은 요청하지 않는다 |
 | 14 | PortOne 채널이 KG이니시스 V2라서 구매자 이름·휴대폰 번호·이메일이 없으면 결제창이 열리지 않는다 (2026-12-04 실제 백엔드로 확인: PortOne `BadRequest` "이니시스 V2 일반 결제의 경우 구매자 이메일은 필수 입력입니다") | 실제 결제를 할 수 없음 | **해결 (백엔드 #28)**: `POST /payments` 응답에 `buyer: { name, phone, email }`(주문한 회원 정보)가 온다. 프론트는 PortOne `customer`로 바꿔 넘긴다 |
 | 15 | 주문의 재고 차감 방식 기본값이 락 없음(`kift.order.stock-strategy`의 기본값 `no-lock`)이고, `application.yaml`에 다른 값이 없다 | 동시에 주문하면 재고보다 많이 팔릴 수 있음 | 배포 설정에서 동시성을 막는 방식(`pessimistic`, `conditional-update` 등)을 쓰는지 백엔드에 확인 |
+| 16 | 채팅 CONNECT의 토큰이 잘못됐거나 만료됐을 때 ERROR 프레임도 종료도 오지 않는다 (2026-12-20 로컬 채팅 서버로 확인: 유효한 토큰과 토큰 없음은 바로 `CONNECTED`, 잘못된 토큰은 20초 동안 무응답). 백엔드 `WebSocketConfig`의 `setPreserveReceiveOrder(true)`를 켜면 Spring(`OrderedMessageChannelDecorator`)이 인터셉터의 예외를 로그만 남기고 넘기기 때문으로 보인다 | 프론트가 거절된 이유를 알 수 없다. 거절된 연결이 서버에 남는다 | 인증에 실패하면 ERROR를 보내고 연결을 끊는다 (`StompAuthChannelInterceptor` 주석에 적힌 원래 의도). 그전까지 프론트는 10초 안에 연결되지 않으면 스스로 끊고 내 정보로 로그인 만료를 확인한다 |
