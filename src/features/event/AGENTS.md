@@ -18,15 +18,15 @@
 | `eventErrorMessage(error)` | 불러오기 실패 → 화면 문구 |
 | `useUpcomingEventQuery()` | 진행 중이거나 다음에 열릴 이벤트 한 건. 없으면 `data`가 `null` |
 | `useEventListQuery()` | 전체 이벤트 목록 (무한 조회). `data`는 이벤트 배열 |
-| `useUpcomingEvent()` | 홈 위쪽 이벤트. `{ event, phase, now, loading, errorMessage, retry }`. 단계는 1초마다 바뀌고, 마감되면 5~10초 뒤부터 다음 이벤트가 올 때까지 다시 불러온다 |
-| `EventFeature` | 이벤트 한 건 카드. props `event`, `phase`, `now` / 슬롯 `action`(페이지가 order의 구매 버튼을 넣는다) |
+| `useUpcomingEvent({ loggedIn })` | 홈 위쪽 이벤트. `{ event, phase, productName, now, loading, errorMessage, retry }`. `productName`은 로그인했을 때만 이벤트마다 한 번 불러오고, 모르면 `null`이다. 단계는 1초마다 바뀌고, 마감되면 5~10초 뒤부터 다음 이벤트가 올 때까지 다시 불러온다 |
+| `EventFeature` | 이벤트 한 건 카드. props `event`, `phase`, `now`, `productName`(진행 중일 때 제목. 없으면 "지금 살 수 있어요") / 슬롯 `action`(페이지가 order의 구매 버튼을 넣는다) |
 | `EventList` | 전체 이벤트 목록. props `events`, `now`. 한 줄을 누르면 상세(`event-detail`)로 간다 |
 | `useEventDetail(eventId)` | 상세 화면의 이벤트. `{ event, phase, now, loading, notFound, errorMessage, retry }`. 결과 응답에 목록의 시각을 합친다. 오픈부터 마감 2분 뒤까지 10~15초마다 수량과 당첨자를 다시 불러온다 |
 | `EventDetail` | 이벤트 상세. props `event`, `phase`, `now`. 오픈 전은 전체 수량, 진행 중은 남은 수량까지, 마감 뒤는 당첨자를 보여 준다 |
 
 ## 주의할 점
-- 공개 응답은 `{ eventId, price, openAt, closeAt, status }`뿐이라 홈에는 상품 이름과 남은 수량을 보여 주지 않는다. 가짜 값을 지어내지 않는다.
-- 상품 이름, 수량, 당첨자는 로그인한 회원에게 상세 화면에서만 보여 준다 (2026-12-17 event 담당자 결정. 로그인하지 않으면 상세를 볼 수 없다). `GET /events/{eventId}`는 관리자 전용이라 쓰지 않는다.
+- 공개 응답은 `{ eventId, price, openAt, closeAt, status }`뿐이라, 로그인하지 않으면 홈에 상품 이름을 보여 주지 않는다. 남은 수량은 홈에 보여 주지 않는다. 가짜 값을 지어내지 않는다.
+- 상품 이름, 수량, 당첨자는 로그인한 회원에게 상세 화면에서 보여 준다 (2026-12-17 event 담당자 결정. 로그인하지 않으면 상세를 볼 수 없다). 상품 이름만 홈의 진행 중 이벤트 제목에도 쓴다 (2026-12-21 결정, ADR-019). 이때 결과 응답의 401은 로그인 화면으로 보내지 않는다 (`handleUnauthorized: false`). `GET /events/{eventId}`는 관리자 전용이라 쓰지 않는다.
 - 결과 응답(`/result`)에는 오픈·마감 시각이 없다. 그래서 `getEventSchedule`이 목록을 앞에서부터 찾는다. 이벤트가 쌓이면 요청이 늘어나므로, 응답에 `openAt`·`closeAt`이 생기면 이 함수를 지운다.
 - 구매는 홈에서 바로 한다 (`docs/PRD.md` 사용자 흐름). 상세 화면에는 구매 버튼이 없다.
 - 홈(`EventListPage.vue`)은 chat의 `ChatLayout` 안에 이벤트 내용을 넣는다 (ADR-021). 넓은 화면에서는 12칸 중 8칸만 쓴다.

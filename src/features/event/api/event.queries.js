@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/vue-query'
-import { toValue } from 'vue'
+import { computed, toValue } from 'vue'
 import { isEventNotFound } from '../model/event.model'
 import { getEventResult, getEvents, getEventSchedule, getUpcomingEvent } from './event.api'
 
@@ -40,6 +40,25 @@ export function useUpcomingEventQuery() {
   return useQuery({
     queryKey: ['event', 'upcoming'],
     queryFn: ({ signal }) => getUpcomingEvent({ signal }),
+  })
+}
+
+/**
+ * 홈에 보여 줄 상품 이름 (로그인 필요). 없어도 홈은 볼 수 있어서, 401이어도 로그인 화면으로 보내지 않는다.
+ * 이름은 바뀌지 않으니 이벤트마다 한 번만 부른다. 화면에서는 useUpcomingEvent를 쓴다.
+ * @param eventId 이벤트 ID 또는 null (ref나 getter)
+ * @param loggedIn 로그인했는지 (ref나 getter)
+ */
+export function useEventProductNameQuery(eventId, loggedIn) {
+  return useQuery({
+    queryKey: ['event', 'product-name', eventId],
+    queryFn: async ({ signal }) => {
+      const { productName } = await getEventResult(toValue(eventId), { signal, handleUnauthorized: false })
+      return productName
+    },
+    enabled: computed(() => Boolean(toValue(eventId)) && toValue(loggedIn)),
+    retry: shouldRetryDetail,
+    staleTime: Infinity,
   })
 }
 
