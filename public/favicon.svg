@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Kift favicon: 카지노 전구를 두른 잭팟 7. 색은 DESIGN.md 토큰 값만 쓴다 -->
+  <defs>
+    <radialGradient id="spot" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#a775ff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#a775ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- surface 바탕, tertiary-container 스포트라이트와 테두리 -->
+  <rect width="64" height="64" rx="14" fill="#11131c"/>
+  <rect width="64" height="64" rx="14" fill="url(#spot)"/>
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#a775ff" stroke-width="3"/>
+  <!-- 전구: secondary-container와 primary-container를 번갈아 -->
+  <g fill="#fdd000">
+    <circle cx="8" cy="8" r="2.4"/><circle cx="27.2" cy="8" r="2.4"/><circle cx="46.4" cy="8" r="2.4"/>
+    <circle cx="56" cy="17.6" r="2.4"/><circle cx="56" cy="36.8" r="2.4"/><circle cx="56" cy="56" r="2.4"/>
+    <circle cx="36.8" cy="56" r="2.4"/><circle cx="17.6" cy="56" r="2.4"/><circle cx="8" cy="46.4" r="2.4"/>
+    <circle cx="8" cy="27.2" r="2.4"/>
+  </g>
+  <g fill="#ff5633">
+    <circle cx="17.6" cy="8" r="2.4"/><circle cx="36.8" cy="8" r="2.4"/><circle cx="56" cy="8" r="2.4"/>
+    <circle cx="56" cy="27.2" r="2.4"/><circle cx="56" cy="46.4" r="2.4"/><circle cx="46.4" cy="56" r="2.4"/>
+    <circle cx="27.2" cy="56" r="2.4"/><circle cx="8" cy="56" r="2.4"/><circle cx="8" cy="36.8" r="2.4"/>
+    <circle cx="8" cy="17.6" r="2.4"/>
+  </g>
+  <!-- 잭팟 7: primary-container 그림자 위에 secondary-container, secondary 광택 -->
+  <path d="M17 15H47V22L32 50H22L37 22H24V26H17Z" fill="#ff5633" transform="translate(3 3)"/>
+  <path d="M17 15H47V22L32 50H22L37 22H24V26H17Z" fill="#fdd000"/>
+  <rect x="19" y="16.6" width="26" height="1.8" rx=".9" fill="#fff0c8"/>
+  <!-- 반짝이 -->
+  <path d="M47 33.5Q47.6 38.4 52.5 39Q47.6 39.6 47 44.5Q46.4 39.6 41.5 39Q46.4 38.4 47 33.5Z" fill="#fff0c8"/>
+  <path d="M17 36Q17.4 39.6 21 40Q17.4 40.4 17 44Q16.6 40.4 13 40Q16.6 39.6 17 36Z" fill="#fff0c8"/>
+</svg>
