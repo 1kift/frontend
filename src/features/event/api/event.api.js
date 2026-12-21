@@ -15,9 +15,15 @@ export function getEvents({ page = 0, signal } = {}) {
   return request(`/api/v1/events?page=${page}&size=${PAGE_SIZE}`, eventPageSchema, { signal })
 }
 
-/** 상품 이름, 수량, 당첨자. 로그인이 필요하고 오픈 전에도 응답이 온다. */
-export function getEventResult(eventId, { signal } = {}) {
-  return request(`/api/v1/events/${encodeURIComponent(eventId)}/result`, eventResultSchema, { signal })
+/**
+ * 상품 이름, 수량, 당첨자. 로그인이 필요하고 오픈 전에도 응답이 온다.
+ * handleUnauthorized가 false면 401이어도 로그인 화면으로 보내지 않는다.
+ */
+export function getEventResult(eventId, { signal, handleUnauthorized } = {}) {
+  return request(`/api/v1/events/${encodeURIComponent(eventId)}/result`, eventResultSchema, {
+    signal,
+    handleUnauthorized,
+  })
 }
 
 /**

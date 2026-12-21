@@ -14,7 +14,7 @@ import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
 const route = useRoute()
 const router = useRouter()
 const { isLoggedIn } = useAuth()
-const { event, phase, now, loading, errorMessage, retry } = useUpcomingEvent()
+const { event, phase, productName, now, loading, errorMessage, retry } = useUpcomingEvent({ loggedIn: isLoggedIn })
 const { purchase, purchasing, errorMessage: purchaseErrorMessage } = useOrderPurchase()
 const list = useEventListQuery()
 const chatVisible = ref(false)
@@ -58,7 +58,7 @@ function retryList() {
 
     <ChatLayout @toggle="chatVisible = $event">
       <div class="flex flex-col gap-space-xl">
-        <EventFeature v-if="event" :event="event" :phase="phase" :now="now">
+        <EventFeature v-if="event" :event="event" :phase="phase" :now="now" :product-name="productName">
           <template #action>
             <div class="flex flex-col gap-space-md">
               <OrderPurchaseButton
