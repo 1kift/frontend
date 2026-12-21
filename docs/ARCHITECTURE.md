@@ -98,7 +98,7 @@ features/<feature>/
 - 다른 feature의 상수나 스키마가 필요하면 그 feature `index.js`에서 가져온다 (예: order가 `EVENT_PHASE`를 `@/features/event`에서 import).
 
 ### 3-2. 에러 계약
-- 모든 API 실패는 `ApiError { code, status, message, fieldErrors }` 하나로 온다 (`shared/api/errors.js`).
+- 모든 API 실패는 `ApiError { code, status, message, fieldErrors, data }` 하나로 온다 (`shared/api/errors.js`). `data`는 실패 응답에도 값이 함께 오는 API에서만 쓴다: `request`에 `errorDataSchema`를 넘기면 변환한 값이 담기고, 그 밖에는 `null`이다.
 - 화면에 보여 줄 문구는 feature가 `code`별로 정한다. 컴포넌트에는 이미 정해진 문구(`errorMessage: string | null`)만 넘긴다.
 - 폼 필드 에러는 `fieldErrors`를 `Record<필드명, 문구>`로 바꿔 넘긴다.
 

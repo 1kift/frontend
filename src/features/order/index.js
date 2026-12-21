@@ -40,9 +40,10 @@ export { default as OrderList } from './components/OrderList.vue'
 //          price (Number, required, 원 단위, 서버 값 그대로), loading (Boolean, default false)
 //   emits: ['submit'] (오픈이고 요청 중이 아닐 때만)
 //
-// useOrderPurchase() → { purchase, purchasing, errorMessage, outOfStock, clearError }
-//   purchase({ eventId: string }): Promise<{ orderNo: string, expiresAt: number } | null>
+// useOrderPurchase() → { purchase, purchasing, errorMessage }
+//   purchase({ eventId: string }): Promise<{ orderNo: string, expiresAt: number | null } | null>
 //     POST /api/v1/orders { eventId }. eventId는 이벤트 API가 주는 UUID 그대로다.
+//     결제를 기다리는 주문이 이미 있으면 새로 만든 것처럼 그 주문을 돌려준다. 남은 시간을 확인하지 못했을 때만 expiresAt이 null이다.
 //     실패하면 null을 돌려주고 errorMessage에 화면 문구를 둔다.
 //     자동 재시도하지 않는다. 요청 중이거나 이미 성공했으면 다시 보내지 않는다 (AGENTS.md CRITICAL).
 //     expiresAt은 주문 응답의 expiredAt, 오프셋이 없으면(지금 백엔드) 요청 직전 serverNow() + 1분이다.
@@ -51,7 +52,7 @@ export { default as OrderList } from './components/OrderList.vue'
 //   outOfStock: Ref<boolean>  남은 수량이 없어서 실패했으면 true. 페이지가 수량을 다시 불러온다.
 //   clearError(): errorMessage와 outOfStock을 지운다
 //
-// toCheckoutQuery(expiresAt: number) → { expiresAt: string }
+// toCheckoutQuery(expiresAt: number | null) → { expiresAt: string } (null이면 {})
 //   체크아웃 주소의 쿼리. parseExpiresAt의 반대. 페이지가 이렇게 이동한다:
 //   router.push({ name: 'checkout', params: { orderNo }, query: toCheckoutQuery(expiresAt) })
 export { toCheckoutQuery } from './model/order.model'
