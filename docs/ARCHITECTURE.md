@@ -173,7 +173,7 @@ const emit = defineEmits(['submit'])
 ```
 - PortOne SDK는 `features/payment` 안에서만 import한다.
 - 주문 만료(생성 후 1분) 이후에는 결제 요청을 보내지 않는다.
-- 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 주문 응답의 `expiredAt`을, 없으면 `serverNow() + 1분`을 넘긴다 (`docs/API.md` 협의 필요 12, ADR-013).
+- 체크아웃 주소는 `/checkout/:orderNo?expiresAt=<결제 마감 epoch ms>`다. 주문을 만든 화면이 주문 응답의 `expiredAt`을, 없으면 `serverNow() + 1분`을 넘긴다 (`docs/API.md` 협의 필요 12, ADR-013). 내 상품에서는 `expiresAt` 없이 들어온다. 체크아웃은 결제 전 확인(`GET /orders/{orderNo}/checkout`)이 준 마감 시각을 먼저 쓰고, 주소의 값은 그 응답이 없을 때만 쓴다.
 - 결제 완료는 결과 화면이 서버 확인(`/payments/complete`)이 `PAID`라고 할 때만 보여 준다 (`docs/API.md` 협의 필요 6). 주소에 붙은 PortOne `code`·`message`는 사용자가 바꿀 수 있어서 쓰지 않는다.
 
 ## 8. 채팅
