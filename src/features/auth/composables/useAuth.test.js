@@ -30,7 +30,7 @@ function setup(useQueries = () => ({ me: useMeQuery() })) {
   return result
 }
 
-beforeEach(() => sessionStorage.clear())
+beforeEach(() => localStorage.clear())
 afterEach(() => {
   wrapper.unmount()
   vi.useRealTimers()
@@ -70,7 +70,7 @@ describe('useQuietMeQuery', () => {
   it('로그인이 만료되면(401) 로그인 화면으로 보내지 않고 로그아웃 상태로 바꾼다', async () => {
     const onUnauthorized = vi.fn()
     setUnauthorizedHandler(onUnauthorized)
-    sessionStorage.setItem('kift.accessToken', 'expired')
+    localStorage.setItem('kift.accessToken', 'expired')
     const { auth } = setup(() => ({ me: useQuietMeQuery() }))
     expect([auth.isLoggedIn.value, auth.loginExpired.value]).toEqual([true, false])
     await vi.waitFor(() => expect(auth.isLoggedIn.value).toBe(false))
@@ -88,7 +88,7 @@ describe('useQuietMeQuery', () => {
         : HttpResponse.json({ success: true, data: { email: 'a@b.co', name: '', nickname: '', phone: '', role: 'USER' } }),
     )
     server.use(http.get('*/api/v1/users/me', getMe))
-    sessionStorage.setItem('kift.accessToken', `header.${btoa(JSON.stringify({ exp: serverNow() / 1000 + 600 }))}.sign`)
+    localStorage.setItem('kift.accessToken', `header.${btoa(JSON.stringify({ exp: serverNow() / 1000 + 600 }))}.sign`)
     const { auth, me } = setup(() => ({ me: useQuietMeQuery() }))
     await vi.waitFor(() => expect(me.isSuccess.value).toBe(true))
     vi.advanceTimersByTime(590_000)
@@ -102,7 +102,7 @@ describe('useQuietMeQuery', () => {
 
   it('서버 오류로 확인하지 못한 것은 만료가 아니다', async () => {
     server.use(http.get('*/api/v1/users/me', () => new HttpResponse(null, { status: 503 })))
-    sessionStorage.setItem('kift.accessToken', 'tok')
+    localStorage.setItem('kift.accessToken', 'tok')
     const { auth, me } = setup(() => ({ me: useQuietMeQuery() }))
     await vi.waitFor(() => expect(me.failureCount.value).toBe(1))
     expect(auth.isLoggedIn.value).toBe(true)

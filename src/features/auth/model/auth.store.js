@@ -1,13 +1,13 @@
-// 액세스 토큰 보관: Pinia + 새로고침 대비 sessionStorage (ADR-006). 바깥에는 useAuth와 getAccessToken만 공개한다.
+// 액세스 토큰 보관: Pinia + 새로고침과 새 탭 대비 localStorage (ADR-006). 바깥에는 useAuth와 getAccessToken만 공개한다.
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 const STORAGE_KEY = 'kift.accessToken'
 
-// 브라우저 설정에 따라 sessionStorage가 막혀 있으면 오류를 던진다. 그때는 새로고침 전까지만 로그인이 유지된다.
+// 브라우저 설정에 따라 localStorage가 막혀 있으면 오류를 던진다. 그때는 그 탭에서 새로고침 전까지만 로그인이 유지된다.
 function readStoredToken() {
   try {
-    return sessionStorage.getItem(STORAGE_KEY)
+    return localStorage.getItem(STORAGE_KEY)
   } catch {
     return null
   }
@@ -15,8 +15,8 @@ function readStoredToken() {
 
 function storeToken(token) {
   try {
-    if (token === null) sessionStorage.removeItem(STORAGE_KEY)
-    else sessionStorage.setItem(STORAGE_KEY, token)
+    if (token === null) localStorage.removeItem(STORAGE_KEY)
+    else localStorage.setItem(STORAGE_KEY, token)
   } catch {
     // 저장하지 못해도 메모리의 토큰으로 계속 쓴다.
   }
@@ -29,11 +29,21 @@ export const useAuthStore = defineStore('auth', () => {
   const isLoggedIn = computed(() => accessToken.value !== null)
   const loginExpired = ref(false) // 로그아웃한 것이 아니라 만료돼서 로그인이 풀렸는지
 
-  function replaceToken(token, { expired = false } = {}) {
+  function applyToken(token, expired = false) {
     accessToken.value = token
     loginExpired.value = expired
     session.value += 1
+  }
+
+  function replaceToken(token, { expired = false } = {}) {
+    applyToken(token, expired)
     storeToken(token)
+  }
+
+  /** 다른 탭이 저장소를 바꿨을 때 이 탭도 맞춘다. 저장소에는 다시 쓰지 않는다. */
+  function syncToken() {
+    const token = readStoredToken()
+    if (token !== accessToken.value) applyToken(token)
   }
 
   return {
@@ -44,6 +54,7 @@ export const useAuthStore = defineStore('auth', () => {
     setAccessToken: (token) => replaceToken(token),
     clear: () => replaceToken(null),
     expire: () => replaceToken(null, { expired: true }),
+    syncToken,
   }
 })
 
