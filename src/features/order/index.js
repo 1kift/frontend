@@ -40,7 +40,7 @@ export { default as OrderList } from './components/OrderList.vue'
 //          price (Number, required, 원 단위, 서버 값 그대로), loading (Boolean, default false)
 //   emits: ['submit'] (오픈이고 요청 중이 아닐 때만)
 //
-// useOrderPurchase() → { purchase, purchasing, errorMessage }
+// useOrderPurchase() → { purchase, purchasing, errorMessage, outOfStock, clearError }
 //   purchase({ eventId: string }): Promise<{ orderNo: string, expiresAt: number } | null>
 //     POST /api/v1/orders { eventId }. eventId는 이벤트 API가 주는 UUID 그대로다.
 //     실패하면 null을 돌려주고 errorMessage에 화면 문구를 둔다.
@@ -48,6 +48,8 @@ export { default as OrderList } from './components/OrderList.vue'
 //     expiresAt은 주문 응답의 expiredAt, 오프셋이 없으면(지금 백엔드) 요청 직전 serverNow() + 1분이다.
 //   purchasing: Ref<boolean>  요청 중이거나 성공한 뒤(이동 전)에 true. 구매 버튼의 loading에 넘긴다.
 //   errorMessage: Ref<string | null>
+//   outOfStock: Ref<boolean>  남은 수량이 없어서 실패했으면 true. 페이지가 수량을 다시 불러온다.
+//   clearError(): errorMessage와 outOfStock을 지운다
 //
 // toCheckoutQuery(expiresAt: number) → { expiresAt: string }
 //   체크아웃 주소의 쿼리. parseExpiresAt의 반대. 페이지가 이렇게 이동한다:

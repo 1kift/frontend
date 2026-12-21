@@ -358,8 +358,11 @@ Stitch 화면 코드는 위 토큰과 다른 모서리 표를 썼다 (화면의 
 | 예정 | `12:00 오픈` | `button-primary-disabled`, 누를 수 없음 |
 | 오픈 | `1,000원에 구매하기` | `button-primary` |
 | 요청 중 | `주문하는 중이에요` | `button-primary`, `aria-busy="true"`, 누를 수 없음 |
-| 품절 | `모두 팔렸어요` | `button-primary-disabled` |
+| 결제 대기 (남은 수량은 없지만 결제가 다 끝나지 않음) | `모두 결제 중이에요` | `button-primary-disabled`. 버튼 아래에 `body-md`, `on-surface-variant`로 `결제되지 않은 수량이 나오면 다시 살 수 있어요.` |
+| 품절 (모두 결제까지 끝남) | `모두 팔렸어요` | `button-primary-disabled` |
 | 마감 | `이벤트가 끝났어요` | `button-primary-disabled` |
+
+결제 대기와 품절은 로그인한 회원에게만 구분해서 보여 준다 (ADR-022).
 
 **결제 버튼** (`button-primary`, 주문창): 기본 `1,000원 결제하기`, 요청 중 `결제창을 여는 중이에요`(`aria-busy="true"`). 결제 시간이 지나면 버튼 대신 안내 문구와 `이벤트로 돌아가기` 링크를 보여 준다.
 

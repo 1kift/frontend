@@ -1,11 +1,11 @@
 <script setup>
 // 이벤트 상세 (DESIGN.md card): 상품, 가격, 기간과 단계마다 다른 내용. 수량은 서버가 준 값을 표기만 한다.
-// 오픈 전: 전체 수량 / 진행 중: 전체·남은 수량 / 마감: 당첨자
+// 오픈 전: 전체 수량 / 진행 중(결제 대기, 품절 포함): 전체·남은 수량 / 마감: 당첨자
 import { computed } from 'vue'
 import { formatCount, formatKrw } from '@/shared/lib/format'
 import Card from '@/shared/ui/Card.vue'
 import EmptyState from '@/shared/ui/EmptyState.vue'
-import { EVENT_PHASE, eventPhaseLabel, formatEventPeriod } from '../model/event.model'
+import { EVENT_PHASE, eventPhaseLabel, formatEventPeriod, RESTOCK_NOTICE } from '../model/event.model'
 import EventCountdown from './EventCountdown.vue'
 
 const props = defineProps({
@@ -17,16 +17,17 @@ const props = defineProps({
 
 const open = computed(() => props.phase === EVENT_PHASE.OPEN)
 const closed = computed(() => props.phase === EVENT_PHASE.CLOSED)
+const scheduled = computed(() => props.phase === EVENT_PHASE.SCHEDULED)
 
 const stocks = computed(() => {
   const total = { label: '전체 수량', value: formatCount(props.event.totalStock) }
-  return open.value ? [total, { label: '남은 수량', value: formatCount(props.event.remainingStock) }] : [total]
+  return scheduled.value ? [total] : [total, { label: '남은 수량', value: formatCount(props.event.remainingStock) }]
 })
-const countdown = computed(() =>
-  open.value
-    ? { label: '마감까지 남은 시간', until: props.event.closeAt }
-    : { label: '오픈까지 남은 시간', until: props.event.openAt },
-)
+const countdown = computed(() => {
+  if (scheduled.value) return { label: '오픈까지 남은 시간', until: props.event.openAt }
+  if (props.phase === EVENT_PHASE.SOLD_OUT) return null
+  return { label: '마감까지 남은 시간', until: props.event.closeAt }
+})
 </script>
 
 <template>
@@ -53,7 +54,10 @@ const countdown = computed(() =>
             <dd class="font-body-lg text-body-lg text-on-surface tabular-nums">{{ stock.value }}</dd>
           </div>
         </Card>
-        <EventCountdown :label="countdown.label" :until="countdown.until" :now="now" />
+        <p v-if="phase === EVENT_PHASE.ALL_RESERVED" class="font-body-md text-body-md text-on-surface-variant">
+          {{ RESTOCK_NOTICE }}
+        </p>
+        <EventCountdown v-if="countdown" :label="countdown.label" :until="countdown.until" :now="now" />
       </template>
     </Card>
 

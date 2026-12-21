@@ -13,7 +13,13 @@ import {
 
 describe('event.model', () => {
   it('단계 값은 팀 계약과 같다 (docs/ARCHITECTURE.md 3-1)', () => {
-    expect(EVENT_PHASE).toEqual({ SCHEDULED: 'scheduled', OPEN: 'open', SOLD_OUT: 'soldOut', CLOSED: 'closed' })
+    expect(EVENT_PHASE).toEqual({
+      SCHEDULED: 'scheduled',
+      OPEN: 'open',
+      ALL_RESERVED: 'allReserved',
+      SOLD_OUT: 'soldOut',
+      CLOSED: 'closed',
+    })
     expect(Object.isFrozen(EVENT_PHASE)).toBe(true)
   })
 
@@ -26,8 +32,32 @@ describe('event.model', () => {
     expect(getEventPhase({ openAt: 1_000, closeAt: 2_000 }, now)).toBe(phase)
   })
 
-  it('목록에 보여 줄 단계 이름', () => {
-    expect(Object.values(EVENT_PHASE).map(eventPhaseLabel)).toEqual(['예정', '진행 중', '품절', '마감'])
+  describe('수량을 알 때의 단계', () => {
+    const withStock = (remainingStock, paidCount) => ({
+      openAt: 1_000,
+      closeAt: 2_000,
+      totalStock: 2,
+      remainingStock,
+      winners: Array.from({ length: paidCount }, () => ({ nickname: '회원', mine: false })),
+    })
+
+    it.each([
+      ['남은 수량이 있음', 1, 1, EVENT_PHASE.OPEN],
+      ['모두 선점, 결제한 사람 없음', 0, 0, EVENT_PHASE.ALL_RESERVED],
+      ['모두 선점, 일부만 결제', 0, 1, EVENT_PHASE.ALL_RESERVED],
+      ['모두 결제 완료', 0, 2, EVENT_PHASE.SOLD_OUT],
+    ])('%s', (_, remainingStock, paidCount, phase) => {
+      expect(getEventPhase(withStock(remainingStock, paidCount), 1_500)).toBe(phase)
+    })
+
+    it('오픈 전과 마감 뒤에는 수량과 상관없이 시각으로 정한다', () => {
+      expect(getEventPhase(withStock(0, 2), 999)).toBe(EVENT_PHASE.SCHEDULED)
+      expect(getEventPhase(withStock(0, 2), 2_000)).toBe(EVENT_PHASE.CLOSED)
+    })
+  })
+
+  it('화면에 보여 줄 단계 이름', () => {
+    expect(Object.values(EVENT_PHASE).map(eventPhaseLabel)).toEqual(['예정', '진행 중', '결제 대기', '품절', '마감'])
   })
 
   it('기간은 같은 날이면 날짜를 한 번만, 다른 날이면 둘 다 쓴다 (서울 기준)', () => {

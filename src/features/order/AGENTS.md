@@ -25,7 +25,7 @@
 | `OrderList` | 내 주문 목록. props `orders` / emits `select`(결제하기를 누른 주문의 `orderNo`) |
 | `orderListErrorMessage(error)` | 내 주문 목록 실패 → 화면 문구 |
 | `OrderPurchaseButton` | 구매 버튼. props `phase`(event의 `EVENT_PHASE` 값), `openAt`, `price`, `loading` / emits `submit` (오픈이고 요청 중이 아닐 때만) |
-| `useOrderPurchase()` | `{ purchase({ eventId }), purchasing, errorMessage }`. `eventId`는 이벤트 API의 UUID 문자열이다. `purchase`는 `{ orderNo, expiresAt }` 또는 실패 시 `null`. 성공 뒤에도 `purchasing`은 `true`로 남는다 |
+| `useOrderPurchase()` | `{ purchase({ eventId }), purchasing, errorMessage, outOfStock, clearError }`. `outOfStock`은 남은 수량이 없어서 실패했을 때 `true`이고, 페이지가 이때 수량을 다시 불러온다. `eventId`는 이벤트 API의 UUID 문자열이다. `purchase`는 `{ orderNo, expiresAt }` 또는 실패 시 `null`. 성공 뒤에도 `purchasing`은 `true`로 남는다 |
 | `toCheckoutQuery(expiresAt)` | 체크아웃 주소 쿼리 `{ expiresAt }`. 페이지가 `router.push({ name: 'checkout', params: { orderNo }, query })`로 이동한다 |
 
 ## 주의할 점
@@ -36,6 +36,6 @@
 - 로그아웃해도 vue-query 캐시는 비워지지 않는다. 내 주문 목록은 `gcTime: 0`으로 화면을 떠날 때 버려서, 같은 탭에서 다음에 로그인한 사람에게 보이지 않게 한다.
 - 구매 버튼은 order의 컴포넌트로 만들고, 홈(`EventListPage.vue`)이 event와 조합한다. 단계 상수는 event의 `EVENT_PHASE`를 쓴다 (order가 event를 import한다. 반대로는 하지 않는다). 상태와 문구는 `DESIGN.md` "Kift 컴포넌트"의 구매 버튼을 따른다.
 - 주문 요청은 자동 재시도하지 않고, 요청 중에는 구매 버튼을 막는다 (AGENTS.md CRITICAL).
-- 품절(`OUT_OF_STOCK`)은 끝이 아닐 수 있다. 결제하지 않은 주문이 만료되면 서버가 재고를 되돌린다 (`docs/API.md` "주문").
+- 품절(`OUT_OF_STOCK`)은 끝이 아닐 수 있다. 결제하지 않은 주문이 만료되면 서버가 재고를 되돌린다 (`docs/API.md` "주문"). 그래서 구매 버튼은 `모두 결제 중이에요`와 `모두 팔렸어요`를 나눈다 (ADR-022).
 - `useOrderPurchase`와 컴포넌트는 router를 쓰지 않는다. 체크아웃으로 이동하는 것은 페이지가 한다.
 - 오픈 시각과 재고는 서버가 검사한다 (`EVENT_NOT_OPEN`, `OUT_OF_STOCK`). 중복 주문은 아직 검사하지 않는다 (협의 9). 화면에서 막는 것은 편의일 뿐 판단이 아니다.

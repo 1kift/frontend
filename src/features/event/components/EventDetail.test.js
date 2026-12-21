@@ -45,6 +45,22 @@ describe('EventDetail', () => {
     expect(text).not.toContain('커피좋아')
   })
 
+  it('모두 결제 중: 남은 수량 0개와 다시 살 수 있다는 안내, 마감까지 남은 시간을 보여 준다', () => {
+    const text = render(EVENT_PHASE.ALL_RESERVED, OPEN_AT, { remainingStock: 0 }).text()
+    expect(text).toContain('결제 대기')
+    expect(text).toMatch(/남은 수량\s*0개/)
+    expect(text).toContain('결제되지 않은 수량이 나오면 다시 살 수 있어요.')
+    expect(text).toContain('마감까지 남은 시간')
+  })
+
+  it('품절: 남은 수량 0개를 보여 주고 카운트다운은 없다', () => {
+    const wrapper = render(EVENT_PHASE.SOLD_OUT, OPEN_AT, { remainingStock: 0 })
+    expect(wrapper.text()).toContain('품절')
+    expect(wrapper.text()).toMatch(/남은 수량\s*0개/)
+    expect(wrapper.text()).not.toContain('다시 살 수 있어요')
+    expect(wrapper.find('[role="timer"]').exists()).toBe(false)
+  })
+
   it('마감: 당첨자를 받은 순서대로 보여 주고 내 당첨을 표시한다. 수량과 카운트다운은 없다', () => {
     const wrapper = render(EVENT_PHASE.CLOSED, event.closeAt)
     const items = wrapper.findAll('li').map((item) => item.text())

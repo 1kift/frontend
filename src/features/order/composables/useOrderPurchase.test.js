@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import { delay, http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
+import { MOCK_EVENT_ID } from '@/mocks/handlers/order'
 import { server } from '@/mocks/server'
 import { useOrderPurchase } from './useOrderPurchase'
 
@@ -95,6 +96,21 @@ describe('useOrderPurchase', () => {
     expect(counter.count).toBe(1)
     expect(purchasing.value).toBe(false)
     expect(errorMessage.value).toBe('주문하지 못했어요. 잠시 후 다시 시도해 주세요.')
+  })
+
+  it('남은 수량이 없어서 실패한 것만 outOfStock으로 알리고, clearError로 지운다', async () => {
+    const { purchase, purchasing, errorMessage, outOfStock, clearError } = setup()
+    await purchase({ eventId: 'abc' })
+    expect(outOfStock.value).toBe(false)
+
+    await purchase({ eventId: MOCK_EVENT_ID.SOLD_OUT })
+    expect(outOfStock.value).toBe(true)
+    expect(errorMessage.value).toBe('지금은 남은 수량이 없어요. 잠시 후 다시 확인해 주세요.')
+
+    clearError()
+    expect(outOfStock.value).toBe(false)
+    expect(errorMessage.value).toBeNull()
+    expect(purchasing.value).toBe(false)
   })
 
   it('다시 누르면 이전 실패 문구를 지운다', async () => {
