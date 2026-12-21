@@ -2,6 +2,7 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { mount } from '@vue/test-utils'
 import { http, HttpResponse } from 'msw'
+import { createPinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import { MOCK_PAYMENT_ID } from '@/mocks/handlers/payment'
@@ -20,7 +21,9 @@ function setup(query, windowResult) {
   })
   // 앱과 같은 기본값(조회는 2번 재시도)을 두고, 결제 확인 조회가 스스로 재시도를 끄는지 본다
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 2 } } })
-  mount(Host, { global: { plugins: [[VueQueryPlugin, { queryClient }]] } })
+  localStorage.setItem('kift.accessToken', 'payment-test')
+  mount(Host, { global: { plugins: [createPinia(), [VueQueryPlugin, { queryClient }]] } })
+  localStorage.removeItem('kift.accessToken')
   return result
 }
 

@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/vue-query'
-import { toValue } from 'vue'
+import { computed, toValue } from 'vue'
+import { useAuth } from '@/features/auth'
 import { getOrderListRefetchInterval } from '../model/order.model'
 import { createOrder, getOrderCheckout, getOrders } from './order.api'
 
@@ -14,8 +15,10 @@ function mergePages(data) {
 
 /** 내 주문 목록 (최신순). data는 주문 배열이고, 다음 페이지는 fetchNextPage로 이어 붙인다. */
 export function useOrderListQuery() {
+  const { session, isLoggedIn } = useAuth()
   return useInfiniteQuery({
-    queryKey: ['order', 'list'],
+    queryKey: ['order', 'list', session],
+    enabled: isLoggedIn,
     queryFn: ({ pageParam, signal }) => getOrders({ page: pageParam, signal }),
     initialPageParam: 0,
     getNextPageParam: (lastPage) => (lastPage.hasNext ? lastPage.page + 1 : undefined),
@@ -40,9 +43,15 @@ export function useCreateOrderMutation() {
  * @param orderNo 주문 번호 (ref나 getter)
  */
 export function useOrderCheckoutQuery(orderNo) {
+  const { session, isLoggedIn } = useAuth()
   return useQuery({
-    queryKey: ['order', 'checkout', orderNo],
-    queryFn: ({ signal }) => getOrderCheckout(toValue(orderNo), { signal }),
+    queryKey: ['order', 'checkout', session, computed(() => toValue(orderNo))],
+    queryFn: ({ queryKey, signal }) => getOrderCheckout(queryKey[3], { signal }),
+    enabled: computed(() => isLoggedIn.value && Boolean(toValue(orderNo))),
+    gcTime: 0,
+    // 결제창에서 돌아왔을 때 이 조회에 연결된 결제 준비 POST가 저절로 나가지 않게 한다.
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     // 로그인이 필요하거나(401) 없는 주문(404)은 다시 불러도 같다.
     retry: (failureCount, error) => ![401, 404].includes(error.status) && failureCount < CHECKOUT_RETRY_COUNT,
   })

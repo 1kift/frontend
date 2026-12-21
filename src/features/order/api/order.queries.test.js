@@ -2,8 +2,10 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { flushPromises, mount } from '@vue/test-utils'
 import { http, HttpResponse } from 'msw'
+import { createPinia } from 'pinia'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
+import { useAuth } from '@/features/auth'
 import { server } from '@/mocks/server'
 import { useOrderCheckoutQuery, useOrderListQuery } from './order.queries'
 
@@ -17,7 +19,9 @@ function setupQuery(useQueryHook) {
     },
   })
   const queryClient = new QueryClient({ defaultOptions: { queries: { retryDelay: 0 } } })
-  const wrapper = mount(Host, { global: { plugins: [[VueQueryPlugin, { queryClient }]] } })
+  localStorage.setItem('kift.accessToken', 'order-test')
+  const wrapper = mount(Host, { global: { plugins: [createPinia(), [VueQueryPlugin, { queryClient }]] } })
+  localStorage.removeItem('kift.accessToken')
   return { query, queryClient, wrapper }
 }
 
@@ -75,6 +79,16 @@ describe('useOrderListQuery', () => {
     await vi.waitFor(() => expect(queryClient.getQueryCache().getAll()).toHaveLength(0))
   })
 
+  it('내 상품 화면이 아직 열려 있어도 로그아웃하면 이전 주문 목록을 비운다', async () => {
+    respondWith([['order-1']])
+    const { query, wrapper } = setupQuery(useOrderListQuery)
+    await vi.waitFor(() => expect(query.data.value).toHaveLength(1))
+    useAuth().logout()
+    await flushPromises()
+    expect(query.data.value).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('로그인이 필요하면(401) 다시 부르지 않는다', async () => {
     let count = 0
     server.use(
@@ -105,6 +119,16 @@ function failWith(status, code) {
 }
 
 describe('useOrderCheckoutQuery', () => {
+  it('로그아웃하면 결제 전 확인 정보가 사라지고 이전 주문을 캐시에서 버린다', async () => {
+    const { query, queryClient, wrapper } = setupQuery(() => useOrderCheckoutQuery('order-private'))
+    await vi.waitFor(() => expect(query.data.value?.orderNo).toBe('order-private'))
+    useAuth().logout()
+    await flushPromises()
+    expect(query.data.value).toBeUndefined()
+    await vi.waitFor(() => expect(queryClient.getQueryCache().getAll().some((q) => q.state.data)).toBe(false))
+    wrapper.unmount()
+  })
+
   it('주문을 불러오고, 주문 번호가 바뀌면 그 주문을 다시 불러온다', async () => {
     const orderNo = ref('order-a')
     const query = setup(orderNo)

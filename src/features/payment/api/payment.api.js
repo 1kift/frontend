@@ -4,18 +4,19 @@ import { request } from '@/shared/api/http'
 import { toPortOneRequest } from '../model/payment.model'
 import { paymentCompletionSchema, preparedPaymentSchema } from './payment.schema'
 
-/** 결제 준비. READY이면 같은 paymentId, FAILED 뒤에는 새 paymentId가 온다. 만료된 주문이면 409. */
-export function preparePayment(orderNo) {
-  return request('/api/v1/payments', preparedPaymentSchema, { method: 'POST', body: { orderNo } })
+/** 결제 준비. READY면 같은 번호를, FAILED 뒤에는 새 번호를 받는다. 만료된 주문이면 409. */
+export function preparePayment(orderNo, { signal } = {}) {
+  return request('/api/v1/payments', preparedPaymentSchema, { method: 'POST', body: { orderNo }, signal })
 }
 
 /**
  * 결제 확인. 서버가 PortOne에 결제를 조회해 상태·금액을 확인하고, 결제됐으면 주문을 완료로 바꾼다.
  * 여러 번 불러도 같은 결과다 (docs/API.md 협의 필요 6).
+ * code: 결제창을 닫았을 때 PortOne이 준 오류 코드(FAILURE_TYPE_PG). 있을 때만 보낸다.
  */
-export function completePayment(paymentId, code) {
+export function completePayment(paymentId, { code, signal } = {}) {
   const body = code ? { paymentId, code } : { paymentId }
-  return request('/api/v1/payments/complete', paymentCompletionSchema, { method: 'POST', body })
+  return request('/api/v1/payments/complete', paymentCompletionSchema, { method: 'POST', body, signal })
 }
 
 /**

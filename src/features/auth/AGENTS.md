@@ -13,7 +13,7 @@
 ## 공개하는 것 (`index.js`)
 | 이름 | 하는 일 |
 |---|---|
-| `useAuth()` | `{ isLoggedIn, loginExpired, logout }`. 만료되면 `isLoggedIn`은 `false`, `loginExpired`는 `true`가 된다 |
+| `useAuth()` | `{ session, isLoggedIn, loginExpired, logout }`. `session`은 로그인·로그아웃·만료마다 바뀌는 캐시 구분용 번호다. 만료되면 `isLoggedIn`은 `false`, `loginExpired`는 `true`가 된다 |
 | `useMeQuery()` | 내 정보 `{ email, name, nickname, phone, role }`. 로그인했을 때만 부른다 |
 | `useQuietMeQuery()` | 같은 내 정보. 로그인이 만료되면 로그아웃 상태로 바꾸고, 로그인이 필요한 화면에서만 로그인 화면으로 보낸다. 로그인 없이도 보는 화면에서 쓴다 (공통 헤더의 관리자 메뉴, 채팅) |
 | `getAccessToken()` | chat의 STOMP CONNECT 헤더 전용. 로그인하지 않았으면 `null` |

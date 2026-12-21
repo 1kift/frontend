@@ -1,5 +1,9 @@
 // payment: PortOne 결제 요청, 결제 결과 확인
 // 바깥에 공개할 것만 여기서 export한다 (docs/ARCHITECTURE.md 3-4).
+// useCheckoutPayment(orderNo) → { now, expiresAt, prepared, paying, stoppedMessage, errorMessage, canRetry, retry, pay }
+//   pay(redirectUrl) → Promise<{ paymentId, code? } | null>. 결제 성공이나 결제창 닫힘(code: FAILURE_TYPE_PG)이면
+//   결과 화면에 넘길 값을, 그 밖의 실패면 null을 돌려준다. code는 주소에 넣지 말고 usePaymentResult에 넘긴다.
+export { useCheckoutPayment } from './composables/useCheckoutPayment'
 export { usePreparedPaymentQuery } from './api/payment.queries'
 export { usePaymentWindow } from './composables/usePaymentWindow'
 export { preparePaymentErrorMessage } from './model/payment.model'

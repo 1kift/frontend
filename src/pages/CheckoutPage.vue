@@ -1,72 +1,24 @@
 <script setup>
-// 주문창(체크아웃): 주문 내용, 남은 결제 시간, 결제하기. 조합: order, payment
-// 주소: /checkout/:orderNo?expiresAt=<결제 마감 epoch ms> (docs/ARCHITECTURE.md 7절)
-import { computed, ref } from 'vue'
+// 주문창(체크아웃). 마감 시각과 결제 가능 여부는 주문 번호로 조회한다.
 import { useRoute, useRouter } from 'vue-router'
-import {
-  CHECKOUT_PHASE,
-  getCheckoutPhase,
-  OrderPaymentTimer,
-  OrderSummary,
-  parseExpiresAt,
-  useOrderCheckoutQuery,
-} from '@/features/order'
-import {
-  PaymentPayButton,
-  PaymentSummary,
-  preparePaymentErrorMessage,
-  usePaymentWindow,
-  usePreparedPaymentQuery,
-} from '@/features/payment'
-import { useServerNow } from '@/shared/lib/server-time'
+import { OrderPaymentTimer, OrderSummary } from '@/features/order'
+import { PaymentPayButton, PaymentSummary, useCheckoutPayment } from '@/features/payment'
+import Button from '@/shared/ui/Button.vue'
+import Card from '@/shared/ui/Card.vue'
+import ErrorNotice from '@/shared/ui/ErrorNotice.vue'
 
 const route = useRoute()
 const router = useRouter()
+const { now, expiresAt, prepared, paying, stoppedMessage, errorMessage, canRetry, retry, pay } =
+  useCheckoutPayment(() => route.params.orderNo)
 
-const orderNo = computed(() => String(route.params.orderNo))
-const now = useServerNow()
-
-const checkout = useOrderCheckoutQuery(orderNo)
-// 마감 시각은 서버가 준 값을 쓴다. 아직 못 받았거나 실패하면 주소의 값, 그것도 없으면 null(모름)이다 (ADR-013).
-const expiresAt = computed(() => checkout.data.value?.expiresAt ?? parseExpiresAt(route.query.expiresAt))
-// 확인 중에는 "1분 안에" 안내가 잠깐 보였다 바뀌지 않게, 마감 시각을 알 때만 보여 준다.
-const showTimer = computed(() => expiresAt.value !== null || !checkout.isPending.value)
-
-const prepared = usePreparedPaymentQuery(orderNo)
-const paymentWindow = usePaymentWindow()
-// 결제창에서 돌아온 뒤 결과 화면으로 넘어가기 전까지 결제 버튼을 잠근다.
-const leaving = ref(false)
-
-const phase = computed(() =>
-  getCheckoutPhase({
-    expiresAt: expiresAt.value,
-    now: now.value,
-    paying: paymentWindow.opening.value || leaving.value,
-  }),
-)
-const loadErrorMessage = computed(() =>
-  prepared.error.value ? preparePaymentErrorMessage(prepared.error.value) : null,
-)
-// 만료·없는 주문(409, 404)은 다시 불러도 같으므로 이벤트로 돌려보낸다.
-const canRetryLoad = computed(() => ![404, 409].includes(prepared.error.value?.status))
-
-// 다시 시도, 이벤트로 돌아가기 같은 보조 행동 (DESIGN.md button-secondary). shared/ui가 생기면 옮긴다.
-const secondaryAction =
-  'inline-flex h-12 items-center justify-center rounded bg-surface-container-high px-space-lg font-label-badge text-label-badge text-on-surface transition hover:bg-surface-container-highest'
-
-async function pay() {
-  if (phase.value !== CHECKOUT_PHASE.READY || !prepared.data.value) return
+async function submit() {
   const redirectUrl = new URL(router.resolve({ name: 'payment-result' }).href, window.location.origin).href
-  const result = await paymentWindow.open(prepared.data.value, { redirectUrl })
-  if (result) {
-    // PG 오류도 결과 화면에서 한 번만 확인한다. SDK 오류 코드는 주소에 넣지 않는다.
-    leaving.value = true
-    router.replace({
-      name: 'payment-result',
-      query: { paymentId: result.paymentId },
-      state: { paymentWindow: result },
-    })
-  }
+  const result = await pay(redirectUrl)
+  if (!result) return
+  // 결제창을 닫은 경우(FAILURE_TYPE_PG)도 결과 화면에서 서버에 한 번 확인한다.
+  // 오류 코드는 주소에 넣지 않고 history state로만 넘긴다. 뒤로 가기로 이전 결제창에 돌아오지 않게 replace.
+  router.replace({ name: 'payment-result', query: { paymentId: result.paymentId }, state: { paymentWindow: result } })
 }
 </script>
 
@@ -74,9 +26,7 @@ async function pay() {
   <main class="mx-auto w-full max-w-page px-margin py-space-lg md:px-margin-desktop md:py-space-xl">
     <h1 class="sr-only">결제</h1>
 
-    <div
-      class="flex flex-wrap items-center justify-between gap-space-md rounded-md bg-surface-container px-space-lg py-space-md"
-    >
+    <Card class="flex flex-wrap items-center justify-between gap-space-md">
       <ol aria-label="진행 단계" class="flex items-center gap-space-sm font-label-badge text-label-badge text-on-surface-variant">
         <li class="flex items-center gap-space-sm">이벤트 <span aria-hidden="true">›</span></li>
         <li class="flex items-center gap-space-sm">
@@ -85,64 +35,30 @@ async function pay() {
         </li>
         <li>완료</li>
       </ol>
-      <OrderPaymentTimer v-if="prepared.data.value && showTimer" :expires-at="expiresAt" :now="now" />
-    </div>
+      <OrderPaymentTimer v-if="expiresAt && !stoppedMessage && canRetry" :expires-at="expiresAt" :now="now" />
+    </Card>
 
-    <div
-      v-if="prepared.isPending.value"
-      aria-busy="true"
-      class="mt-space-lg rounded-md bg-surface-container p-space-lg md:p-space-xl"
-    >
-      <p class="font-body-md text-body-md text-on-surface-variant">주문 정보를 불러오는 중이에요.</p>
-    </div>
+    <Card v-if="stoppedMessage || errorMessage" class="mt-space-lg flex flex-col items-start gap-space-md">
+      <p v-if="stoppedMessage" role="status" class="font-body-md text-body-md">{{ stoppedMessage }}</p>
+      <ErrorNotice v-else :error-message="errorMessage" :retry-label="canRetry ? '다시 확인' : null" @retry="retry" />
+      <div v-if="stoppedMessage || !canRetry" class="flex flex-wrap gap-space-sm">
+        <Button variant="secondary" :to="{ name: 'my-products' }">내 상품 보기</Button>
+        <Button variant="secondary" :to="{ name: 'event-list' }">이벤트로 돌아가기</Button>
+      </div>
+    </Card>
 
-    <div
-      v-else-if="loadErrorMessage"
-      class="mt-space-lg flex flex-col items-start gap-space-md rounded-md bg-surface-container p-space-lg md:p-space-xl"
-    >
-      <p role="alert" class="w-full rounded bg-error-container p-space-md font-body-md text-body-md text-on-error-container">
-        {{ loadErrorMessage }}
-      </p>
-      <button v-if="canRetryLoad" type="button" :class="secondaryAction" @click="prepared.refetch()">다시 시도</button>
-      <RouterLink v-else :to="{ name: 'event-list' }" :class="secondaryAction">이벤트로 돌아가기</RouterLink>
-    </div>
+    <Card v-else-if="!prepared" aria-busy="true" class="mt-space-lg">
+      <p class="font-body-md text-body-md text-on-surface-variant">주문과 결제 정보를 확인하고 있어요.</p>
+    </Card>
 
-    <div v-else-if="prepared.data.value" class="mt-space-lg grid gap-space-lg lg:grid-cols-12 lg:items-start">
-      <OrderSummary
-        class="lg:col-span-7"
-        :order-name="prepared.data.value.orderName"
-        :total-amount="prepared.data.value.totalAmount"
-      />
+    <div v-else class="mt-space-lg grid gap-space-lg lg:grid-cols-12 lg:items-start">
+      <OrderSummary class="lg:col-span-7" :order-name="prepared.orderName" :total-amount="prepared.totalAmount" />
 
-      <section
-        aria-label="결제하기"
-        class="flex flex-col gap-space-lg rounded-md bg-surface-container p-space-lg md:p-space-xl lg:col-span-5"
-      >
-        <PaymentSummary :total-amount="prepared.data.value.totalAmount" :pay-method="prepared.data.value.payMethod" />
-
-        <template v-if="phase === CHECKOUT_PHASE.EXPIRED">
-          <p class="rounded bg-surface-container-high p-space-md font-body-md text-body-md text-on-surface">
-            이벤트에서 다시 주문해 주세요.
-          </p>
-          <RouterLink :to="{ name: 'event-list' }" :class="[secondaryAction, 'w-full']">이벤트로 돌아가기</RouterLink>
-        </template>
-        <template v-else>
-          <PaymentPayButton
-            :total-amount="prepared.data.value.totalAmount"
-            :loading="phase === CHECKOUT_PHASE.PAYING"
-            @submit="pay"
-          />
-          <p
-            v-if="paymentWindow.errorMessage.value"
-            role="alert"
-            class="rounded bg-error-container p-space-md font-body-md text-body-md text-on-error-container"
-          >
-            {{ paymentWindow.errorMessage.value }}
-          </p>
-        </template>
-
+      <Card as="section" aria-label="결제하기" class="flex flex-col gap-space-lg lg:col-span-5">
+        <PaymentSummary :total-amount="prepared.totalAmount" :pay-method="prepared.payMethod" />
+        <PaymentPayButton :total-amount="prepared.totalAmount" :loading="paying" @submit="submit" />
         <p class="text-center font-body-sm text-body-sm text-on-surface-variant">결제는 PortOne 결제창에서 진행돼요.</p>
-      </section>
+      </Card>
     </div>
   </main>
 </template>

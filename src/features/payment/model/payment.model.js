@@ -27,7 +27,7 @@ export function toPortOneRequest(prepared, { redirectUrl }) {
 
 /** 결제 준비 실패 → 화면 문구 */
 export function preparePaymentErrorMessage(error) {
-  if (error?.status === 409) return '결제 시간이 지났거나 이미 결제한 주문이에요. 이벤트에서 다시 주문해 주세요.'
+  if (error?.status === 409) return '결제 시간이 지났거나 이미 결제한 주문이에요. 내 상품에서 확인해 주세요.'
   if (error?.status === 404) return '주문을 찾을 수 없어요.'
   if (error?.code === CLIENT_ERROR_CODE.NETWORK_ERROR) return '네트워크 연결을 확인해 주세요.'
   return '결제 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
@@ -35,7 +35,7 @@ export function preparePaymentErrorMessage(error) {
 
 /** PortOne 결제창 실패 → 화면 문구 (사용자가 창을 닫은 경우 포함) */
 export function paymentWindowErrorMessage() {
-  return '결제가 완료되지 않았어요. 다시 시도해 주세요.'
+  return '결제 결과를 확인하지 못했어요. 주문 상태를 다시 확인해 주세요.'
 }
 
 const PAY_METHOD_LABELS = Object.freeze({ CARD: '신용/체크카드' })
@@ -59,7 +59,7 @@ export const PAYMENT_STATUS = Object.freeze({
 export const PAYMENT_RESULT_PHASE = Object.freeze({
   CONFIRMING: 'confirming', // 서버에 확인하는 중
   PAID: 'paid', // 결제 완료
-  RETRYABLE: 'retryable', // 아직 결제되지 않음 → 다시 결제하기 (결제 시간이 지났으면 결제 준비가 409로 알린다)
+  RETRYABLE: 'retryable', // 아직 결제되지 않음 → 체크아웃에서 주문 상태와 마감 시각을 다시 확인한다
   REFUNDED: 'refunded', // 서버가 환불함 → 이벤트에서 다시 주문
   NOT_FOUND: 'notFound', // paymentId가 없거나 서버에 없는 결제
   UNKNOWN: 'unknown', // 확인 요청이 실패함 → 다시 확인
@@ -77,7 +77,7 @@ export function parsePaymentResult(query) {
 /**
  * 결제 결과 화면 단계. 완료는 서버가 PAID라고 할 때만이다 (docs/PRD.md 문제 5).
  * 결제 시간이 지난 뒤에 결제가 끝나면 서버가 PortOne에서 환불하고 CANCELLED를 준다. 화면에서 따로 판단하지 않는다.
- * 백엔드는 결제 마감 시각을 주지 않으므로 여기서 만료를 판단하지 않는다. 다시 결제하면 결제 준비가 409로 알린다.
+ * 결제 확인 응답에는 마감 시각이 없다. 다시 결제할 때 주문 조회로 남은 시간을 확인한다.
  */
 export function getPaymentResultPhase({ paymentId, confirming, status, error }) {
   if (!paymentId) return PAYMENT_RESULT_PHASE.NOT_FOUND

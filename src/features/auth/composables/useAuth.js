@@ -5,6 +5,7 @@ import { useAuthStore } from '../model/auth.store'
 export function useAuth() {
   const store = useAuthStore()
   return {
+    session: computed(() => store.session),
     isLoggedIn: computed(() => store.isLoggedIn),
     loginExpired: computed(() => store.loginExpired),
     logout: () => store.clear(),
