@@ -18,7 +18,7 @@ function retry() {
   else list.refetch()
 }
 
-/** 목록 응답으로는 남은 결제 시간을 알 수 없어서 expiresAt 없이 간다. 기한이 지났으면 체크아웃의 결제 준비가 알린다. */
+/** 목록 응답으로는 남은 결제 시간을 알 수 없어서 expiresAt 없이 간다. 체크아웃이 결제 전 확인으로 서버에서 받는다. */
 function pay(orderNo) {
   router.push({ name: 'checkout', params: { orderNo } })
 }
