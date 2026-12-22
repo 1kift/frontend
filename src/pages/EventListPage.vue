@@ -1,5 +1,5 @@
 <script setup>
-// 홈: 진행 중이거나 다음에 열릴 이벤트와 구매 버튼, 전체 이벤트 목록, 전체 채팅. 조합: event, order, chat, auth
+// 홈: 진행 중이거나 다음에 열릴 이벤트와 구매 버튼, 전체 이벤트 목록, 필독 안내, 전체 채팅. 조합: event, order, chat, auth
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/features/auth'
@@ -9,6 +9,7 @@ import {
   eventErrorMessage,
   EventFeature,
   EventList,
+  EventNotice,
   useEventListQuery,
   useUpcomingEvent,
 } from '@/features/event'
@@ -118,6 +119,8 @@ function retryList() {
             >더 보기</Button
           >
         </section>
+
+        <EventNotice />
       </div>
 
       <template #chat="{ dismissible, close }">

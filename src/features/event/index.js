@@ -31,9 +31,12 @@ export { useEventListQuery, useUpcomingEventQuery } from './api/event.queries'
 //
 // EventList
 //   props: events (Array, required), now (Number, required)
+//
+// EventNotice: 구매 전 안내(필독). props 없음
 export { useUpcomingEvent } from './composables/useUpcomingEvent'
 export { default as EventFeature } from './components/EventFeature.vue'
 export { default as EventList } from './components/EventList.vue'
+export { default as EventNotice } from './components/EventNotice.vue'
 
 // ── 상세 화면 (pages/EventDetailPage.vue). 로그인이 필요하다.
 //
