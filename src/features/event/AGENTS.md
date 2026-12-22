@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/event/`, `src/pages/EventListPage.vue`, `src/pages/EventDetailPage.vue`, `src/mocks/handlers/event.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 홈(다음 이벤트, 카운트다운, 구매 버튼, 전체 목록)과 로그인한 회원용 상세 화면이 있다. 상세 화면은 가짜 응답으로만 확인했고 실제 백엔드로는 확인하지 않았다. 2026-12-16에 실제 백엔드(`98ce1db`)로 `/upcoming`(있을 때, 없을 때)과 목록의 응답, 홈에 진행 중·예정 이벤트가 나오는 것과 구매를 확인했다. 열리는 순간과 마감 뒤 다음 이벤트로 바뀌는 것, 목록이 20건을 넘을 때는 확인하지 않았다 |
+| 상태 | 홈(다음 이벤트, 카운트다운, 구매 버튼, 전체 목록, 필독 안내)과 로그인한 회원용 상세 화면이 있다. 상세 화면은 가짜 응답으로만 확인했고 실제 백엔드로는 확인하지 않았다. 2026-12-16에 실제 백엔드(`98ce1db`)로 `/upcoming`(있을 때, 없을 때)과 목록의 응답, 홈에 진행 중·예정 이벤트가 나오는 것과 구매를 확인했다. 열리는 순간과 마감 뒤 다음 이벤트로 바뀌는 것, 목록이 20건을 넘을 때는 확인하지 않았다 |
 | 쓰는 곳 | `pages/EventListPage.vue` (`/`), `pages/EventDetailPage.vue` (`/events/:eventId`) |
 | 쓰는 백엔드 API | `GET /api/v1/events`, `GET /api/v1/events/upcoming` (둘 다 로그인 없이), `GET /api/v1/events/{eventId}/result` (로그인 필요). `docs/API.md` "이벤트" |
 | 가짜 응답 | `src/mocks/handlers/event.js`. 끝난 이벤트, 앱을 열고 30초 뒤 열리는 이벤트, 2시간 뒤 열리는 이벤트가 있다 (`MOCK_EVENTS`). 30초 뒤 열리는 이벤트는 오픈 1~2분에 모두 결제 중, 마감 5분 전부터 품절이다 |
@@ -21,6 +21,7 @@
 | `useUpcomingEvent({ loggedIn })` | 홈 위쪽 이벤트. `{ event, phase, productName, now, loading, errorMessage, retry, refreshStock }`. `productName`과 수량은 로그인했을 때만 불러오고, 모르면 `productName`은 `null`이다. 수량은 진행 중에 10~15초마다 다시 불러오고, 품절이 확정되면 멈춘다. `refreshStock()`은 바로 다시 불러온다. 단계는 1초마다 바뀌고, 마감되면 5~10초 뒤부터 다음 이벤트가 올 때까지 다시 불러온다 |
 | `EventFeature` | 이벤트 한 건 카드. props `event`, `phase`, `now`, `productName`(오픈부터 마감까지 제목. 없으면 단계마다 정해진 문구) / 슬롯 `action`(페이지가 order의 구매 버튼을 넣는다) |
 | `EventList` | 전체 이벤트 목록. props `events`, `now`. 한 줄을 누르면 상세(`event-detail`)로 간다 |
+| `EventNotice` | 구매 전 안내(필독). props 없이 정해진 문구를 보여 준다. 홈의 전체 이벤트 목록 아래에 둔다 |
 | `useEventDetail(eventId)` | 상세 화면의 이벤트. `{ event, phase, now, loading, notFound, errorMessage, retry }`. 결과 응답에 목록의 시각을 합친다. 오픈부터 마감 2분 뒤까지 10~15초마다 수량과 당첨자를 다시 불러온다 |
 | `EventDetail` | 이벤트 상세. props `event`, `phase`, `now`. 오픈 전은 전체 수량, 진행 중은 남은 수량까지, 마감 뒤는 당첨자를 보여 준다 |
 
