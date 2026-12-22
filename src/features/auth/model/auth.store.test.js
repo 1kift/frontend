@@ -10,6 +10,35 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 describe('useAuthStore', () => {
+  it('다른 탭과 두 토큰을 함께 교체하되 같은 로그인의 결제 세션은 유지한다', () => {
+    const store = useAuthStore()
+    const first = { accessToken: 'a1', refreshToken: 'r1' }
+    const next = { accessToken: 'a2', refreshToken: 'r2' }
+    store.setTokens(first)
+    const secondTab = useAuthStore(createPinia())
+    expect(secondTab).toMatchObject(first)
+    const { session } = secondTab
+    store.rotateTokens(next)
+    secondTab.syncToken()
+    expect(secondTab).toMatchObject({ ...next, session })
+    store.setTokens(first)
+    secondTab.syncToken()
+    expect(secondTab.session).not.toBe(session)
+    store.clear()
+    secondTab.syncToken()
+    expect(secondTab).toMatchObject({ accessToken: null, refreshToken: null })
+    expect(useAuthStore(createPinia()).isLoggedIn).toBe(false)
+  })
+
+  it('저장할 수 없을 때 동기화해도 메모리의 두 토큰을 지우지 않는다', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    const store = useAuthStore()
+    const tokens = { accessToken: 'a1', refreshToken: 'r1' }
+    store.setTokens(tokens)
+    store.syncToken()
+    expect(store).toMatchObject(tokens)
+  })
+
   it('처음에는 로그인하지 않은 상태다', () => {
     expect(useAuthStore().isLoggedIn).toBe(false)
     expect(getAccessToken()).toBeNull()

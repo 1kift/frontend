@@ -4,6 +4,14 @@
 import { http, HttpResponse } from 'msw'
 
 const TOKEN_PREFIX = 'mock-token-'
+const activeRefresh = new Map()
+
+function issueTokens(email) {
+  const accessToken = TOKEN_PREFIX + encodeURIComponent(email) + ':' + crypto.randomUUID()
+  const refreshToken = 'mock-refresh-' + crypto.randomUUID()
+  activeRefresh.set(refreshToken, email)
+  return HttpResponse.json({ success: true, data: { accessToken, refreshToken } })
+}
 
 // 로컬 백엔드의 시드 계정과 이메일·비밀번호가 같다. 이름, 닉네임, 휴대폰은 지어낸 값이다.
 const users = [
@@ -59,7 +67,21 @@ export const authHandlers = [
     const { email, password } = await request.json()
     const user = users.find((u) => u.email === email && u.password === password)
     if (!user) return errorResponse(401, 'LOGIN_FAILED', '이메일 또는 비밀번호가 올바르지 않습니다.')
-    return HttpResponse.json({ success: true, data: { accessToken: `${TOKEN_PREFIX}${encodeURIComponent(email)}` } })
+    return issueTokens(email)
+  }),
+
+  http.post('*/api/v1/auth/reissue', async ({ request }) => {
+    const { refreshToken } = await request.json()
+    const email = activeRefresh.get(refreshToken)
+    if (!email) return errorResponse(401, 'INVALID_REFRESH_TOKEN', '유효하지 않거나 만료된 Refresh Token입니다.')
+    activeRefresh.delete(refreshToken)
+    return issueTokens(email)
+  }),
+
+  http.post('*/api/v1/auth/logout', async ({ request }) => {
+    const { refreshToken } = await request.json()
+    activeRefresh.delete(refreshToken)
+    return HttpResponse.json({ success: true })
   }),
 
   // 중복 검사 (email, nickname, phone)
@@ -74,7 +96,8 @@ export const authHandlers = [
   http.get('*/api/v1/users/me', ({ request }) => {
     const authorization = request.headers.get('Authorization')
     if (!authorization) return errorResponse(401, 'UNAUTHORIZED', '로그인이 필요합니다.')
-    const user = users.find((u) => authorization === `Bearer ${TOKEN_PREFIX}${encodeURIComponent(u.email)}`)
+    const [identity] = authorization.split(':')
+    const user = users.find((u) => identity === `Bearer ${TOKEN_PREFIX}${encodeURIComponent(u.email)}`)
     if (!user) return errorResponse(401, 'INVALID_TOKEN', '유효하지 않은 토큰입니다.')
     const { email, name, nickname, phone, role, createdAt } = user
     return HttpResponse.json({ success: true, data: { email, name, nickname, phone, role, createdAt } })

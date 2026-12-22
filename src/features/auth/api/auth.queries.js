@@ -40,7 +40,7 @@ function useMe(name, queryFn, options) {
     queryKey: ['auth', name, computed(() => store.session)],
     queryFn,
     enabled: computed(() => store.isLoggedIn),
-    // 401은 다시 불러도 같다 (다시 로그인해야 한다).
+    // HTTP 계층에서 갱신해도 남은 401은 다시 시도하지 않는다.
     retry: (failureCount, error) => error.status !== 401 && failureCount < ME_RETRY_COUNT,
     ...options,
   })
@@ -66,7 +66,7 @@ export function useQuietMeQuery() {
       return await getMe({ signal, handleUnauthorized: false })
     } catch (error) {
       // 기다리는 사이에 다시 로그인했으면 이전 토큰의 401이다. 새 로그인을 지우지 않는다.
-      if (error.status === 401 && session === store.session) store.expire()
+      if (error.status === 401 && !signal.aborted && session === store.session) store.expire()
       throw error
     }
   }

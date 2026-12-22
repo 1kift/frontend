@@ -5,7 +5,7 @@ import { delay, http, HttpResponse } from 'msw'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { server } from '@/mocks/server'
-import { getAccessToken } from '../model/auth.store'
+import { getAccessToken, useAuthStore } from '../model/auth.store'
 import { useLogin } from './useLogin'
 
 const ACCOUNT = { email: 'user1@gmail.com', password: 'asdf1234' }
@@ -35,6 +35,7 @@ describe('useLogin', () => {
     const { login, loggingIn, errorMessage } = setup()
     await expect(login(ACCOUNT)).resolves.toBe(true)
     expect(getAccessToken()).toEqual(expect.any(String))
+    expect(useAuthStore().refreshToken).toEqual(expect.any(String))
     expect(errorMessage.value).toBeNull()
     expect(loggingIn.value).toBe(true)
   })
@@ -55,7 +56,7 @@ describe('useLogin', () => {
       http.post('*/api/v1/auth/login', async () => {
         count += 1
         await delay(20)
-        return HttpResponse.json({ success: true, data: { accessToken: 'tok' } })
+        return HttpResponse.json({ success: true, data: { accessToken: 'tok', refreshToken: 'refresh' } })
       }),
     )
     const { login } = setup()

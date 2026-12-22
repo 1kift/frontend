@@ -1,13 +1,13 @@
-// auth: 회원가입, 로그인, 액세스 토큰 보관, 로그인 필요 화면 가드. 다른 feature가 복사해서 시작할 견본 구현
+// auth: 회원가입, 로그인, 토큰 보관·갱신, 로그인 필요 화면 가드. 다른 feature가 복사해서 시작할 견본 구현
 // 바깥에 공개할 것만 여기서 export한다 (docs/ARCHITECTURE.md 3-4).
 
 // ── 다른 feature와 페이지가 쓰는 것
 //
 // useAuth() → { session, isLoggedIn, loginExpired, logout }
-//   session: ComputedRef<number>  로그인·로그아웃·만료마다 바뀌는 캐시 구분용 번호. 토큰은 포함하지 않는다.
-//   isLoggedIn: ComputedRef<boolean>  토큰을 갖고 있는지. 서버가 401로 만료를 알려 주면 false가 된다.
+//   session: ComputedRef<number>  로그인·로그아웃·만료마다 바뀌는 캐시 구분용 번호. 재발급에는 그대로 유지한다.
+//   isLoggedIn: ComputedRef<boolean>  토큰을 갖고 있는지. 갱신할 수 없는 401을 받으면 false가 된다.
 //   loginExpired: ComputedRef<boolean>  로그아웃한 것이 아니라 만료돼서 isLoggedIn이 false가 됐는지 (안내 문구용)
-//   logout(): void  토큰을 지운다. 내 정보도 더는 보이지 않는다. 서버 로그아웃 API는 없다. 화면 이동은 페이지가 한다.
+//   logout(): void  두 토큰을 지우고 서버에 리프레시 토큰 회수를 요청한다. 화면 이동은 페이지가 한다.
 //
 // useMeQuery() → vue-query 결과. data: { email, name, nickname, phone, role: 'USER' | 'ADMIN' }
 //   GET /api/v1/users/me. 로그인했을 때만 부른다.
@@ -29,8 +29,8 @@ export { getAccessToken } from './model/auth.store'
 // installAuth({ router }): void  pinia를 등록한 뒤, router를 app에 등록하기 전에 한 번 부른다.
 //   - http.js에 토큰 provider와 401 처리를 등록한다. 개발용 토큰(ADR-015)을 대신한다.
 //   - meta.requiresAuth 화면에 로그인 없이 들어오면 /login?redirect=<원래 경로>로 보낸다.
-//   - 401이면 토큰을 지우고 /login?redirect=<지금 경로>로 보낸다.
-//     로그인 실패(LOGIN_FAILED)도 401이라서, 이미 로그인 화면이면 이동하지 않는다.
+//   - 액세스 토큰 만료 시 두 토큰을 교체한다. GET만 한 번 다시 보낸다.
+//   - 갱신할 수 없는 401이면 토큰을 지우고 /login?redirect=<지금 경로>로 보낸다.
 export { installAuth } from './model/auth.install'
 
 // ── 로그인 화면 (pages/LoginPage.vue)

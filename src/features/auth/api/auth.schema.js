@@ -2,10 +2,11 @@
 import { z } from 'zod'
 import { USER_ROLE } from '../model/auth.model'
 
-// POST /api/v1/auth/login
-export const loginSchema = z
-  .object({ accessToken: z.string().min(1) })
-  .transform((r) => ({ accessToken: r.accessToken }))
+// POST /api/v1/auth/login, /reissue. 재발급할 때도 반드시 두 토큰을 함께 받는다.
+const token = z.string().trim().min(1)
+export const loginSchema = z.object({ accessToken: token, refreshToken: token })
+export const storedLoginSchema = loginSchema.extend({ loginId: z.string().min(1) })
+export const logoutSchema = z.null().optional().transform(() => null)
 
 // POST /api/v1/auth/signup. 응답은 숫자 회원 ID인데 화면에서 쓰지 않으므로 내보내지 않는다.
 // 모양이 달라도 실패시키지 않는다: 가입은 이미 끝났으므로, 오류로 보이면 다시 눌러 "이미 있는 이메일"을 보게 된다.
