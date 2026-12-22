@@ -10,7 +10,7 @@ let nextConnectionId = 0
 
 /** @param {{ enabled: Ref<boolean> | (() => boolean) }} options 채팅이 화면에 보이는지. 보일 때만 연결한다 */
 export function useChatRoom({ enabled }) {
-  const { isLoggedIn, loginExpired } = useAuth()
+  const { isLoggedIn, loginExpired, session } = useAuth()
   const me = useQuietMeQuery() // 로그인이 만료됐으면(401) isLoggedIn과 loginExpired를 바꾼다
   const messages = shallowRef([])
   const draft = ref('')
@@ -75,10 +75,10 @@ export function useChatRoom({ enabled }) {
     (visible) => (visible ? connect() : disconnect()),
     { immediate: true },
   )
-  // 토큰을 본다: 다른 탭에서 다른 계정으로 로그인하면 isLoggedIn은 그대로인데 사람이 바뀐다.
-  watch(getAccessToken, () => {
+  // 같은 로그인에서 토큰만 교체됐으면 연결은 갱신하고 작성 중인 글은 보존한다.
+  watch([getAccessToken, session], ([, current], [, previous]) => {
     sendError.value = null
-    draft.value = ''
+    if (current !== previous) draft.value = ''
     lastSent = null
     // 이미 연결된 채로 만료됐으면 읽는 데 문제가 없어서 그대로 둔다.
     if (!(loginExpired.value && connected.value)) reconnect()

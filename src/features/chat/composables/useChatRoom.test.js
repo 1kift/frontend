@@ -211,6 +211,19 @@ describe('연결', () => {
     expect(chat.loginMessage.value).toBe('로그인하면 채팅할 수 있어요.')
   })
 
+  it('같은 로그인에서 토큰만 교체되면 새 토큰으로 연결하고 작성 중인 글을 유지한다', async () => {
+    const tokens = { loginId: 'same', accessToken: USER, refreshToken: 'r1' }
+    localStorage.setItem('kift.auth', JSON.stringify(tokens))
+    const chat = setup()
+    await connected(chat)
+    installAuth({ router: { currentRoute: { value: { meta: {} } }, beforeEach() {} } })
+    chat.draft.value = '작성 중'
+    localStorage.setItem('kift.auth', JSON.stringify({ ...tokens, accessToken: USER + ':new', refreshToken: 'r2' }))
+    window.dispatchEvent(new StorageEvent('storage', { key: 'kift.auth' }))
+    await vi.waitFor(() => expect(connectedChatUsers()).toEqual(['user1%40gmail.com:new']))
+    expect(chat.draft.value).toBe('작성 중')
+  })
+
   it('다른 탭에서 다른 계정으로 로그인하면 그 계정으로 다시 연결한다', async () => {
     const chat = setup({ token: USER })
     await connected(chat)
