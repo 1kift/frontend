@@ -1,6 +1,7 @@
 // 앱이 시작할 때 로그인 상태를 HTTP 클라이언트와 라우터에 연결한다 (src/app/main.js가 한 번 부른다).
 import { watch } from 'vue'
 import { setAuthTokenProvider, setUnauthorizedHandler } from '@/shared/api/http'
+import { useTokenRenewal } from '../composables/useTokenRenewal'
 import { getAccessToken, useAuthStore } from './auth.store'
 
 const LOGIN_ROUTE = 'login'
@@ -11,10 +12,9 @@ const loginLocation = (redirect) => ({ name: LOGIN_ROUTE, query: { redirect } })
 export function installAuth({ router }) {
   const store = useAuthStore()
 
-  setAuthTokenProvider(getAccessToken)
+  setAuthTokenProvider(getAccessToken, useTokenRenewal(store))
 
-  // 토큰이 없거나 만료됐다. 로그인 실패(LOGIN_FAILED)도 401이라서 로그인 화면에서는 이동하지 않고,
-  // 탭끼리 함께 쓰는 토큰도 지우지 않는다 (비밀번호를 틀렸다고 다른 탭이 로그아웃되지 않게).
+  // 갱신할 수 없는 401만 여기까지 온다. 로그인 실패는 이 처리를 거치지 않는다.
   setUnauthorizedHandler(() => {
     const current = router.currentRoute.value
     if (current.name === LOGIN_ROUTE) return

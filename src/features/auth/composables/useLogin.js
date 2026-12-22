@@ -19,8 +19,8 @@ export function useLogin() {
     loggingIn.value = true
     errorMessage.value = null
     try {
-      const { accessToken } = await mutation.mutateAsync({ email, password })
-      store.setAccessToken(accessToken)
+      const tokens = await mutation.mutateAsync({ email, password })
+      store.setTokens(tokens)
       return true
     } catch (error) {
       errorMessage.value = loginErrorMessage(error)

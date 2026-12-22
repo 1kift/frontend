@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { request } from '@/shared/api/http'
+import { login, logout, reissue } from './auth.api'
 import { availabilitySchema, loginSchema, signupResultSchema, userSchema } from './auth.schema'
 
 const rawUser = {
@@ -12,13 +13,16 @@ const rawUser = {
 }
 
 describe('loginSchema (POST /auth/login 응답)', () => {
-  it('액세스 토큰을 받는다', () => {
-    expect(loginSchema.parse({ accessToken: 'token' })).toEqual({ accessToken: 'token' })
+  it('두 토큰만 받는다', () => {
+    const tokens = { accessToken: 'token', refreshToken: 'refresh' }
+    expect(loginSchema.parse({ ...tokens, extra: true })).toEqual(tokens)
   })
 
   it('토큰이 없거나 비어 있으면 거부한다', () => {
     expect(loginSchema.safeParse({}).success).toBe(false)
-    expect(loginSchema.safeParse({ accessToken: '' }).success).toBe(false)
+    expect(loginSchema.safeParse({ accessToken: '', refreshToken: 'r' }).success).toBe(false)
+    expect(loginSchema.safeParse({ accessToken: 'a' }).success).toBe(false)
+    expect(loginSchema.safeParse({ accessToken: 'a', refreshToken: ' ' }).success).toBe(false)
   })
 })
 
@@ -71,6 +75,20 @@ describe('가짜 응답 (src/mocks/handlers/auth.js)', () => {
   it('시드 계정으로 로그인하면 토큰을 준다', async () => {
     const { accessToken } = await post('login', loginSchema, { email: 'user1@gmail.com', password: 'asdf1234' })
     expect(accessToken).not.toBe('')
+  })
+
+  it('로그인별로 재발급하고 사용한 토큰이나 로그아웃한 토큰은 다시 쓸 수 없다', async () => {
+    const account = { email: 'user1@gmail.com', password: 'asdf1234' }
+    const first = await login(account)
+    const other = await login(account)
+    const next = await reissue(first.refreshToken)
+    expect(next.accessToken).not.toBe(first.accessToken)
+    expect(next.refreshToken).not.toBe(first.refreshToken)
+    const invalid = { status: 401, code: 'INVALID_REFRESH_TOKEN' }
+    await expect(reissue(first.refreshToken)).rejects.toMatchObject(invalid)
+    await logout(next.refreshToken)
+    await expect(reissue(next.refreshToken)).rejects.toMatchObject(invalid)
+    await expect(reissue(other.refreshToken)).resolves.toHaveProperty('accessToken')
   })
 
   it('비밀번호가 틀리면 401 LOGIN_FAILED', async () => {

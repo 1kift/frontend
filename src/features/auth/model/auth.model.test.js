@@ -3,6 +3,7 @@ import { ApiError, CLIENT_ERROR_CODE } from '@/shared/api/errors'
 import {
   expiryCheckDelay,
   loginErrorMessage,
+  needsRenewal,
   signupErrorMessage,
   signupFieldErrors,
   toSafeRedirect,
@@ -29,6 +30,13 @@ describe('expiryCheckDelay (로그인이 만료됐는지 서버에 물어볼 때
 
   it('토큰에 적힌 만료 시각 1초 뒤에 묻는다', () => {
     expect(expiryCheckDelay(jwt({ nickname: '다람쥐???>>>', exp: NOW / 1000 + 600 }), NOW)).toBe(601_000)
+  })
+
+  it('변경 요청은 토큰이 만료됐거나 5초 이하로 남았을 때 먼저 갱신한다', () => {
+    expect(needsRenewal(jwt({ exp: NOW / 1000 + 6 }), NOW)).toBe(false)
+    expect(needsRenewal(jwt({ exp: NOW / 1000 + 5 }), NOW)).toBe(true)
+    expect(needsRenewal(jwt({ exp: NOW / 1000 - 1 }), NOW)).toBe(true)
+    expect(needsRenewal('mock', NOW)).toBe(false)
   })
 
   it('시각이 지났는데도 서버가 받아 주면 1분마다 다시 묻는다 (기기 시계가 빠를 때)', () => {

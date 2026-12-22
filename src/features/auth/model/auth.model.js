@@ -21,6 +21,7 @@ export function toSafeRedirect(value) {
 
 const EXPIRY_MARGIN_MS = 1000
 const EXPIRY_RECHECK_MS = 60_000
+const WRITE_MARGIN_MS = 5_000
 
 /** 액세스 토큰(JWT)에 적힌 만료 시각 (epoch ms). 읽을 수 없으면 null */
 function getTokenExpiresAt(token) {
@@ -30,6 +31,12 @@ function getTokenExpiresAt(token) {
   } catch {
     return null
   }
+}
+
+/** 재전송할 수 없는 변경 요청 직전에만 쓰는 힌트. 실제 만료 여부는 서버가 판단한다. */
+export function needsRenewal(token, now) {
+  const expiresAt = getTokenExpiresAt(token)
+  return expiresAt !== null && expiresAt <= now + WRITE_MARGIN_MS
 }
 
 /**
