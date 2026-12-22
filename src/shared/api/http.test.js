@@ -2,17 +2,125 @@ import { delay, http, HttpResponse } from 'msw'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { server } from '@/mocks/server'
+import * as retry from '@/shared/lib/retry'
 import { ApiError, CLIENT_ERROR_CODE } from './errors'
 import { request, setAuthTokenProvider, setUnauthorizedHandler } from './http'
 
 const itemSchema = z.object({ id: z.string() }).transform((d) => ({ itemId: d.id }))
 
 afterEach(() => {
+  vi.restoreAllMocks()
   setAuthTokenProvider(() => null)
   setUnauthorizedHandler(() => {})
 })
 
 describe('request', () => {
+  describe('액세스 토큰 갱신', () => {
+    const path = '/api/v1/things'
+    const expired = () => HttpResponse.json(
+      { success: false, error: { code: 'TOKEN_EXPIRED', message: '만료' } }, { status: 401 },
+    )
+    function setup({ beforeWrite = false, getSession } = {}) {
+      vi.spyOn(retry, 'getRetryDelay').mockReturnValue(0)
+      let token = 'old'
+      const refresh = vi.fn(async () => {
+        token = 'new'
+        return true
+      })
+      const unauthorized = vi.fn()
+      setAuthTokenProvider(() => token, { refresh, shouldRefresh: () => beforeWrite, getSession })
+      setUnauthorizedHandler(unauthorized)
+      return { refresh, unauthorized }
+    }
+
+    it('조용한 조회도 만료되면 새 토큰으로 한 번만 다시 보낸다', async () => {
+      const { refresh, unauthorized } = setup()
+      const seen = []
+      server.use(http.get('*' + path, ({ request }) => {
+        seen.push(request.headers.get('authorization'))
+        return seen.length === 1 ? expired() : HttpResponse.json({ success: true, data: { id: 'x' } })
+      }))
+      await expect(request(path, itemSchema, { handleUnauthorized: false })).resolves.toEqual({ itemId: 'x' })
+      expect(seen).toEqual(['Bearer old', 'Bearer new'])
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(unauthorized).not.toHaveBeenCalled()
+      expect(retry.getRetryDelay).toHaveBeenCalledWith(0)
+    })
+
+    it('다시 보낸 조회까지 401이면 멈춘다', async () => {
+      const { refresh, unauthorized } = setup()
+      const get = vi.fn(expired)
+      server.use(http.get('*' + path, get))
+      await expect(request(path, itemSchema)).rejects.toMatchObject({ status: 401 })
+      expect(get).toHaveBeenCalledTimes(2)
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(unauthorized).toHaveBeenCalledOnce()
+    })
+
+    it('갱신 중 계정이 바뀌면 새 계정으로 이전 요청을 보내지 않는다', async () => {
+      let session = 1
+      const { refresh, unauthorized } = setup({ getSession: () => session })
+      refresh.mockImplementationOnce(async () => {
+        session++
+        return true
+      })
+      const get = vi.fn(expired)
+      server.use(http.get('*' + path, get))
+      await expect(request(path, itemSchema)).rejects.toMatchObject({ code: 'SESSION_CHANGED' })
+      expect(get).toHaveBeenCalledOnce()
+      expect(unauthorized).not.toHaveBeenCalled()
+    })
+
+    it('갱신 대기 중 취소한 요청은 전송하지 않는다', async () => {
+      const { refresh, unauthorized } = setup({ beforeWrite: true })
+      const controller = new AbortController()
+      refresh.mockImplementationOnce(async () => {
+        controller.abort()
+        return true
+      })
+      const post = vi.fn(expired)
+      server.use(http.post('*' + path, post))
+      await expect(request(path, itemSchema, { method: 'POST', signal: controller.signal })).rejects.toBeInstanceOf(ApiError)
+      expect(post).not.toHaveBeenCalled()
+      expect(unauthorized).not.toHaveBeenCalled()
+    })
+
+    it('변경 요청은 보내기 전에 갱신하고 새 토큰으로 한 번 보낸다', async () => {
+      const { refresh } = setup({ beforeWrite: true })
+      const seen = []
+      server.use(http.post('*' + path, ({ request }) => {
+        seen.push(request.headers.get('authorization'))
+        return HttpResponse.json({ success: true, data: { id: 'x' } })
+      }))
+      await request(path, itemSchema, { method: 'POST' })
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(seen).toEqual(['Bearer new'])
+    })
+
+    it('POST 도중 만료되면 로그인만 갱신하고 POST를 반복하지 않는다', async () => {
+      const { refresh, unauthorized } = setup()
+      const post = vi.fn(expired)
+      server.use(http.post('*' + path, post))
+      await expect(request(path, itemSchema, { method: 'POST' })).rejects.toMatchObject({ code: 'AUTH_RENEWED' })
+      expect(post).toHaveBeenCalledOnce()
+      expect(refresh).toHaveBeenCalledOnce()
+      expect(unauthorized).not.toHaveBeenCalled()
+    })
+
+    it('인증 자체를 처리하는 요청은 Bearer와 갱신, 401 처리를 모두 건너뛴다', async () => {
+      const { refresh, unauthorized } = setup({ beforeWrite: true })
+      let authorization
+      server.use(http.post('*' + path, ({ request }) => {
+        authorization = request.headers.get('authorization')
+        return expired()
+      }))
+      await expect(request(path, itemSchema, { method: 'POST', auth: false })).rejects.toMatchObject({ status: 401 })
+      expect(authorization).toBeNull()
+      expect(refresh).not.toHaveBeenCalled()
+      expect(unauthorized).not.toHaveBeenCalled()
+    })
+  })
+
   it('envelope를 풀고 스키마로 변환한 값만 돌려준다', async () => {
     server.use(http.get('*/api/v1/items/1', () => HttpResponse.json({ success: true, data: { id: 'a1' } })))
     await expect(request('/api/v1/items/1', itemSchema)).resolves.toEqual({ itemId: 'a1' })

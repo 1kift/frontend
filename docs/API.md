@@ -1,6 +1,6 @@
 # 백엔드 API 계약 (프론트 기준 미러)
 
-> 기준: `1kift/backend` `develop` @ `98ce1db` (2026-12-12, 백엔드 PR #45까지). 백엔드에 OpenAPI 문서가 없어서 코드를 읽고 옮겼다. 중복 주문(`ALREADY_ORDERED`)만 그 뒤의 PR #50, #51을 반영했다.
+> 기준: `1kift/backend` `develop` @ `98ce1db` (2026-12-12, 백엔드 PR #45까지). 이후 인증은 PR #48(2026-12-17, `df896fb`, 2026-12-22에 #62 `427b150`에서 재확인), 중복 주문(`ALREADY_ORDERED`)은 PR #50, #51을 반영했다.
 > 백엔드가 바뀌면 sync-api 스킬(`.agents/skills/sync-api/SKILL.md`)로 이 문서를 맞춘다. 이 문서는 공용 영역이라 기능 PR에서 고치지 않는다. 기능 작업 중 다른 점을 찾으면 사람에게 알리고 별도 `feature-shared-*` PR로 고친다 (`docs/HARNESS.md` 5절).
 
 ## 서버
@@ -42,6 +42,7 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 | `CONFLICT` | 409 | 공통 | 상태 충돌 (결제 준비에서 주문 만료, 이미 결제됨 등도 이 코드 + 한국어 메시지) |
 | `INTERNAL_ERROR` | 500 | 공통 | PortOne 조회·환불 실패는 같은 코드에 HTTP 502로 온다 |
 | `TOKEN_EXPIRED` | 401 | 보안 | 액세스 토큰 만료 |
+| `INVALID_REFRESH_TOKEN` | 401 | 인증 | 만료·회수·교체됐거나 유효하지 않은 리프레시 토큰 |
 | `INVALID_TOKEN` | 401 | 보안 | 위조·손상된 토큰 |
 | `LOGIN_FAILED` | 401 | 보안 | 이메일 또는 비밀번호 불일치 |
 | `INVALID_LOGIN_REQUEST` | 400 | 보안 | 로그인 요청 형식 오류 |
@@ -65,16 +66,19 @@ PageResponse<T> = { content: T[], page: number /* 0부터 */, size: number, tota
 
 ## 인증
 - 방식: JWT Bearer. 요청 헤더 `Authorization: Bearer <accessToken>`. 쿠키·세션 없음.
-- 로그인: `POST /api/v1/auth/login` `{ email, password }` → `data: { accessToken }`. 컨트롤러가 아니라 필터가 처리한다.
+- 로그인: `POST /api/v1/auth/login` `{ email, password }` → `data: { accessToken, refreshToken }`. 로그인 필터가 처리한다.
 - 토큰 만료: 10분. 토큰 payload: `sub`(이메일), `type: "access"`, `name`, `nickname`, `role`(`USER`|`ADMIN`). 서명 검증은 서버 몫이고, 화면에 필요한 내 정보는 `GET /api/v1/users/me`로 받는다.
-- refresh, 로그아웃 API 없음. 서버 설정에 refresh 만료 시간은 있지만 발급하는 API가 없다.
+- 리프레시 토큰은 로그인할 때부터 60분간 유효하다. 재발급할 때 두 토큰이 모두 바뀌고 이전 리프레시 토큰은 폐기된다. 최초 만료 시각은 그대로다. 같은 로그인에서 동시에 만료된 요청은 재발급 한 건을 공유한다.
+- 리프레시 토큰은 재발급·로그아웃 요청의 JSON 본문에만 보낸다. 로그아웃은 해당 로그인에서 마지막으로 받은 리프레시 토큰을 회수한다. 기존 액세스 토큰은 만료 전까지 유효하므로 클라이언트에서도 지운다.
 - CORS: `/api/**`에 모든 origin 허용, credentials 미허용.
 
 ## 엔드포인트 (server-api)
 | 메서드·경로 | 권한 | 요청 | 응답 `data` |
 |---|---|---|---|
 | `POST /api/v1/auth/signup` | 공개 | `{ email, password, name, nickname, phone }` | 생성된 회원 ID(number), 201 |
-| `POST /api/v1/auth/login` | 공개 | `{ email, password }` | `{ accessToken }` |
+| `POST /api/v1/auth/login` | 공개 | `{ email, password }` | `{ accessToken, refreshToken }` |
+| `POST /api/v1/auth/reissue` | 공개 | `{ refreshToken }` | `{ accessToken, refreshToken }` |
+| `POST /api/v1/auth/logout` | 공개 | `{ refreshToken }` | 없음 |
 | `GET /api/v1/auth/check/email?value=` | 공개 | | `{ available: boolean }` |
 | `GET /api/v1/auth/check/nickname?value=` | 공개 | | `{ available: boolean }` |
 | `GET /api/v1/auth/check/phone?value=` | 공개 | | `{ available: boolean }` |
@@ -246,7 +250,7 @@ EventDetail = EventSummary & { productCode: string, productName: string, totalSt
 | 5 | 날짜가 `LocalDateTime`(타임존 없음)으로 직렬화되고 서버 JVM 타임존을 따른다 | 배포 환경에 따라 9시간 어긋날 수 있음 | `OffsetDateTime` 또는 `Instant`(ISO-8601 + 오프셋)로 응답 |
 | 6 | 결제 웹훅이 주문·결제를 `PAID`로 바꾸지 않음, 결제 상태 조회 API 없음 | 결제 성공을 확인할 수 없음 | **해결 (백엔드 #28, 결제 실패 상태는 #38)**: `POST /api/v1/payments/complete` (위 "결제 확인"). 프론트 결제 결과 화면이 쓰고, 완료는 `PAID`일 때만 보여 준다 |
 | 7 | 내 주문·상품 API 없음, 상품 엔티티 없음 | 내 상품 화면을 만들 수 없음 | `GET /api/v1/me/products`. **부분 해결 (백엔드 #41)**: 내 주문 목록·상세가 생겼다 (위 "주문"). **더 요청하지 않음 (ADR-018)**: 기프티콘은 관리자가 문자로 전달해서 구매한 기프티콘(쿠폰 번호 등)을 주는 API와 엔티티는 필요 없다 |
-| 8 | refresh 없음, 토큰 10분 만료 | 이벤트를 기다리거나 결제하는 중에 로그인이 풀림 | refresh 토큰 발급 API 또는 만료 시간 조정. (`/me`는 **해결 (백엔드 #27)**: `GET /api/v1/users/me`) |
+| 8 | refresh 없음, 토큰 10분 만료 | 이벤트를 기다리거나 결제하는 중에 로그인이 풀림 | **해결 (백엔드 #48)**: 로그인·재발급에서 두 토큰 발급, 로그아웃에서 회수. `/me`는 **해결 (백엔드 #27)**: `GET /api/v1/users/me` |
 | 9 | 주문 생성 시 이벤트 오픈 여부, 재고, 중복 구매를 검사하지 않음 | 프론트가 막아도 우회 가능 | 서버 검증 추가, 전용 에러 코드. **해결 (오픈 여부·재고는 백엔드 #35, #36, 중복 주문은 #50, #51)**: `EVENT_NOT_OPEN`, `OUT_OF_STOCK`, `ALREADY_ORDERED`로 알려 준다 (위 "주문") |
 | 10 | 채팅 WebSocket에 허용 origin 설정 없음, 에러 형식이 REST와 다름 | 프론트 도메인에서 연결 실패 가능 | `setAllowedOriginPatterns` 설정, 에러 형식 통일 검토. (채팅 인증은 **해결 (백엔드 #25)**: CONNECT에 Bearer 토큰) |
 | 11 | OpenAPI(springdoc) 문서 없음 | 이 문서를 손으로 유지해야 함 | springdoc 도입 시 스키마 자동 생성 검토 (ADR-002) |
