@@ -5,7 +5,7 @@
 | 항목 | 내용 |
 |---|---|
 | 고칠 수 있는 파일 | `src/features/auth/`, `src/pages/LoginPage.vue`, `src/pages/SignupPage.vue`, `src/mocks/handlers/auth.js`, 그리고 `src/app/router/routes.js`·`src/mocks/handlers/index.js`에서 이 파트를 등록하는 줄. **기능 PR에서는 이 밖의 파일을 고치지 않는다** (AGENTS.md CRITICAL) |
-| 상태 | 로그인, 회원가입, 로그인 가드, 토큰 교체와 서버 로그아웃이 있다. 2026-12-22에 백엔드 #48의 재발급·동시 요청·로그아웃을 MSW로 검증했다. 실제 백엔드로 확인한 범위는 갱신 도입 전의 로그인·로그아웃 화면, 가입·중복 검사·만료 응답이다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
+| 상태 | 로그인, 회원가입, 로그인 가드, 토큰 교체와 서버 로그아웃이 있다. 2026-12-22에 백엔드 #48의 재발급·동시 요청·로그아웃을 MSW로 검증했다. 로컬 Spring 서버에서만 액세스 토큰 수명을 1분으로 줄여 두 탭이 재발급 한 번으로 내 정보를 조회하는지, 새로고침 후 로그인이 유지되는지, 로그아웃하면 다른 탭도 로그아웃되고 DB에서 리프레시 토큰이 삭제되는지 확인했다. 가입·중복 검사·만료 응답은 갱신 도입 전에 확인했다. 다른 feature가 복사해서 시작할 **견본**이다 (`docs/FOUNDATION.md` 8) |
 | 쓰는 곳 | `pages/LoginPage.vue`, `pages/SignupPage.vue`, 공통 헤더(`src/app/AppHeader.vue`의 로그인 상태와 로그아웃), 라우터의 로그인 필요 화면(`meta.requiresAuth`), chat(STOMP 연결 토큰) |
 | 쓰는 백엔드 API | `POST /api/v1/auth/signup`, `POST /api/v1/auth/login`, `POST /api/v1/auth/reissue`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/check/{email,nickname,phone}`, `GET /api/v1/users/me`. 내 정보 수정·탈퇴·비밀번호 확인 API는 화면이 없어서 아직 계약에 없다 |
 | 가짜 응답 | `src/mocks/handlers/auth.js`. 시드 계정 `user1@gmail.com` / `asdf1234`로 로그인된다. 가입한 계정은 새로고침하면 사라진다 |
