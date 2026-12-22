@@ -1,10 +1,18 @@
 <script setup>
 // 홈 위쪽의 이벤트 한 건 (DESIGN.md card): 기간, 가격, 카운트다운. 구매 버튼은 order의 것이라 페이지가 action 슬롯에 넣는다.
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { formatKrw } from '@/shared/lib/format'
 import Card from '@/shared/ui/Card.vue'
-import { EVENT_PHASE, formatEventPeriod, RESTOCK_NOTICE } from '../model/event.model'
+import {
+  canShowPurchase,
+  EVENT_PHASE,
+  formatEventPeriod,
+  PURCHASE_MIN_HEIGHT,
+  PURCHASE_MIN_WIDTH,
+  RESTOCK_NOTICE,
+} from '../model/event.model'
 import EventCountdown from './EventCountdown.vue'
+import EventPurchasePosition from './EventPurchasePosition.vue'
 
 const props = defineProps({
   event: { type: Object, required: true }, // { eventId, price, openAt, closeAt }
@@ -21,7 +29,15 @@ const TITLES = {
   [EVENT_PHASE.CLOSED]: '이벤트가 끝났어요',
 }
 
+const purchaseVisible = ref(canShowPurchase(window.innerWidth, window.innerHeight))
+function updateViewport() {
+  purchaseVisible.value = canShowPurchase(window.innerWidth, window.innerHeight)
+}
+onMounted(() => window.addEventListener('resize', updateViewport))
+onUnmounted(() => window.removeEventListener('resize', updateViewport))
+
 const title = computed(() => {
+  if (props.phase === EVENT_PHASE.OPEN && !purchaseVisible.value && !props.productName) return '이벤트가 진행 중이에요'
   const started = ![EVENT_PHASE.SCHEDULED, EVENT_PHASE.CLOSED].includes(props.phase)
   return (started && props.productName) || TITLES[props.phase]
 })
@@ -51,7 +67,20 @@ const countdown = computed(() => {
 
     <div class="flex flex-col gap-space-lg">
       <EventCountdown v-if="countdown" :label="countdown.label" :until="countdown.until" :now="now" />
-      <slot name="action" />
+      <EventPurchasePosition :key="event.eventId" :open="phase === EVENT_PHASE.OPEN" :visible="purchaseVisible">
+        <template #unavailable>
+          <p role="status" class="font-body-md text-body-md text-on-surface-variant">
+            <template v-if="phase === EVENT_PHASE.SCHEDULED || phase === EVENT_PHASE.OPEN">
+              구매하려면 브라우저 창을 가로 {{ PURCHASE_MIN_WIDTH.toLocaleString('ko-KR') }}px, 세로
+              {{ PURCHASE_MIN_HEIGHT }}px 이상으로 넓혀 주세요.
+            </template>
+            <template v-else>{{ TITLES[phase] }}</template>
+          </p>
+        </template>
+        <template #default>
+          <slot name="action" />
+        </template>
+      </EventPurchasePosition>
       <p v-if="phase === EVENT_PHASE.ALL_RESERVED" class="font-body-md text-body-md text-on-surface-variant">
         {{ RESTOCK_NOTICE }}
       </p>

@@ -7,11 +7,23 @@ import {
   formatEventPeriod,
   getCountdownParts,
   getEventPhase,
+  canShowPurchase,
   isEventNotFound,
   isEventResultChanging,
 } from './event.model'
 
 describe('event.model', () => {
+  it.each([
+    [390, 844, false],
+    [1024, 900, false],
+    [1025, 699, false],
+    [1025, 700, true],
+    [1440, 699, false],
+    [1440, 900, true],
+  ])('창이 %d × %d일 때 구매 버튼을 표시할 수 있는가', (width, height, allowed) => {
+    expect(canShowPurchase(width, height)).toBe(allowed)
+  })
+
   it('단계 값은 팀 계약과 같다 (docs/ARCHITECTURE.md 3-1)', () => {
     expect(EVENT_PHASE).toEqual({
       SCHEDULED: 'scheduled',

@@ -31,6 +31,14 @@ export function getEventPhase(event, now) {
   return isSoldOut(event) ? EVENT_PHASE.SOLD_OUT : EVENT_PHASE.ALL_RESERVED
 }
 
+/** 홈의 신규 구매 버튼에만 적용한다. 기존 주문과 결제는 창 크기로 제한하지 않는다. */
+export const PURCHASE_MIN_WIDTH = 1025
+export const PURCHASE_MIN_HEIGHT = 700
+
+export function canShowPurchase(width, height) {
+  return width >= PURCHASE_MIN_WIDTH && height >= PURCHASE_MIN_HEIGHT
+}
+
 const PHASE_LABELS = Object.freeze({
   [EVENT_PHASE.SCHEDULED]: '예정',
   [EVENT_PHASE.OPEN]: '진행 중',
