@@ -26,6 +26,12 @@ describe('AuthSignupForm', () => {
     for (const input of inputs) expect(wrapper.find(`label[for="${input.attributes('id')}"]`).exists()).toBe(true)
   })
 
+  it('휴대폰 번호 칸에서 기프티콘을 이 번호로 보낸다고 안내한다', () => {
+    render()
+    const hintId = wrapper.get('input[name="phone"]').attributes('aria-describedby')
+    expect(document.getElementById(hintId).textContent).toContain('구매한 기프티콘을 이 번호로 보내 드려요.')
+  })
+
   it('필드 오류를 입력과 연결한다', () => {
     render({ fieldErrors: { phone: '번호를 확인해 주세요.' } })
     const phone = wrapper.get('input[name="phone"]')

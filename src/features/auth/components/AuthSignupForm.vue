@@ -24,7 +24,14 @@ const fields = [
   },
   { name: 'name', label: '이름', type: 'text', autocomplete: 'name' },
   { name: 'nickname', label: '닉네임', type: 'text', autocomplete: 'nickname' },
-  { name: 'phone', label: '휴대폰 번호', type: 'tel', autocomplete: 'tel-national', hint: '010으로 시작하는 11자리' },
+  {
+    name: 'phone',
+    label: '휴대폰 번호',
+    type: 'tel',
+    autocomplete: 'tel-national',
+    // 번호 인증이 없어서 잘못 입력하면 기프티콘 문자가 가지 않는다 (ADR-018).
+    hint: '구매한 기프티콘을 이 번호로 보내 드려요. 010으로 시작하는 11자리를 정확히 입력해 주세요.',
+  },
 ]
 
 const formElement = useTemplateRef('formElement')
