@@ -6,6 +6,11 @@ import { storedLoginSchema } from '../api/auth.schema'
 const STORAGE_KEY = 'kift.auth'
 const LEGACY_KEY = 'kift.accessToken'
 
+// HTTP로 IP 주소에 접속하면 randomUUID가 없다. 로그인 구분자는 탭끼리 비교할 때만 쓴다.
+function createLoginId() {
+  return crypto.randomUUID?.() ?? crypto.getRandomValues(new Uint32Array(4)).join('-')
+}
+
 // 이전 버전에서 로그인했다면 액세스 토큰이 만료될 때까지만 쓸 수 있다.
 function legacyLogin(accessToken) {
   return accessToken ? { accessToken, refreshToken: null, loginId: null } : null
@@ -74,7 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
     isLoggedIn,
     loginExpired,
     setAccessToken: (token) => replaceLogin(legacyLogin(token)),
-    setTokens: (tokens) => replaceLogin({ ...tokens, loginId: crypto.randomUUID() }),
+    setTokens: (tokens) => replaceLogin({ ...tokens, loginId: createLoginId() }),
     rotateTokens: (tokens) => replaceLogin({ ...tokens, loginId: login.value.loginId }),
     clear: () => replaceLogin(null),
     expire: () => replaceLogin(null, true),
