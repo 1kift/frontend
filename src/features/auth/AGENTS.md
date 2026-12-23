@@ -35,6 +35,7 @@
 - 로그인 필터와 재발급 API가 `data: { accessToken, refreshToken }`을 준다. 액세스는 10분, 리프레시는 최초 로그인부터 60분이다. 이름·닉네임·권한은 `GET /users/me`로 받는다.
 - `401 TOKEN_EXPIRED`는 같은 로그인에서 한 번의 갱신을 공유한다. 두 토큰을 함께 교체하고 GET만 한 번 다시 보낸다. 변경 요청은 만료까지 5초 이하면 보내기 전에 갱신한다. 이미 보낸 POST는 반복하지 않는다.
 - `kift.auth`에 로그인 구분자와 두 토큰을 함께 쓴다. 재발급은 `session`을 바꾸지 않는다. 이전 버전의 `kift.accessToken`만 남아 있다면 만료 시 한 번 다시 로그인해야 한다.
+- 개발 서버에 HTTP와 IP 주소로 접속하면 `crypto.randomUUID()`를 쓸 수 없어 `crypto.getRandomValues()`로 로그인 구분자를 만든다. 이 값은 로그인마다 달라지고 토큰 재발급 때는 유지된다.
 - 입력 검증 규칙은 `docs/API.md` "회원가입 검증 규칙"과 똑같이 맞춘다. 비밀번호는 조합을 강제하지 않는다.
 - 내 정보 수정·탈퇴는 현재 비밀번호가 필요하다. 틀리면 `INVALID_PASSWORD`(400).
 - 견본이므로 `docs/ARCHITECTURE.md` 2절 템플릿의 모든 파일을 실제로 채운다.

@@ -7,9 +7,26 @@ beforeEach(() => {
   localStorage.clear()
   setActivePinia(createPinia())
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe('useAuthStore', () => {
+  it('HTTP로 IP 주소에 접속해 randomUUID가 없어도 로그인하고 새 탭에서 두 토큰을 읽는다', () => {
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) })
+    const store = useAuthStore()
+    const tokens = { accessToken: 'a1', refreshToken: 'r1' }
+
+    store.setTokens(tokens)
+
+    expect(store.isLoggedIn).toBe(true)
+    expect(useAuthStore(createPinia())).toMatchObject(tokens)
+    const { session } = store
+    store.setTokens(tokens)
+    expect(store.session).not.toBe(session)
+  })
+
   it('다른 탭과 두 토큰을 함께 교체하되 같은 로그인의 결제 세션은 유지한다', () => {
     const store = useAuthStore()
     const first = { accessToken: 'a1', refreshToken: 'r1' }
